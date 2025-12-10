@@ -1,0 +1,42 @@
+.slick-list {
+    padding: 0 !important; /* Remove extra padding */
+    margin: 0 !important;
+  }
+  
+  /* Reduce spacing between items */
+  .slick-slide {
+    margin: 0px 5px !important; /* Adjust the gap between slides */
+    width: auto !important; /* Prevent unwanted resizing */
+  }
+  
+  /* Adjust the container */
+  /* .slick-track {
+    display: flex !important;
+    align-items: center !important;
+  } */
+  
+  /* Fix arrow buttons positioning */
+  .slick-prev, .slick-next {
+    z-index: 100;
+    width: 30px;
+    height: 30px;
+  }
+  
+  .slick-prev {
+    left: -40px; /* Adjust left arrow position */
+  }
+  
+  .slick-next {
+    right: -40px; /* Adjust right arrow position */
+  }
+
+  .slick-slide {
+  display: inline-block !important;
+}
+
+.slick-track {
+  display: flex !important;
+  justify-content: flex-start !important; /* Aligns to the left */
+}
+
+  

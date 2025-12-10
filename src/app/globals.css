@@ -1,0 +1,164 @@
+@import url('https://fonts.googleapis.com/css2?family=Damion&family=Poppins:wght@400;600&family=Gilroy&display=swap');
+@import 'react-datepicker/dist/react-datepicker.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+.react-datepicker-wrapper {
+  width: 100%;
+}
+
+.react-datepicker__input-container {
+  position: relative;
+  width: 100%;
+}
+
+.react-datepicker__input-container input {
+  width: 100% !important;
+  height: 56px;
+  border-radius: 8px;
+  padding-left: 65px !important; /* Adjust spacing for icon */
+  padding-right: 1px;
+  border: 1px solid rgba(69, 43, 122, 0.1);
+  font-family: 'Gilroy', sans-serif;
+  font-size: 12px;
+  color: #000;
+  background-color: white;
+}
+
+.react-datepicker__input-container input:focus {
+  outline: none;
+  border-color:#452B7A;
+  box-shadow: 0 0 4px rgba(69, 43, 122, 0.3);
+}
+
+  .custom-radio {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #a0aec0; /* Default border color (gray) */
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.3s ease-in-out;
+  }
+
+  .custom-radio:checked {
+    border-color: #452B7A; /* Border color when checked */
+  }
+
+  .custom-radio:checked::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background-color: #452B7A; /* Inner circle color when checked */
+    border-radius: 50%;
+    transition: background-color 0.3s ease-in-out;
+  }
+
+.slider-container {
+  overflow: hidden; /* Prevents extra spacing */
+  max-width: 100%;
+}
+
+
+
+
+/* Align slider items to the left */
+.slick-track {
+  display: flex !important;
+  justify-content: flex-start !important;
+  align-items: center;
+}
+
+/* Optional: remove extra margin or padding if needed */
+.slick-slide {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* for prev next full reel */
+.reels-container {
+  height: 100vh;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+
+.reel-item {
+  height: 100vh;
+  scroll-snap-align: center;
+  position: relative;
+  padding: 50px 0; /* This allows partial visibility of prev/next */
+  box-sizing: border-box;
+}
+
+/* Hide scrollbar for Chrome, Safari and Opera */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar for IE, Edge and Firefox */
+.scrollbar-hide {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;     /* Firefox */
+}
+
+/* StoryCarousel.css or globals.css */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+
+
+
+/* Ensure the slider container doesn't overflow */
+.slick-slider {
+  overflow: hidden !important;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Force slide widths */
+.slick-slide {
+  width: 90px !important;
+  min-width: 90px !important;
+  max-width: 90px !important;
+  flex: 0 0 auto !important;
+  box-sizing: border-box;
+  margin: 0 4px !important;
+}
+
+/* Prevent overflow on the track and list */
+.slick-track,
+.slick-list {
+  overflow: hidden !important;
+  width: auto !important;
+}
+
+/* Ensure slides are centered */
+.slick-track {
+  display: flex !important;
+  align-items: center !important;
+}
+
+/* .slick-list {
+  overflow: hidden !important;
+  padding: 0 !important;
+  margin: 0 auto !important;
+} */
+
+.slick-track {
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  transform: none !important; /* Avoids pushing content out of bounds */
+}
