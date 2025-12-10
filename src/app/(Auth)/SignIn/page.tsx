@@ -22,6 +22,7 @@ function Page() {
   const [selectedOption, setSelectedOption] = useState<"email" | "phone">(
     "email"
   );
+  const IS_DEMO = true;
   const [demoValue, setDemoValue] = useState<{
     type: "email" | "phone";
     value: string;
@@ -168,48 +169,55 @@ function Page() {
               </div>
 
               {/* Demo Phone ============================================================================= */}
-              {selectedOption === "email" ? (
-                <div className="bg-gradient-bg rounded-lg mt-4 w-full 2xl:max-w-lg max-w-lg">
-                  <h2 className="text-[#000000] font-poppins font-semibold px-4 pt-3">
-                    For Demo
-                  </h2>
-                  <hr className="bg-[#D8D8D8] h-0.5 mx-4" />
-                  <div
-                    className="flex flex-col px-4 py-4 gap-2 cursor-pointer"
-                    onClick={() =>
-                      setDemoValue({ type: "email", value: "snapta@demo.com" })
-                    }
-                  >
-                    <div className="flex justify-between">
-                      <p className="font-poppins text-sm">
-                        Email: snapta@demo.com
-                      </p>
-                      <img src="/assets/copy.png" className="w-5 h-5" />
+              {IS_DEMO && (
+                <>
+                  {selectedOption === "email" ? (
+                    <div className="bg-gradient-bg rounded-lg mt-4 w-full 2xl:max-w-lg max-w-lg">
+                      <h2 className="text-[#000000] font-poppins font-semibold px-4 pt-3">
+                        For Demo
+                      </h2>
+                      <hr className="bg-[#D8D8D8] h-0.5 mx-4" />
+                      <div
+                        className="flex flex-col px-4 py-4 gap-2 cursor-pointer"
+                        onClick={() =>
+                          setDemoValue({
+                            type: "email",
+                            value: "snapta@demo.com",
+                          })
+                        }
+                      >
+                        <div className="flex justify-between">
+                          <p className="font-poppins text-sm">
+                            Email: snapta@demo.com
+                          </p>
+                          <img src="/assets/copy.png" className="w-5 h-5" />
+                        </div>
+                        <p className="font-poppins text-sm">OTP: 1234</p>
+                      </div>
                     </div>
-                    <p className="font-poppins text-sm">OTP: 1234</p>
-                  </div>
-                </div>
-              ) : (
-                <div className="bg-gradient-bg rounded-lg mt-4 w-full 2xl:max-w-lg max-w-lg">
-                  <h2 className="text-[#000000] font-poppins font-semibold px-4 pt-3">
-                    For Demo
-                  </h2>
-                  <hr className="bg-[#D8D8D8] h-0.5 mx-4" />
-                  <div
-                    className="flex flex-col px-4 py-4 gap-2 cursor-pointer"
-                    onClick={() =>
-                      setDemoValue({ type: "phone", value: "14673974998" })
-                    }
-                  >
-                    <div className="flex justify-between">
-                      <p className="font-poppins text-sm">
-                        Mobile Number: +1-4673974998
-                      </p>
-                      <img src="/assets/copy.png" className="w-5 h-5" />
+                  ) : (
+                    <div className="bg-gradient-bg rounded-lg mt-4 w-full 2xl:max-w-lg max-w-lg">
+                      <h2 className="text-[#000000] font-poppins font-semibold px-4 pt-3">
+                        For Demo
+                      </h2>
+                      <hr className="bg-[#D8D8D8] h-0.5 mx-4" />
+                      <div
+                        className="flex flex-col px-4 py-4 gap-2 cursor-pointer"
+                        onClick={() =>
+                          setDemoValue({ type: "phone", value: "14673974998" })
+                        }
+                      >
+                        <div className="flex justify-between">
+                          <p className="font-poppins text-sm">
+                            Mobile Number: +1-4673974998
+                          </p>
+                          <img src="/assets/copy.png" className="w-5 h-5" />
+                        </div>
+                        <p className="font-poppins text-sm">OTP: 1234</p>
+                      </div>
                     </div>
-                    <p className="font-poppins text-sm">OTP: 1234</p>
-                  </div>
-                </div>
+                  )}
+                </>
               )}
 
               {/* Bottom Image */}
