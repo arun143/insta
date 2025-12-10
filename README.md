@@ -14,6 +14,15 @@ pnpm dev
 bun dev
 ```
 
+#for client version
+
+1) change the value of IS_DEMO to false in page.tsx file of SignIn folder.
+2) add below code in .env file : 
+   NEXT_PUBLIC_API_URL={{your_server_ip}}:{{port}}/api
+   NEXT_PUBLIC_GOOGLE_SIGNIN_ID="Google Sign-In Client ID"
+   NEXT_PUBLIC_SOCKET_URL={{your_server_ip}}:{{port}}/
+ 
+
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
