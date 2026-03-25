@@ -1,72 +1,119 @@
 "use client";
-import React, { useState,useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import Left from "../SignIn/LeftImage";
 import Signup from "./Signup";
 import Profile from "./Profile";
 import Image from 'next/image'
-import Logo from'../../../../public/assets/logo.png'
+import Logo from '../../../../public/assets/logo.png'
 import snapta from '../../../../public/assets/snapta.png'
-import { useRouter,useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import axios from 'axios'
 import Cookies from 'js-cookie'
 import TextTranslate from "@/app/utils/TextTranslate";
 
 function Page() {
   const [showProfile, setShowProfile] = useState(false);
-    
 
   return (
-    <div className="overflow-x-hidden sm:overflow-y-hidden overflow-y-auto h-screen w-full flex">
-      <div className="lg:grid lg:grid-cols-[50%,45%] w-full h-full xl:gap-4">
-        {/* Left Section */}
-        <Left />
+    <div className="h-screen w-full flex bg-[var(--bg-primary)] overflow-x-hidden">
+      <div className="flex w-full h-full">
+        {/* Left Section - Matches Sign In layout */}
+        <div className="hidden lg:flex lg:w-[55%] xl:w-[58%] 2xl:w-[66%] h-full border-r border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] items-center justify-center bg-[var(--bg-primary)]">
+          <div className="absolute bottom-0 left-0 w-[120px] md:w-[120px]  pointer-events-none z-50 opacity-70">
+            <img
+              src="/assets/Design.svg"
+              alt="Design Bottom Left"
+              className="w-full h-auto rotate-180"
+            />
+          </div>
 
-        {/* Right Section - Sign Up or Profile Form */}
+          <Left />
+        </div>
+
+        {/* Right Section - Optimized for LG/XL screens */}
         {!showProfile ? (
-          <div>
-            {/* Logo & Title */}
-            <div className='pt-10 place-items-end pb-4 '>
-              <div className="flex gap-3">
+          <div className="flex-1 h-full flex flex-col items-center justify-center overflow-x-hidden px-6 sm:px-12 lg:px-10 xl:px-16 bg-[var(--bg-primary)] relative overflow-y-auto">
+            <div className="absolute top-0 right-0 w-[120px] md:w-[120px] pointer-events-none z-0">
+              <img
+                src="/assets/Design.svg"
+                alt="Design Top Right"
+                className="w-full h-auto opacity-40"
+              />
+            </div>
+            {/* Logo/Brand Header - Reduced margin for XL */}
+            <div className="sticky top-0 z-50 bg-[var(--bg-primary)] py-2 flex justify-center lg:hidden">
+              <Image
+                src={snapta}
+                alt="snapta"
+                width={150}
+                height={40}
+                className="img-theme"
+                priority
+              />
+            </div>
 
-                <Image src={Logo} alt="logo" width={55} height={40} />
-                <Image src={snapta} alt="snapta" className="h-auto py-2" width={120} height={40} />
+            {/* Signup Form Container - Max Height constraint with scroll for small viewports */}
+            <div className="w-full max-w-lg flex flex-col gap-2 xl:gap-4 max-h-[85vh] lg:max-h-none overflow-y-auto lg:overflow-visible custom-scrollbar">
+              <div className="relative py-4 xl:py-6 rounded-[14px] h-fit overflow-hidden">
+
+                {/* Decoration Assets - Scaled down for LG/XL */}
+                <Image src="/assets/LeftUpperCircle.png" alt="gradient"
+                  width={150} height={150}
+                  className="absolute left-[-40px] top-[-50px] -z-10 opacity-50 dark:opacity-20 pointer-events-none lg:w-[130px] xl:w-[180px]"
+                />
+
+                <Image src="/assets/TopRight.png" alt="gradient"
+                  width={150} height={150}
+                  className="absolute right-[-60px] top-[-50px] -z-10 opacity-50 dark:opacity-20 pointer-events-none lg:w-[130px] xl:w-[180px]"
+                />
+
+                <h2 className='text-center font-gilroy_semibold text-[var(--text-primary)] text-base xl:text-lg font-bold pb-2'>
+                  <TextTranslate text="Create Profile" />
+                </h2>
+
+                {/* Signup form logic - Now fits better with internal h-[50px] inputs */}
+                <div className="w-full">
+                  <Signup OnProfile={() => setShowProfile(true)} />
+                </div>
+
+                <Image src="/assets/BottomLeft.png" alt="gradient"
+                  width={150} height={150}
+                  className="absolute left-[-60px] bottom-[-50px] -z-10 opacity-50 dark:opacity-20 pointer-events-none lg:w-[130px] xl:w-[180px]"
+                />
               </div>
             </div>
 
-           
-            
-            {/* Sign up Form */}
-            <div className="flex justify-center xl:items-center sm:px-4 2xl:px-5 2xl:font-sm xl:py-0">
-              <div className="flex flex-col justify-center opacity-100 place-content-center relative bg-white sm:px-8 px-4 py-6 m-4 shadow-[9.3px_10.46px_64.96px_0px_rgba(0,0,0,0.2)] w-full max-w-lg rounded-2xl h-fit">
-              
-              {/* Top Left Gradient */}
-              <Image src="/assets/LeftUpperCircle.png" alt="gradient"
-              width={200} height={200}
-              className="absolute left-[-80px] top-10 -z-10"/>
-              
-              {/* Top Right Ellipse */}
-              <Image src="/assets/TopRight.png" alt="gradient"
-              width={200} height={200}
-              className="absolute 2xl:right-[-150px] 2xl:top-[-10px] top-[-60px] right-[-100px] -z-20"/>
-      
-              <h2 className='text-center font-gilroy_semibold text-[#000000] text-lg font-bold py-3'><TextTranslate text="Create Profile"/></h2>
-              {/* Signup form */}
-              <Signup OnProfile={() => setShowProfile(true)} />
-                
-              {/* Bottom Left Ellipse */}
-              <Image src="/assets/BottomLeft.png" alt="gradient"
-              width={200} height={200} className="absolute left-[-100px] bottom-[-60px] -z-20 "/>
-             </div>
+            {/* Bottom Redirect Link */}
+            <div className="w-full  text-center">
+              <p className="text-[13px] xl:text-sm text-[var(--text-primary)]">
+                <TextTranslate text="Already have an account?" />{" "}
+                <button
+                  onClick={() => window.location.href = "/"}
+                  className="text-[#6C47B7] font-bold hover:underline"
+                >
+                  <TextTranslate text="Log in" />
+                </button>
+              </p>
             </div>
-            
-            {/* Bottom Image */}
+
+            {/* Fixed Bottom Image Decoration */}
             <Image
-            src="/assets/Group.png" alt="gradient"
-            width={500} height={500}
-            className="fixed right-0 bottom-0 sm:w-[150px] xl:w-[100px] 2xl:w-[100px] sm:block hidden opacity-30"/>
+              src="/assets/Group.png" alt="decoration"
+              width={500} height={500}
+              className="fixed right-0 bottom-0 md:w-[100px] lg:w-[100px] xl:w-[90px] 2xl:w-[120px] sm:block hidden opacity-15 pointer-events-none"
+            />
           </div>
-          ) : (
-          <Profile />
+        ) : (
+          <div className="flex-1 h-full flex items-center justify-center overflow-y-auto">
+            <div className="absolute top-0 right-0 w-[120px] md:w-[120px] pointer-events-none z-0">
+              <img
+                src="/assets/Design.svg"
+                alt="Design Top Right"
+                className="w-full h-auto opacity-40"
+              />
+            </div>
+            <Profile />
+          </div>
         )}
       </div>
     </div>

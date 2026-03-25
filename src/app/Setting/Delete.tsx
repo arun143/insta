@@ -1,44 +1,57 @@
-"use client"
-import React from 'react'
-import Cookies from 'js-cookie'
-import { useDeleteAccountQuery } from '../store/api/DeleteAccount'
-import TextTranslate from '../utils/TextTranslate'
+"use client";
+import React, { useState ,useEffect} from 'react';
+import Cookies from 'js-cookie';
+import { useDeleteAccountQuery } from '../store/api/DeleteAccount';
+import TextTranslate from '../utils/TextTranslate';
 
-function Delete({onClose}) {
-    const token = Cookies.get("Snapta_auth_token")
-    const {data} = useDeleteAccountQuery({token:token || ""})
+function Delete() {
+    const [isVisible, setIsVisible] = useState(true);
+    const token = Cookies.get("Snapta_auth_token");
 
-    const handleDeleteAccount = () => {
-        useDeleteAccountQuery({token: token || ""})
-    }
+    const { data } = useDeleteAccountQuery({ token: token || "" });
 
-  return (
-    <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black bg-opacity-50">
-                    <div className="bg-white py-6 rounded-xl shadow-lg w-96 text-center">
-                        <div className="items-center place-items-center justify-center mb-4">
-                            <p className=" font-semibold text-base text-center font-gilroy_semibold text-[#000000]"><TextTranslate text='Delete Account'/></p>
-                            <img src="/assets/AddPost_BottomVector.png" className="w-20 " />
-                        </div>
-                        <p className='text-[#606060] font-gilroy_md text-center max-w-xs mx-auto'><TextTranslate text='Are you sure you want to Delete your Account'/></p> ?
-                        {/* <p className='text-center text-[#606060] '>your Account</p> */}
-                        <div className="flex gap-6 mt-10 justify-center">
-                            <button 
-                                className="px-10 py-2 rounded-xl text-[#3A3333] font-gilroy_regular border border-[#452B7A] "
-                                style={{border:"linear-gradient(213deg, #6C47B7 -27.59%, #341F60 105.15%)"}}
-                              onClick={onClose}
-                            >
-                                <TextTranslate text='Cancel'/>
-                            </button>
-                            <button 
-                                className="px-12 py-2 text-[#FFFFFF] font-gilroy_regular font-medium text-base rounded-xl"
-                                style={{background: "linear-gradient(213deg, #6C47B7 -27.59%, #341F60 105.15%)"}}
-                                onClick={handleDeleteAccount}>
-                                <TextTranslate text='Delete'/>
-                            </button>
-                        </div>
-                    </div>
+    useEffect(() => {
+        const handleClose = () => setIsVisible(false);
+        window.addEventListener("closeDeleteModal", handleClose);
+
+        return () => {
+            window.removeEventListener("closeDeleteModal", handleClose);
+        };
+    }, []);
+
+    if (!isVisible) return null;
+
+    return (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center backdrop-blur-sm bg-black/50">
+            <div className="bg-[var(--modal-color)] py-6 rounded-2xl shadow-xl sm:w-96 w-[85%] text-center border border-[var(--border-color)]">
+                
+                <p className="text-lg text-[var(--text-primary)]">
+                    <TextTranslate text='Delete Account'/>
+                </p>
+
+                <p className='text-[var(--text-secondary)] mt-4 px-6'>
+                    <TextTranslate text='Are you sure you want to Delete your Account'/>?
+                </p>
+
+                <div className="flex gap-4 px-6 mt-6">
+                    <button 
+                        className="flex-1 py-2.5 border rounded-xl border-[var(--border-color)] hover:opacity-80 dark:border-[color-mix(in_srgb,var(--border-color),white_05%)]"
+                        onClick={() => {
+                            window.dispatchEvent(new Event("closeDeleteModal"));
+                        }}
+                    >
+                        <TextTranslate text='Cancel'/>
+                    </button>
+
+                    <button 
+                        className="flex-1 py-2.5 text-white rounded-xl bg-gradient-custom hover:opacity-90"
+                    >
+                        <TextTranslate text='Delete'/>
+                    </button>
                 </div>
-  )
+            </div>
+        </div>
+    );
 }
 
-export default Delete
+export default Delete;

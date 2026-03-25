@@ -41,13 +41,13 @@ function OpenVideoComponent({ url }:{url:string}) {
         >
           ✕
         </button>
-        <div className=" rounded-2xl shadow-xl w-[50%] h-[80%] relative">
+        <div className=" rounded-[10px] shadow-xl w-[50%] h-[80%] relative">
           {/* For the Image open */}
-          <div className="w-full h-full rounded-2xl relative">
+          <div className="w-full h-full rounded-[10px] relative">
             <video
               src={url}
               ref={videoRef}
-              className="w-full h-full object-cover rounded-2xl cursor-pointer"
+              className="w-full h-full object-cover rounded-[10px] cursor-pointer"
               width={50}
               autoPlay
               loop

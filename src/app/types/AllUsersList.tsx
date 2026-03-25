@@ -6,6 +6,8 @@ export interface AllUsers {
 }
 
 export interface TagUser {
+    to_user: string;
+    is_verified: any;
     user_id:          string;
     first_name:       string;
     last_name:        string;

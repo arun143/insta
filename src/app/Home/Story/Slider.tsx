@@ -8,7 +8,6 @@ import "./StoryCarousel.css";
 import { useGetAllStoryQuery } from "../../store/api/GetStoryByUser";
 import { useGetUserProfileDetailsQuery } from "@/app/store/api/GetUserProfileDetails";
 import Cookies from "js-cookie";
-// import postData from "../../utils/postData"; // Assuming you have a postData function
 import useApiPost from "@/app/hooks/postData";
 import StoryViewer from "./ViewUserStory";
 import AddStory from "./AddMyStory";
@@ -39,17 +38,11 @@ function StoryCarousel() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [slidesToShow, setSlidesToShow] = useState(6);
 
-  console.log("My story length !!!!!", storyData);
-
   const myStoryData = AllUsersStory?.my_post;
-  console.log("MyStory @@@", myStoryData);
-
   const isStoryOpen = useAppSelector((state) => state.modals.Story);
 
-
-
   const [formData, setFormData] = useState({
-    url: null, // Store file object
+    url: null, 
     type: "",
   });
 
@@ -59,44 +52,44 @@ function StoryCarousel() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    // Determine file type
     const fileType = file.type.startsWith("video") ? "reel" : "image";
 
-    // Update state with the file object
     setFormData({
-      url: file, // Store the actual file object
+      url: file as any, 
       type: fileType,
     });
 
-    console.log("Updated FormData State:", { file, type: fileType });
-
-    // Prepare FormData for backend
     const uploadData = new FormData();
-    uploadData.append("file", file); // Append actual file
-    uploadData.append("type", fileType); // Append file type
+    uploadData.append("file", file); 
+    uploadData.append("type", fileType); 
 
     try {
       const response = await postData("/add_story", uploadData);
       console.log("Story Added Successfully:", response);
+      refetch(); 
     } catch (error) {
       console.error("Error adding story:", error);
     }
   };
+
   return (
     <>
-      <h2 className="font-gilroy_regular font-semibold text-lg pt-12 sm:pb-3 px-4">
-        <TextTranslate text="Stories"/>
-        
-      </h2>
-      <div
-        className="relative rounded-2xl mx-2 sm:mx-0 w-[94vw] sm:w-full"
-        style={{ boxShadow: "0px 1.22px 14.55px 0px rgba(0, 0, 0, 0.06)" }}
-      >
-        <section className="relative">
-         
+      <div className="flex items-center justify-between mx-2 sm:mx-0 pt-8 sm:pt-4 pb-1 ">
+        <h2 className="font-gilroy_semibold text-[var(--text-primary)] text-lg sm:text-[20px] font-bold">
+          <TextTranslate text="Stories" />
+        </h2>
+      </div>
 
-              <AllStoriesHeader />
-          
+      <div
+        className="relative bg-[var(--bg-primary)] rounded-2xl mx-2 sm:mx-0 w-[94vw] sm:w-full overflow-hidden transition-all duration-300 border border-white/5 dark:border-white/10"
+        style={{ 
+          boxShadow: "0px 4px 20px 0px rgba(0, 0, 0, 0.08), 0px 0px 10px 0px rgba(255, 255, 255, 0.02)" 
+        }}
+      >
+        <section className="relative p-1">
+          <div className="w-full">
+            <AllStoriesHeader />
+          </div>
 
           {/* Hidden File Input */}
           <input
@@ -106,8 +99,6 @@ function StoryCarousel() {
             accept="image/*,video/*"
             onChange={handleFileChange}
           />
-
-          
         </section>
       </div>
 

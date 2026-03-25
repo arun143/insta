@@ -14,19 +14,18 @@ function page() {
     const hideOptionNames = useAppSelector((state) => state.hideOption.hideOptionNames);
 
     const router = useRouter();
-      const searchParams = useSearchParams();
+    const searchParams = useSearchParams();
     
-  
   return (
     <>
-      <div className='md:flex'>
+      <div className='md:flex bg-[var(--bg-primary)]'>
         <div className='left-0'>
           <Sidebar />
         </div>
 
-        {/* Right Section with Full Height & Background Color */}
-        <div className={`min-h-screen sm:place-content-center justify-center sm:place-items-center w-[100%] lg:flex lg:flex-col gap-8 bg-[#F6F9FB] sm:pt-0 pt-7 ${hideOptionNames ? "" : "xl:pl-[300px]"}`}>
-          <div className='lg:mx-4 md:mx-4 sm:mx-4 mx-0 sm:w-[70%]'>
+        {/* Right Section: Updated background to var(--bg-secondary) and text color */}
+        <div className={`min-h-screen sm:place-content-center justify-center sm:place-items-center w-[100%] lg:flex lg:flex-col gap-8 bg-[var(--bg-primary)] text-[var(--text-primary)] sm:pt-0 pt-7 transition-colors duration-300 ${hideOptionNames ? "" : "sm:pl-[86px] 2xl:mx-auto"}`}>
+          <div className='lg:mx-4 md:mx-4 sm:mx-4 mx-0 sm:w-full 2xl:w-[60%]'>
             <Post />
           </div>
         </div>

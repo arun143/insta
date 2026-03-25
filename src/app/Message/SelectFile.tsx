@@ -1,6 +1,5 @@
-
 "use client";
-import React, { useRef,useEffect } from "react";
+import React, { useRef, useEffect } from "react";
 import Image from "next/image";
 import FileIcon from "../../../public/assets/FileChat.png";
 import PhotoIcon from "../../../public/assets/PhotoChat.png";
@@ -11,6 +10,7 @@ import TextTranslate from "../utils/TextTranslate";
 
 const SelectFile = ({ onClose }: { onClose: () => void }) => {
   const dispatch = useDispatch();
+  const popupRef = useRef<HTMLDivElement>(null);
 
   const handleClick = (accept: string) => {
     const input = document.createElement("input");
@@ -23,8 +23,6 @@ const SelectFile = ({ onClose }: { onClose: () => void }) => {
     };
     input.click();
   };
-
-    const popupRef = useRef<HTMLDivElement>(null);
 
   // Close popup on outside click
   useEffect(() => {
@@ -41,29 +39,47 @@ const SelectFile = ({ onClose }: { onClose: () => void }) => {
   }, [onClose]);
 
   return (
-    <div ref={popupRef} className="absolute bottom-10 left-0 z-50 bg-white p-4 w-full rounded shadow-md grid grid-cols-3 gap-2">
-        <div className="flex flex-col place-items-center">
-            <button onClick={() => handleClick(".pdf,.doc,.docx")} className="bg-gradient-bg border-borderCustom rounded-full p-4 place-items-center justify-center">
-                <Image src={FileIcon} alt="file" className="w-6 h-6 rounded-full" />
-            </button>
-            <TextTranslate text="File"/>
-        </div>
+    <div 
+      ref={popupRef} 
+      className="grid grid-cols-3 gap-1 p-2 animate-in fade-in zoom-in duration-200 bg-[var(--bg-primary)] border border-[var(--border-color)] "
+    >
+      {/* File Option */}
+      <div className="flex flex-col items-center  group cursor-pointer">
+        <button 
+          onClick={() => handleClick(".pdf,.doc,.docx")} 
+          className=" p-1 transition-all duration-200 group-hover:scale-105 active:scale-95"
+        >
+          <Image src={FileIcon} alt="file" className="w-8 h-8 object-contain opacity-80 group-hover:opacity-100 invert   " />
+        </button>
+        <span className="text-[10px] font-medium text-[var(--text-secondary)]">
+          <TextTranslate text="File"/>
+        </span>
+      </div>
 
-        <div className="flex flex-col place-items-center">
-            <button onClick={() => handleClick("image/*")} className="bg-gradient-bg border-borderCustom rounded-full p-4 place-items-center justify-center">
-                <Image src={PhotoIcon} alt="file" className="w-6 h-6 rounded-full" />
-            </button>
-            <TextTranslate text="Photo"/>
-            
-        </div>
+      {/* Photo Option */}
+      <div className="flex flex-col items-center  group cursor-pointer">   <button 
+          onClick={() => handleClick("image/*")} 
+         className=" p-1 transition-all duration-200 group-hover:scale-105 active:scale-95 "
+         >
+          <Image src={PhotoIcon} alt="photo" className="w-8 h-8 object-contain opacity-80 group-hover:opacity-100 invert   " />
+        </button>
+        <span className="text-[10px] font-medium text-[var(--text-secondary)]">
+          <TextTranslate text="Photo"/>
+        </span>
+      </div>
 
-        <div className="flex flex-col place-items-center">
-            <button onClick={() => handleClick("video/*")} className="bg-gradient-bg border-borderCustom rounded-full p-4 place-items-center justify-center">
-                <Image src={VideoIcon} alt="file" className="w-6 h-6 rounded-full" />
-            </button>
-            <TextTranslate text="Video"/>
-        </div>
-        </div>
+      {/* Video Option */}
+      <div className="flex flex-col items-center  group cursor-pointer">   <button 
+          onClick={() => handleClick("video/*")} 
+          className=" p-1 transition-all duration-200 group-hover:scale-105 active:scale-95 "
+        >
+          <Image src={VideoIcon} alt="video" className="w-8 h-8 object-contain opacity-80 group-hover:opacity-100 invert   " />
+        </button>
+        <span className="text-[10px] font-medium text-[var(--text-secondary)]">
+          <TextTranslate text="Video"/>
+        </span>
+      </div>
+    </div>
   );
 };
 

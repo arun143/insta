@@ -462,54 +462,64 @@ const ReelComment: React.FC<DialogBoxProps> = ({
   };
 
   const [sending, setSending] = useState(false);
-  const handleAddComment = async () => {
-    try {
-      setSending(true);
-      // Top-Level Comment
-      if (!replyToCommentId && !replyToSubcommentId) {
-        await postData("/reel_add_comment", {
-          reel_id: postId,
-          text,
-        });
+const handleAddComment = async () => {
+  if (!text.trim()) return;
 
-        // Fetch all comments again after adding
-        handleGetComments(true);
+  const currentText = text; // store before clearing
+  setText(""); // ✅ clear instantly (better UX)
 
-        // Subcomment (Reply to Comment)
-      } else if (replyToCommentId && !replyToSubcommentId) {
-        await postData("/reel_add_subcomment", {
-          reel_id: postId,
-          reel_comment_id: replyToCommentId,
-          text: text.replace(`@${replyToUsername}`, "").trim(),
-        });
+  try {
+    setSending(true);
 
-        // Fetch all replies for the comment after adding
-        handleGetComments(true);
+    // Top-Level Comment
+    if (!replyToCommentId && !replyToSubcommentId) {
+      await postData("/reel_add_comment", {
+        reel_id: postId,
+        text: currentText,
+      });
 
-        // Subcomment Reply (Nested Reply)
-      } else if (replyToCommentId && replyToSubcommentId) {
-        await postData("/reel_subcomment_add_reply", {
-          reel_comment_id: replyToCommentId,
-          reel_subcomment_id: replyToSubcommentId,
-          text: text.replace(`@${replyToUsername}`, "").trim(),
-        });
+      handleGetComments(true);
 
-        // Fetch all replies again after adding a nested reply
-        handleGetReplyComments(replyToSubcommentId, replyToCommentId, true);
-      }
+    } 
+    // Reply to comment
+    else if (replyToCommentId && !replyToSubcommentId) {
+      await postData("/reel_add_subcomment", {
+        reel_id: postId,
+        reel_comment_id: replyToCommentId,
+        text: currentText.replace(`@${replyToUsername}`, "").trim(),
+      });
 
-      // Reset input and show toast
-      toast.success("Comment Added Successfully!");
-      onCommentSuccess();
-      setText("");
-      resetReplyState();
-    } catch (error: any) {
-      toast.error(error?.data?.message || "Failed to add comment.");
-    } finally {
-      setSending(false);
+      handleGetComments(true);
+
+    } 
+    // Nested reply
+    else if (replyToCommentId && replyToSubcommentId) {
+      await postData("/reel_subcomment_add_reply", {
+        reel_comment_id: replyToCommentId,
+        reel_subcomment_id: replyToSubcommentId,
+        text: currentText.replace(`@${replyToUsername}`, "").trim(),
+      });
+
+      handleGetReplyComments(replyToSubcommentId, replyToCommentId, true);
     }
-    refetch();
-  };
+
+    toast.success("Comment Added Successfully!");
+    onCommentSuccess();
+    resetReplyState();
+
+  } catch (error: any) {
+    console.error(error);
+
+    // ❗ restore text if failed
+    setText(currentText);
+
+    toast.error("Failed to add comment.");
+  } finally {
+    setSending(false);
+  }
+
+  refetch();
+};
 
 
   const handleReply = (commentId: number, username: string) => {
@@ -569,26 +579,31 @@ const ReelComment: React.FC<DialogBoxProps> = ({
 
   return (
     <>
-      <div className="fixed inset-0 bg-[#000000] bg-opacity-[49%] backdrop-blur-sm flex justify-center items-center z-50">
-        {/* <div className="relative bg-[#000000] rounded-lg sm:grid sm:grid-cols-2 w-[100%] sm:w-[60%] h-fit overflow-y-auto sm:overflow-hidden"> */}
-        <div className="relative bg-white rounded-lg lg:grid lg:grid-cols-2 lg:w-[60%] sm:w-[70%] w-[90%] h-fit overflow-y-auto sm:overflow-hidden">
-          
+      <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 ">
+        {/* <div className="relative bg-[var(--modal-color)] rounded-lg sm:grid sm:grid-cols-2 w-[100%] sm:w-[60%] h-fit overflow-y-auto sm:overflow-hidden"> */}
+     <div className="relative bg-[var(--modal-color)] border border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] rounded-lg 
+flex flex-col md:flex-col lg:grid lg:grid-cols-2 
+lg:w-[60%] sm:w-[70%] w-[90%] 
+h-[95vh] lg:h-[90vh] 
+overflow-hidden">    
           <button
-            className="absolute top-2 right-2 text-[#000000]  rounded-full px-3 py-1"
+            className="absolute top-2 right-2 text-[var(--text-primary)]  rounded-full px-3 py-1"
             onClick={onClose}
           >
             ✕
           </button>
           {/* Left Section Video */}
-          <div className="relative h-[90vh] w-full sm:flex hidden justify-center items-center">
-            <video
+         <div className="relative 
+hidden md:flex 
+h-[40%] md:h-[40%] lg:h-[90vh] 
+w-full justify-center items-center">    <video
               ref={videoRef}
               autoPlay
               loop={true}
               muted={muted}
               playsInline
               onClick={handleVideoClick}
-              className="w-full relative h-full object-contain rounded-l-lg cursor-pointer"
+              className="w-full relative h-full object-contain rounded-l-lg cursor-pointer "
             >
               <source src={videoSrc} type="video/mp4" />
               Your browser does not support the video tag.
@@ -606,13 +621,14 @@ const ReelComment: React.FC<DialogBoxProps> = ({
               <div className="absolute inset-0 flex justify-center items-center">
                 <button
                   onClick={handleVideoClick}
-                  className="p-4 bg-black bg-opacity-50 backdrop-blur-md rounded-full"
+                  className="p-4 bg-black/40 bg-opacity-50 backdrop-blur-md rounded-full"
                 >
                   <Image
                     src={isPlaying ? "/assets/Pause.png" : "/assets/play.png"}
                     alt="play_pause"
                     height={20}
                     width={20}
+                    className="img-theme"
                   />
                 </button>
               </div>
@@ -620,36 +636,49 @@ const ReelComment: React.FC<DialogBoxProps> = ({
 
             {/* Mute/Unmute and Play Button */}
             <div className="flex gap-4 absolute bottom-6 right-6">
-              <button
-                className="bg-[#000000] bg-opacity-[22%] backdrop-blur-md rounded-full p-2"
-                onClick={handleMuteToggle}
-              >
-                <Image
-                  src={muted ? "/assets/muted.png" : "/assets/unmuted.png"}
-                  alt="mute_unmute"
-                  width={20}
-                  height={20}
-                />
-              </button>
-            </div>
+  <button
+    className="
+      /* Light Mode: Using a soft dark tint with low opacity for a modern 'glass' look */
+      bg-black/30
+      
+      /* Dark Mode Override: Using your specific modal variable */
+      dark:bg-black/30 
+      
+      backdrop-blur-md rounded-full p-2 transition-all duration-200 
+      hover:scale-105 active:scale-95
+    "
+    onClick={handleMuteToggle}
+  >
+    <Image
+      src={muted ? "/assets/muted.png" : "/assets/unmuted.png"}
+      alt="mute_unmute"
+      width={20}
+      height={20}
+      /* In light mode (bg-black/10), we want the icon to stay dark.
+         In dark mode, 'img-theme' usually handles the light/dark flip.
+      */
+      className="img-theme dark:invert-0"
+    />
+  </button>
+</div>
           </div>
 
-          {/* Right Comment Section */}
-          <div className="bg-[#FFFFFF] border border-[#DBDBDB] shadow-[0px_2px_10px_0px_#0000001F] flex flex-col h-[90vh]">
+        {/* Right Comment Section */}
+          <div className="bg-[var(--modal-color)] border-l border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] shadow-[0px_2px_10px_0px_#0000001F] flex flex-col 
+h-[65%] md:h-[60%] lg:h-[90vh] 
+overflow-x-hidden">
             {/* Profile Header */}
-            <div className="flex items-center py-2 px-4">
+            <div className="flex items-center py-2 px-4 flex-shrink-0">
               <div className="relative w-[60px] h-[60px] flex-shrink-0 flex items-center">
                 {userStory &&
                   userStory.length > 0 &&
                   (() => {
-                    // Check if all stories for this user are seen
                     const isSeen = userStory.every((s) =>
                       s.story_image.every((story) => story.is_seen === 1)
                     );
                     const borderImage = isSeen
                       ? "/assets/highlight_border.png"
                       : "/assets/Border.png";
-
                     return (
                       <img
                         key={userStory[0].story_id}
@@ -658,419 +687,237 @@ const ReelComment: React.FC<DialogBoxProps> = ({
                       />
                     );
                   })()}
-
-                {/* Profile Pic */}
                 {isLoading ? (
-                  <>
-                    <div className="h-[50px] w-[48px] bg-gray-300">
-                      <RoundedShimmer />
-                    </div>
-                  </>
+                  <div className="h-[50px] w-[48px] bg-gray-300">
+                    <RoundedShimmer />
+                  </div>
                 ) : (
-                  <>
-                    <img
-                      src={ReelDetails?.profile_pic}
-                      alt="User"
-                      height={100}
-                      width={100}
-                      className="absolute inset-0 rounded-full m-auto h-[50px] w-[48px]"
-                    />
-                  </>
+                  <img
+                    src={ReelDetails?.profile_pic}
+                    alt="User"
+                    height={100}
+                    width={100}
+                    className="absolute inset-0 rounded-full m-auto h-[50px] w-[48px]"
+                  />
                 )}
               </div>
-
               {isLoading ? (
-                <>
-                  <div className="px-2">
-                    <div className="h-2 w-24 bg-gray-300 rounded-md mb-2 animate-pulse" />{" "}
-                    {/* Username shimmer */}
-                    <div className="h-2 w-20 bg-gray-300 rounded-md animate-pulse" />{" "}
-                    {/* Location shimmer */}
-                  </div>
-                </>
+                <div className="px-2">
+                  <div className="h-2 w-24 bg-gray-300 rounded-md mb-2 animate-pulse" />
+                  <div className="h-2 w-20 bg-gray-300 rounded-md animate-pulse" />
+                </div>
               ) : (
-                <>
-                  <div className="px-2">
-                    <h2 className="font-gilroy_semibold text-[#000000] font-semibold text-base">
-                      {ReelDetails?.username}
-                    </h2>
-                    <p className="font-gilroy_md text-sm text-[#3A3A3A]">
-                      {ReelDetails?.location}
-                    </p>
-                  </div>
-                </>
+                <div className="px-2 min-w-0">
+                  <h2 className="font-gilroy_semibold text-[var(--text-primary)] font-semibold text-base truncate">
+                    {ReelDetails?.username}
+                  </h2>
+                  <p className="font-gilroy_md text-sm text-[var(--text-secondary)] truncate">
+                    {ReelDetails?.location}
+                  </p>
+                </div>
               )}
             </div>
-
-            <div className="px-5">
+            <div className="px-5 flex-shrink-0">
               {isLoading ? (
                 <>
-                  <>
-                    <div className="h-3 w-full bg-gray-300 rounded-md mb-2 animate-pulse" />{" "}
-                    {/* Text line 1 */}
-                    <div className="h-3 w-3/4 bg-gray-300 rounded-md mb-2 animate-pulse" />{" "}
-                    {/* Text line 2 */}
-                    <div className="h-3 w-1/4 bg-gray-300 rounded-md mt-3 animate-pulse" />{" "}
-                    {/* Timestamp */}
-                  </>
+                  <div className="h-3 w-full bg-gray-300 rounded-md mb-2 animate-pulse" />
+                  <div className="h-3 w-3/4 bg-gray-300 rounded-md mb-2 animate-pulse" />
+                  <div className="h-3 w-1/4 bg-gray-300 rounded-md mt-3 animate-pulse" />
                 </>
               ) : (
                 <>
-                  <p className=" font-gilroy_regular text-sm text-[#000000]">
+                  <p className="font-gilroy_regular text-sm text-[var(--text-primary)] break-words">
                     {ReelDetails?.text}
                   </p>
-                  <p className="text-[#B0B0B0] font-poppins text-xs pt-3">
+                  <p className="text-[var(--text-secondary)] font-poppins text-xs pt-1">
                     {formatDateTime(ReelDetails?.created_at ?? "")}
                   </p>
                 </>
               )}
             </div>
-
-            <div className="px-4 text-[#f0f0f0] pt-1.5">
-              <hr></hr>
+            <div className="text-[#f0f0f0] pt-1.5 flex-shrink-0">
+              <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_05%)]"></hr>
             </div>
 
-            {/* Scrollable Comments Section*/}
+            {/* Scrollable Comments Section - Added overflow-x-hidden */}
             <div
-              className="flex-1 px-5 py-4 overflow-y-auto"
+              className="flex-1 px-5 py-4 overflow-y-auto overflow-x-hidden theme-scrollbar"
               ref={commentsEndRef}
               onScroll={handleScroll}
             >
               {comments?.map((comment) => (
-                <div className="py-4 border-b">
-                  {/* Comment */}
-                  <div className="flex">
+                <div key={comment.comment_id} className="py-4">
+                  <div className="flex gap-2">
                     {/* Profile Image */}
-                    <div className="w-12 h-12 rounded-full overflow-hidden">
+                    <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0">
                       <img
                         src={comment.profile_pic}
                         alt="profile"
                         className="w-full h-full object-cover rounded-full"
                       />
                     </div>
-
-                    {/* Username, Comment, and Like Button */}
-                    <div className="px-2 flex-1">
-                      <div className="flex justify-between items-start">
-                        {/* Username & Comment */}
-                        <div>
-                          <h2 className="font-gilroy_regular font-semibold text-sm text-[#000000]">
+                    {/* Username, Comment, and Like Button - Added min-w-0 to allow text wrap */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex justify-between items-start gap-2">
+                        <div className="min-w-0 flex-1">
+                          <h2 className="font-gilroy_regular font-semibold text-sm text-[var(--text-primary)] truncate">
                             {comment.username}
                           </h2>
-                          <p className="font-gilroy_regular text-xs w-full break-words">
+                          <p className="font-gilroy_regular text-xs text-[var(--text-primary)] break-words whitespace-normal">
                             {comment.text}
                           </p>
                         </div>
-
-                        {/* Like Button & Count */}
-                        <div className="flex flex-col items-center">
-                          <button
-                            onClick={() =>
-                              handleLikeComment(comment.comment_id)
-                            }
-                          >
-                            <img
-                              src={
-                                comment.is_like === true
-                                  ? "/assets/filled_heart.png"
-                                  : "/assets/heart1.png"
-                              }
-                              className="w-[16px] h-[16px]"
-                            />
+                        <div className="flex flex-col items-center flex-shrink-0">
+                          <button onClick={() => handleLikeComment(comment.comment_id)}>
+                           <img
+  src={
+    comment.is_like
+      ? "/assets/filled_heart.png"
+      : "/assets/heart1.png"
+  }
+  className={`w-[16px] h-[16px] ${!comment.is_like ? "img-theme" : ""}`}
+/>
                           </button>
-                          <span className="text-xs text-[#000000] opacity-50">
+                          <span className="text-xs text-[var(--text-primary)]">
                             {comment.total_like_count}
                           </span>
                         </div>
                       </div>
-                      {/* Meta Info & Reply Button */}
-                      <div className="text-xs flex justify-between text-[#656565]">
+                      
+                      <div className="text-xs flex justify-between text-[var(--text-secondary)] mt-1">
                         <div className="flex gap-2">
                           <span>{formatTimeAgo(comment.created_at)}</span>
-                          <button
-                            onClick={() =>
-                              handleReply(comment.comment_id, comment.username)
-                            }
-                          >
+                          <button onClick={() => handleReply(comment.comment_id, comment.username)}>
                             Reply
                           </button>
                         </div>
                       </div>
-                      {/* Replies Toggle */}
-                      {comment?.total_comment_count > 0 && (
-                        <div className="pt-2 px-4 flex items-center">
-                          <hr className=" border-gray-300 w-[40]" />
-                          <button
-                            className="text-xs text-[#656565] px-2"
-                            onClick={() =>
-                              handleToggleReplies(comment.comment_id)
-                            }
-                          >
-                            {showReplies[comment.comment_id]
-                              ? "Hide Replies"
-                              : `View Replies (${comment.total_comment_count})`}
-                          </button>
-                          <hr className=" border-gray-300 w-[40]" />
-                        </div>
-                      )}
-                      {/* Replies Section */}
+
+                     {comment?.total_comment_count > 0 && (
+  <div className="pt-2 flex items-center justify-start">
+    {/* Removed flex-1 and added a fixed width (w-8) to the horizontal lines */}
+    <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] w-8" />
+    
+    <button
+      className="text-xs font-gilroy_semibold text-[var(--text-secondary)] px-2 whitespace-nowrap hover:underline"
+      onClick={() => handleToggleReplies(comment.comment_id)}
+    >
+      {showReplies[comment.comment_id] 
+        ? "Hide Replies" 
+        : `View Replies (${comment.total_comment_count})`}
+    </button>
+
+    <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] w-8" />
+  </div>
+)}
+
                       {showReplies[comment.comment_id] && (
-                        <div className="mt-2 border-gray-300 pl-5">
+                        <div className="mt-2 pl-3">
                           {replies[comment.comment_id]?.map((reply) => (
-                            <div
-                              key={reply.comment_id}
-                              className="flex gap-3 py-2"
-                            >
-                              {/* Profile Image */}
-                              <div className="w-10 h-10 rounded-full overflow-hidden">
+                            <div key={reply.comment_id} className="flex gap-3 py-2">
+                              <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
                                 <img
                                   src={reply.profile_pic}
                                   alt="profile"
                                   className="w-full h-full object-cover"
                                 />
                               </div>
-                              {/* Comment Content */}
-                              <div className="flex-1">
-                                {/* Username and Like Button in One Line */}
-                                <div className="flex justify-between items-start">
-                                  <div>
-                                    <h2 className="font-semibold text-sm text-[#000000] font-gilroy_regular">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex justify-between items-start gap-2">
+                                  <div className="min-w-0 flex-1">
+                                    <h2 className="font-semibold text-sm text-[var(--text-primary)] font-gilroy_regular truncate">
                                       {reply.username}
                                     </h2>
-                                    <p className="text-xs text-[#000000] w-full break-words">
+                                    <p className="text-xs text-[var(--text-primary)] break-words whitespace-normal">
                                       {reply.text}
                                     </p>
                                   </div>
-                                  <div className="flex flex-col items-center">
-                                    <button
-                                      onClick={() =>
-                                        handleLikeSubComment(
-                                          postId,
-                                          reply.reel_sub_comment_id,
-                                          reply.comment_id
-                                        )
-                                      }
-                                    >
-                                      {/* <img src={reply.is_like === true ? "/assets/filled_heart.png" : "/assets/heart1.png"} className="w-[16px] h-[16px]"/> */}
-                                      <img
-                                        src={
-                                          reply.is_like === true
-                                            ? "/assets/filled_heart.png"
-                                            : "/assets/heart1.png"
-                                        }
-                                        className="w-[16px] h-[16px]"
-                                      />
+                                  <div className="flex flex-col items-center flex-shrink-0">
+                                    <button onClick={() => handleLikeSubComment(postId, reply.reel_sub_comment_id, reply.comment_id)}>
+                                     <img
+  src={
+    reply.is_like
+      ? "/assets/filled_heart.png"
+      : "/assets/heart1.png"
+  }
+  className={`w-[16px] h-[16px] ${!reply.is_like ? "img-theme" : ""}`}
+/>
                                     </button>
-                                    <span className="text-xs text-[#000000] opacity-50">
-                                      <span className="text-xs text-[#000000] opacity-50">
-                                        {reply.total_like_count}
-                                      </span>
+                                    <span className="text-xs text-[var(--text-primary)] opacity-50">
+                                      {reply.total_like_count}
                                     </span>
                                   </div>
                                 </div>
-
-                                {/* Time and Reply Button */}
-                                <div className="text-xs text-[#656565] space-x-2 mt-1">
+                                <div className="text-xs text-[var(--text-secondary)] space-x-2 mt-1">
                                   <span>{formatTimeAgo(reply.created_at)}</span>
-                                  <button
-                                    onClick={() =>
-                                      handleSubcommentReply(
-                                        reply.reel_sub_comment_id,
-                                        reply.comment_id,
-                                        reply.username
-                                      )
-                                    }
-                                  >
+                                  <button onClick={() => handleSubcommentReply(reply.reel_sub_comment_id, reply.comment_id, reply.username)}>
                                     Reply
                                   </button>
                                 </div>
-
-                                {/* Subcomment show hide button */}
-                                {reply.total_reply_count > 0 && (
-                                  <div
-                                    key={`toggle-${reply.reel_subcomment_id}`}
-                                    className="pt-2 px-4 flex items-center"
-                                  >
-                                    <hr className="border-gray-300 w-[40]" />
-                                    <button
-                                      className="text-xs text-[#656565] px-2"
-                                      onClick={() =>
-                                        handleToggleSubCommentReplies(
-                                          reply.reel_sub_comment_id,
-                                          reply.comment_id
-                                        )
-                                      }
-                                    >
-                                      {subCommentReplies[
-                                        reply.reel_sub_comment_id
-                                      ]
-                                        ? "Hide Replies"
-                                        : `View Replies (${reply.total_reply_count})`}
-                                    </button>
-                                    <hr className="border-gray-300 w-[40]" />
-                                  </div>
-                                )}
-
-                                {/* All subcomment replies */}
-                                {subCommentReplies[
-                                  reply.reel_sub_comment_id
-                                ]?.map((subReply) => (
-                                  <div
-                                    key={subReply.comment_id}
-                                    className="flex gap-3 py-2 pl-8"
-                                  >
-                                    {/* Profile Image */}
-                                    <div className="w-8 h-8 rounded-full overflow-hidden">
-                                      <img
-                                        src={subReply.profile_pic}
-                                        alt="profile"
-                                        className="w-full h-full object-cover"
-                                      />
-                                    </div>
-                                    {/* Comment Content */}
-                                    <div className="flex-1">
-                                      <div className="flex justify-between items-start">
-                                        <div>
-                                          <h2 className="font-semibold text-sm text-[#000000]">
-                                            {subReply.username}
-                                          </h2>
-                                          <p className="text-xs text-[#000000] w-full break-words">
-                                            {subReply.text}
-                                          </p>
-                                        </div>
-
-                                        {/* Comment like button */}
-                                        <div className="flex flex-col items-center">
-                                          <button
-                                            onClick={() =>
-                                              handleLikeSubcommentReply(
-                                                subReply.reel_subcomment_id,
-                                                subReply.post_reply_id
-                                              )
-                                            }
-                                          >
-                                            <img
-                                              src={
-                                                subReply?.is_like === true
-                                                  ? "/assets/filled_heart.png"
-                                                  : "/assets/heart1.png"
-                                              }
-                                              className="w-[16px] h-[16px]"
-                                            />
-                                          </button>
-                                          <span className="text-xs text-[#000000] opacity-50">
-                                            {subReply?.total_like_count}
-                                          </span>
-                                        </div>
-                                      </div>
-                                      {/* Time and Reply Button */}
-                                      <div className="text-xs text-[#656565] space-x-2 mt-1">
-                                        <span>
-                                          {formatTimeAgo(subReply.created_at)}
-                                        </span>
-                                      </div>
-                                    </div>
-                                  </div>
-                                ))}
                               </div>
                             </div>
                           ))}
                         </div>
-                      )}{" "}
+                      )}
                     </div>
                   </div>
                 </div>
               ))}
-              {loadingMore && <p className="text-center py-2">Loading...</p>}
+              {loadingMore && <p className="text-center py-2 text-xs">Loading...</p>}
             </div>
 
             {/* Bottom Add Comment div */}
-            <div className="flex flex-col bg-white shadow-[0px_-4px_13.3px_0px_#0000000A]">
-              {/* Like, Comment, Send Buttons */}
+            <div className="flex flex-col bg-[var(--modal-color)] shadow-[0px_-4px_13.3px_0px_#0000000A] flex-shrink-0">
               <div className="flex justify-between px-5 py-3">
                 <div className="flex gap-4">
-                  <div className="flex gap-1">
-                    <button
-                      onClick={() => handleLikeReel(localReelDetails?.post_id ?? 0)}
-                    >
-                      <img
-                        src={
-                          localReelDetails?.is_liked === "1"
-                            ? "/assets/filled_heart.png"
-                            : "/assets/heart1.png"
-                        }
-                        // src="/assets/heart1.png"
-                        className="w-[24px] h-[24px]"
-                      />
+                  <div className="flex gap-1 items-center">
+                    <button onClick={() => handleLikeReel(localReelDetails?.post_id ?? 0)}>
+                     <img
+  src={
+    localReelDetails?.is_liked === "1"
+      ? "/assets/filled_heart.png"
+      : "/assets/heart1.png"
+  }
+  className={`w-[24px] h-[24px] ${
+    localReelDetails?.is_liked === "1" ? "" : "img-theme"
+  }`}
+/>
                     </button>
-                    <p className="font-gilroy_md text-[#3A3333]">
-                      {localReelDetails?.total_like}
-                    </p>
+                    <p className="font-gilroy_md text-[var(--text-primary)] text-sm">{localReelDetails?.total_like}</p>
                   </div>
-                  <div className="flex gap-1">
+                  <div className="flex gap-1 items-center">
                     <button>
-                      <img
-                        src="/assets/comment1.png"
-                        className="w-[20px] h-[20px]"
-                      />
+                      <img src="/assets/comment1.png" className="w-[20px] h-[20px] img-theme" />
                     </button>
-                    <p className="font-gilroy_md text-[#3A3333]">
-                      {ReelDetails?.total_comment}
-                    </p>
+                    <p className="font-gilroy_md text-[var(--text-primary)] text-sm">{ReelDetails?.total_comment}</p>
                   </div>
-                  <div className="flex gap-1">
+                  <div className="flex gap-1 items-center">
                     <button onClick={openShareReelModal}>
-                      <img
-                        src="/assets/send1.png"
-                        className="w-[20px] h-[20px]"
-                      />
+                      <img src="/assets/send1.png" className="w-[20px] h-[20px] img-theme" />
                     </button>
-                    <p className="font-gilroy_md text-[#3A3333]">
-                      {localReelDetails?.total_share}
-                    </p>
+                    <p className="font-gilroy_md text-[var(--text-primary)] text-sm">{localReelDetails?.total_share}</p>
                   </div>
                 </div>
-                <button
-                  onClick={() =>
-                    handleBookmarkReel(
-                      localReelDetails?.post_id ?? 0,
-                      localReelDetails?.post_type ?? ""
-                    )
-                  }
-                >
-                  {/* <img src="/assets/savepost1.png" className="w-5 h-5" /> */}
+                <button onClick={() => handleBookmarkReel(localReelDetails?.post_id ?? 0, localReelDetails?.post_type ?? "")}>
                   <img
-                    src={
-                      localReelDetails?.is_bookmark === "1"
-                        ? "/assets/filled_save.png"
-                        : "/assets/savepost1.png"
-                    }
-                    className="w-5 h-5"
+                    src={localReelDetails?.is_bookmark === "1" ? "/assets/filled_save.png" : "/assets/savepost1.png"}
+                    className="w-5 h-5 img-theme"
                   />
                 </button>
               </div>
-
-              {/* Write a Comment */}
-              <div className="border-t px-5 py-2 flex items-center">
-                <button onClick={handleTogglePicker} type="button">
-                  {" "}
-                  <img
-                    src="/assets/smile.png"
-                    alt="emoji"
-                    className="w-6 h-6"
-                  />
+              <div className="border-t border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] px-5 pb-2 pt-2.5 flex items-center gap-2">
+                <button onClick={handleTogglePicker} type="button" className="flex-shrink-0">
+                  <img src="/assets/smile.png" alt="emoji" className="w-6 h-6 img-theme -mt-1" />
                 </button>
-                {/* Emoji Picker */}
                 {showPicker && (
-                  <div ref={pickerRef} className="absolute bottom-12 z-50">
+                  <div ref={pickerRef} className="absolute bottom-14 z-50">
                     <EmojiPicker onEmojiClick={handleEmojiClick} />
                   </div>
                 )}
-
                 <input
                   type="text"
                   placeholder={translate("Write a comment")}
-                  className="flex-1 px-3 py-2 text-sm  rounded-lg focus:outline-none"
+                  className="flex-1 min-w-0  py-2 text-sm bg-transparent text-[var(--text-primary)] focus:outline-none"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => {
@@ -1081,17 +928,11 @@ const ReelComment: React.FC<DialogBoxProps> = ({
                   }}
                 />
                 <button
-                  className="w-[60px] py-2 text-sm text-white rounded-lg bg-gradient-custom"
+                  className="w-[60px] flex-shrink-0 py-1.5 text-sm text-white rounded-[10px] bg-gradient-custom flex justify-center items-center"
                   onClick={handleAddComment}
+                  disabled={sending || !text.trim()}
                 >
-                  {" "}
-                  {sending ? (
-                    <>
-                      <ClipLoader loading={sending} size={10} color="#FFFFFF" />
-                    </>
-                  ) : (
-                    <><TextTranslate text="Send"/></>
-                  )}
+                  {sending ? <ClipLoader loading={sending} size={10} color="#FFFFFF" /> : <TextTranslate text="Send"/>}
                 </button>
               </div>
             </div>
@@ -1101,8 +942,7 @@ const ReelComment: React.FC<DialogBoxProps> = ({
 
       {isShareReelModalVisible && (
         <ShareReelUsersList
-          onShareSuccess={() => incrementShareCount()}
-        />
+          onShareSuccess={() => incrementShareCount()} reelId={""}        />
       )}
     </>
   );

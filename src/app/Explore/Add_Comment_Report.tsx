@@ -35,7 +35,7 @@ function Report ({onClose})
 
         {reportOptions && (
             <div className="fixed inset-0 flex items-center justify-center bg-[#000000] bg-opacity-10 backdrop-blur-sm z-50">
-            <div ref={dialogRef} className="bg-white rounded-2xl shadow-xl sm:w-[450px] w-[350px] relative py-6">
+            <div ref={dialogRef} className="bg-white rounded-[10px] shadow-xl sm:w-[450px] w-[350px] relative py-6">
               <button
                 onClick={() => setReportOptions(false)}
                 className="absolute top-2 right-2 text-[#000000] rounded-full p-2 hover:text-gray-800 transition"
@@ -54,7 +54,7 @@ function Report ({onClose})
         className={`w-full py-3 font-gilroy_semibold text-[#3A3A3A] text-left px-12 focus:bg-gray-100 flex items-center gap-3 border-b border-[#EEEEEE]`}
         onClick={() => setReportConfirm(true)}
       >
-        <span className="w-5 h-5 rounded-full border-2 border-gray-400 flex items-center justify-center">
+        <span className="w-5 h-5 rounded-full border border-gray-400 flex items-center justify-center">
           <span className="w-3 h-3 bg-gray-800 rounded-full"></span>
         </span>
         <p>Add comment report</p>

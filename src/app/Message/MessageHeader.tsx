@@ -4,7 +4,7 @@ import { useAppSelector } from "../hooks/hooks";
 import { useGetAllOnlineUserQuery } from "../store/api/OnlineUserList";
 import Cookies from "js-cookie";
 import RoundedShimmer from "../components/RoundedShimmer";
-import { IoArrowBackOutline } from "react-icons/io5";
+import { IoChevronBackOutline } from "react-icons/io5";
 import { useAppDispatch } from "../hooks/hooks";
 import { setUserId } from "../store/Slice/SetUserIdForChatOpen";
 import { useRouter } from "next/navigation";
@@ -50,10 +50,10 @@ function MessageHeader({ handleBack }: MessageHeaderProps) {
     <>
       {/* Header */}
       {selectedUser ? (<>
-       <div className="flex justify-between sm:px-6 px-4 py-4 border border-[#E5E7EB]">
+       <div className="flex justify-between sm:px-6 px-4 py-4 border-b border-[var(--border-color)]">
         <div className="flex items-center sm:gap-4 gap-1">
-          <button className="md:hidden text-xl mr-2 " onClick={handleBack}>
-            <IoArrowBackOutline />
+          <button className="md:hidden text-xl mr-2 text-[var(--text-primary)] " onClick={handleBack}>
+            <IoChevronBackOutline />
           </button>
           {isLoading ? (
             <>
@@ -66,14 +66,14 @@ function MessageHeader({ handleBack }: MessageHeaderProps) {
               <img
                 src={selectedUser?.profile_pic}
                 alt="profile"
-                className="w-9 h-9 rounded-full"
+                className="w-12 h-12 rounded-full border border-[var(--border-color)] object-cover"
               />
             </>
           )}
 
           <div>
             <h2
-              className="font-semibold text-[#000000] font-gilroy_bold cursor-pointer"
+              className="font-semibold text-[var(--text-primary)] font-gilroy_medium cursor-pointer"
               onClick={() => handleUsernameClick(selectedUser?.second_id)}
             >
               {selectedUser?.first_name}
@@ -84,7 +84,7 @@ function MessageHeader({ handleBack }: MessageHeaderProps) {
                   (user) => user.user_id === Number(selectedUser?.second_id)
                 )
                   ? "text-green-600"
-                  : "text-[#7D7D7D]"
+                  : "text-[var(--text-secondary)]"
               }`}
             >
               {OnlineUsers?.some(

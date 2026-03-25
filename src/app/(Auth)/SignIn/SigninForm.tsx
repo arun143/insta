@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import "./style.css";
-import PhoneInput from "react-phone-input-2";
+import PhoneInput, { CountryData } from "react-phone-input-2";
 import "react-phone-input-2/lib/high-res.css";
 import toast from "react-hot-toast";
 import { setUserMobile } from "@/app/store/Slice/MobileNumber";
@@ -23,11 +23,9 @@ function SigninForm({
   setSelectedOption: React.Dispatch<React.SetStateAction<"email" | "phone">>;
   demoValue: { type: "email" | "phone"; value: string } | null;
 }) {
-  // function SigninForm({ onSendOTP }: { onSendOTP: () => void }) {
   const { loading, data, error, postData } = useApiPost();
-  // const [selectedOption, setSelectedOption] = useState("email");
-  const [inputValue, setInputValue] = useState(""); //to handle the input of email
-  const [phoneNumber, setPhoneNumber] = useState<string>(""); //to handle the input of phone number
+  const [inputValue, setInputValue] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState<string>("");
   const [countryName, setCountryName] = useState();
   const [selectedCountryDialCode, setSelectedCountryDialCode] =
     useState<string>("");
@@ -51,10 +49,6 @@ function SigninForm({
     return emailRegex.test(email);
   };
 
-  console.log("Phone Number !!!123", phoneNumber);
-
-  // send OTP
-
   const handleSendOTP = async (
     e:
       | React.MouseEvent<HTMLButtonElement>
@@ -71,31 +65,22 @@ function SigninForm({
         return;
       }
 
-      // Normalize input: remove all non-digit characters
-      const digits = phoneNumber.replace(/\D/g, "");
-      const dial = selectedCountryDialCode.replace("+", "");
+      const dialCode = selectedCountryDialCode.replace("+", "");
+      const mobile = phoneNumber.replace(dialCode, "").replace(/\D/g, "");
 
-      // Validate: does number start with dial code?
-      if (!digits.startsWith(dial)) {
-        toast.error("Phone number must start with the selected country code.");
-        return;
-      }
-
-      const mobile = digits.slice(dial.length); // strip dial code
-
-      if (mobile.length < 5 || !/^\d+$/.test(mobile)) {
+      if (mobile.length < 5) {
         toast.error("Invalid phone number format.");
         return;
       }
 
       payload = {
         mobile,
-        country_code: `+${dial}`,
+        country_code: selectedCountryDialCode,
         platform_type: "Website",
         country: countryName,
       };
 
-      dispatch(setUserMobile({ mobile, country_code: `+${dial}` }));
+      dispatch(setUserMobile({ mobile, country_code: selectedCountryDialCode }));
       apiEndpoint = "/send_otp";
     }
 
@@ -144,92 +129,111 @@ function SigninForm({
     }
   };
 
-  console.log("Country Name 123#", countryName);
-
   useEffect(() => {
     if (demoValue?.type === "phone" && selectedOption === "phone") {
-      // strip non-numerics
-      const digits = demoValue.value.replace(/\D/g, "");
-      setPhoneNumber(digits);
-
-      // auto-detect dial code: take 1–3 leading digits up to match country list
-      // For simplicity, assume 1-digit code here. You can expand this logic based on actual usage.
-      const autoDial = digits.slice(0, 3); // try first 3
-      // If the number length > 10, assume 1-digit country code
-      const dial =
-        digits.length > 10
-          ? digits.slice(0, digits.length - 10)
-          : digits.slice(0, 1);
-      setSelectedCountryDialCode(`+${dial}`);
-    }
-  }, [demoValue, selectedOption]);
-
-  useEffect(() => {
-    if (demoValue?.type === "email" && selectedOption === "email") {
-      setInputValue(demoValue.value);
-    } else if (demoValue?.type === "phone" && selectedOption === "phone") {
       setPhoneNumber(demoValue.value);
+    } else if (demoValue?.type === "email" && selectedOption === "email") {
+      setInputValue(demoValue.value);
     }
   }, [demoValue, selectedOption]);
 
   return (
-    <div>
-      <form className="w-full mt-6">
-        <div className="border-b border-r border-l border-[#E9E9E9] rounded-lg">
-          <div className="flex w-full border-b-2 border-custom">
-            {/* Email Button */}
+    <div className="w-full">
+      <form className="w-full mt-4 flex flex-col gap-3">
+
+        <div className="w-full flex flex-col items-center">
+          {/* Title Section */}
+          <h2 className='text-center font-gilroy_semibold text-[var(--text-primary)] text-base xl:text-lg font-bold pb-4'>
+            <TextTranslate text="Welcome back" />
+          </h2>
+
+          {/* Pill Toggle Section with Animated Slider */}
+          <div className="relative flex w-full max-w-[320px] p-1 bg-[#8963D7] bg-opacity-15 dark:bg-opacity-[0.18]  rounded-full overflow-hidden">
+
+            {/* The Sliding Background Pill */}
+            <div
+              className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-[#6C47B7]  rounded-full transition-transform duration-300 ease-in-out shadow-sm z-0 ${selectedOption === "phone" ? "translate-x-full" : "translate-x-0"
+                }`}
+            />
+
             <button
-              className={`w-1/2 py-3 transition-all duration-300 font-sans sm:text-base text-sm  ${
-                selectedOption === "email"
-                  ? "text-white bg-gradient-custom rounded-t-lg"
-                  : "text-custom rounded-t-lg border-t"
-              }`}
+              className={`relative flex-1 py-2 px-4 rounded-full text-sm font-semibold transition-colors duration-300 z-10 ${selectedOption === "email" ? "text-white" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
               onClick={(e) => {
                 e.preventDefault();
                 setSelectedOption("email");
               }}
             >
-              <TextTranslate text="Continue with Email" />
+              <TextTranslate text="Email" />
             </button>
 
-            {/* Phone Button */}
             <button
-              className={`w-1/2 py-3 transition-all duration-300 font-sans sm:text-base text-sm ${
-                selectedOption === "phone"
-                  ? "text-white bg-gradient-custom rounded-t-lg"
-                  : "text-custom rounded-t-lg border-t"
-              }`}
+              className={`relative flex-1 py-2 px-4 rounded-full text-sm font-semibold transition-colors duration-300 z-10 ${selectedOption === "phone" ? "text-white" : "text-[#6C47B7]/60 hover:text-[var(--text-primary)]"
+                }`}
               onClick={(e) => {
                 e.preventDefault();
                 setSelectedOption("phone");
               }}
             >
-              <TextTranslate text="Continue with Phone" />
+              <TextTranslate text="Phone" />
             </button>
           </div>
+        </div>
 
-          {/* Input Fields */}
-          <div className="py-3">
-            {selectedOption === "phone" ? (
+
+
+        {/* Input Container */}
+        <div className="w-full">
+          {selectedOption === "phone" ? (
+            <div className="phone-input-container w-full">
               <PhoneInput
-                placeholder={translate("Enter phone number")}
+                placeholder={translate("Mobile number")}
                 country="in"
                 value={phoneNumber}
+                onChange={(value, data: CountryData) => {
+                  setPhoneNumber(value);
+                  setCountryName(data.name as any);
+                  setSelectedCountryDialCode(`+${data.dialCode}`);
+                }}
                 inputProps={{
                   autoComplete: "new-mobile",
                   autoCorrect: "off",
                   spellCheck: "false",
                 }}
-                onChange={(value, country: any) => {
-                  const digitsOnly = value.replace(/\D/g, "");
-                  setPhoneNumber(digitsOnly);
-                  setCountryName(country?.name);
-                  setSelectedCountryDialCode(country?.dialCode);
+                containerStyle={{
+                  width: "100%",
+                  border: "1px solid var(--border-colordark)",
+                  borderRadius: "10px",
+                  backgroundColor: "var(--modal-color)",
+                }}
+                inputStyle={{
+                  width: "100%",
+                  height: "54px",
+                  backgroundColor: "transparent",
+                  color: "var(--text-primary)",
+                  border: "none",
+                  borderRadius: "10px",
+                  fontSize: "16px",
+                  paddingLeft: "65px",
+                }}
+                buttonStyle={{
+                  backgroundColor: "transparent",
+                  border: "none",
+                  borderRadius: "10px 0 0 10px",
+                  height: "52px",
+                }}
+                dropdownStyle={{
+                  backgroundColor: "var(--bg-primary)",
+                  color: "black",
+                  borderRadius: "4px",
+                  zIndex: 50,
                 }}
                 onKeyDown={handleKeyDown}
                 enableSearch
               />
-            ) : (
+            </div>
+          ) : (
+            <div className="relative w-full">
               <input
                 type="email"
                 value={inputValue}
@@ -237,29 +241,30 @@ function SigninForm({
                 autoComplete="new-email"
                 autoCorrect="off"
                 spellCheck="false"
-                placeholder={translate("Enter your Email")}
-                className="w-full rounded-md border-none focus:ring-0 focus:outline-none px-4"
+                placeholder={translate("Email address")}
+                className="w-full h-[47px] px-3 py-3.5 text-[16px] rounded-[10px] bg-[var(--modal-color)] text-[var(--text-primary)] border border-[var(--border-colordark)] focus:border-gray-400 outline-none transition-all placeholder:text-[#828282]"
                 onKeyDown={handleKeyDown}
               />
-            )}
-          </div>
+            </div>
+          )}
         </div>
-        {inputValue && !validateEmail(inputValue) && (
-          <div className="flex gap-2">
-            <img src="/assets/NotValid.png" className="w-4 h-4" />
-            <p className="text-sm text-red-500">Not valid email format</p>
+
+        {/* Validation Message */}
+        {selectedOption === "email" && inputValue && !validateEmail(inputValue) && (
+          <div className="flex items-center gap-2 -mt-1.5">
+            <img src="/assets/NotValid.png" className="w-3.5 h-3.5" alt="invalid" />
+            <p className="text-[12px] text-red-500">Not valid email format</p>
           </div>
         )}
 
-        {/* Send OTP Button */}
-        <div className="flex justify-center">
+        {/* Submit Button */}
+        <div className="mt-2">
           <button
-            className={`py-3 mt-4 rounded-lg bg-gradient-custom text-white font-semibold w-[55%] ${
-              (selectedOption === "phone" && phoneNumber) ||
+            className={`py-2.5 lg:py-3 rounded-full bg-[#341F60] hover:opacity-90 text-white font-semibold text-[15px] w-full transition-all duration-300 flex items-center justify-center ${(selectedOption === "phone" && phoneNumber) ||
               (selectedOption === "email" && inputValue)
-                ? "opacity-100"
-                : "opacity-50 cursor-not-allowed"
-            }`}
+              ? "opacity-100"
+              : "opacity-100 cursor-not-allowed"
+              }`}
             disabled={
               (!phoneNumber && selectedOption === "phone") ||
               (!inputValue && selectedOption === "email") ||
@@ -271,11 +276,9 @@ function SigninForm({
             }}
           >
             {loading ? (
-              <ClipLoader color="#FFFFFF" size={15} loading={loading} />
+              <ClipLoader color="#FFFFFF" size={22} loading={loading} />
             ) : (
-              <>
-               <TextTranslate text="Send OTP"/>
-              </>
+              <TextTranslate text="Send OTP" />
             )}
           </button>
         </div>
@@ -283,4 +286,5 @@ function SigninForm({
     </div>
   );
 }
+
 export default SigninForm;

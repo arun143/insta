@@ -19,6 +19,8 @@ function TaggedPeopleInPostList() {
 
   const [taggedUsers, setTaggedUsers] = useState<any[]>([]);
   const router = useRouter();
+  const dispatch = useAppDispatch();
+  const modalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (postId) {
@@ -28,14 +30,13 @@ function TaggedPeopleInPostList() {
 
   useEffect(() => {
     if (data?.post) {
-      console.log("Tagged users:", data.post); // check for repeated user_ids
       setTaggedUsers(data.post);
     }
   }, [data]);
 
   const handleFollow = async (index: number, userId: string) => {
     try {
-      const res = await followUser("/follow", { to_user: userId });
+      await followUser("/follow", { to_user: userId });
 
       setTaggedUsers((prev) => {
         const updated = [...prev];
@@ -51,13 +52,10 @@ function TaggedPeopleInPostList() {
   };
 
   const handleUsernameClick = (userId: string) => {
-    // Cookies.set("user_id", userId);
     dispatch(setUserId(userId));
     dispatch(hideModal("PostTagPeople"));
     router.push("/Profile");
   };
-  const modalRef = useRef<HTMLDivElement>(null);
-  const dispatch = useAppDispatch();
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
@@ -78,84 +76,91 @@ function TaggedPeopleInPostList() {
   if (!isPostTagPeopleModalVisible) return null;
 
   return (
-    <div className="bg-[#FFFFFF] rounded-lg p-5 relative w-[320px]">
-  {/* Cross Icon */}
-  <button
-    onClick={() => dispatch(hideModal("PostTagPeople"))} // Replace with your actual close handler
-    className="absolute top-3 right-3 text-[#000000] text-lg font-bold hover:opacity-70"
-  >
-    ×
-  </button>
+    /* Updated background to modal-color and border to border-color */
+    <div
+      ref={modalRef}
+      className="bg-[var(--modal-color)] border -bottom-6 border-[var(--border-color)] rounded-xl relative w-[320px] shadow-2xl transition-colors duration-200"
+    >
+      {/* Cross Icon - Updated to text-primary */}
+      <div className="relative flex items-center justify-center border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] py-2 ">
 
-  <div
-    className="flex flex-col items-center"
-    onClick={(e) => e.stopPropagation()}
-  >
-    <p className="font-semibold text-base text-center font-poppins text-[#000000]">
-      Tagged People
-    </p>
-    <img src="/assets/tag_vector.png" className="w-20" />
-  </div>
+        {/* Close Button */}
+        <button
+          onClick={() => dispatch(hideModal("PostTagPeople"))}
+          className="absolute left-4 text-[20px] text-[var(--text-primary)] leading-none"
+        >
+          ×
+        </button>
 
-  {loading ? (
-    <div className="flex justify-center w-[300px] py-4">
-      <ClipLoader size={20} color="#452B7A" />
-    </div>
-  ) : (
-    <div className="mt-4 max-h-72 w-[300px] overflow-y-auto">
-      {taggedUsers.length > 0 ? (
-        taggedUsers.map((tag, index) => (
-          <div
-            key={index}
-            className="flex justify-between items-center py-2"
-          >
-            <div className="flex gap-4">
-              <img
-                src={tag?.profile_pic}
-                alt="Profile"
-                className="profileimageborderocolor h-12 w-12 object-cover rounded-full"
-              />
-              <div className="py-1">
-                <button>
-                  <p
-                    className="font-gilroy_semibold text-[#000000] font-semibold text-sm text-left cursor-pointer"
-                    onClick={() => handleUsernameClick(tag?.tag_users)}
-                  >
-                    {tag?.first_name} {tag?.last_name}
-                  </p>
-                  <p className="text-[#747474] text-left font-gilroy_md text-sm">
-                    {tag?.username}
-                  </p>
+        {/* Middle Wrapper (kept as you want) */}
+        <div
+          className="flex flex-col items-center justify-center"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <h2 className="text-[var(--text-primary)] font-medium text-[16px]">
+            Tagged People
+          </h2>
+        </div>
+
+      </div>
+
+      {loading ? (
+        <div className="flex justify-center w-full py-4">
+          <ClipLoader size={20} color="var(--text-primary)" />
+        </div>
+      ) : (
+        <div className=" max-h-72 w-full overflow-y-auto theme-scrollbar px-2">
+          {taggedUsers.length > 0 ? (
+            taggedUsers.map((tag, index) => (
+              <div
+                key={index}
+                className="flex justify-between items-center py-2 gap-2"
+              >
+                <div className="flex gap-3">
+                  <img
+                    src={tag?.profile_pic || "/assets/default_user.png"}
+                    alt="Profile"
+                    className="h-11 w-11 object-cover rounded-full border border-[var(--border-color)]"
+                  />
+                  <div className="flex flex-col justify-center">
+                    <button
+                      onClick={() => handleUsernameClick(tag?.tag_users)}
+                      className="text-left"
+                    >
+                      <p className="font-gilroy_semibold text-[var(--text-primary)] font-bold text-sm leading-tight">
+                        {tag?.first_name} {tag?.last_name}
+                      </p>
+                      <p className="text-[var(--text-secondary)] font-gilroy_md text-xs mt-0.5">
+                        @{tag?.username}
+                      </p>
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  className={`rounded-xl font-gilroy_semibold text-[10px] hover:opacity-90 h-fit px-3 py-1.5 transition-all ${tag?.is_follow === "0"
+                      ? "bg-gradient-custom text-white shadow-sm"
+                      : "border border-[var(--border-color)] text-[var(--text-primary)] bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)]"
+                    }`}
+                  disabled={followLoading}
+                  onClick={() => handleFollow(index, tag?.user_id)}
+                >
+                  {tag?.is_follow === "0" && tag?.is_following === "1"
+                    ? "Follow back"
+                    : tag?.is_follow === "0"
+                      ? "Follow"
+                      : "Following"}
                 </button>
               </div>
-            </div>
-
-            <button
-              className={`rounded-xl font-gilroy_md text-xs hover:opacity-90 h-fit w-[80px] py-1.5 mr-4 ${
-                tag?.is_follow === "0"
-                  ? "bg-gradient-custom text-white"
-                  : "border border-custom text-[#452B7A]"
-              }`}
-              disabled={followLoading}
-              onClick={() => handleFollow(index, tag?.user_id)}
-            >
-              {tag?.is_follow === "0" && tag?.is_following === "1"
-                ? "Follow back"
-                : tag?.is_follow === "0"
-                ? "Follow"
-                : "Following"}
-            </button>
-          </div>
-        ))
-      ) : (
-        <p className="text-gray-500 text-sm text-center mt-2">
-          No tagged people
-        </p>
+            ))
+          ) : (
+            <p className="text-[var(--text-secondary)] text-sm text-center py-4">
+              No tagged people
+            </p>
+          )}
+        </div>
       )}
     </div>
-  )}
-</div>
-
   );
 }
 

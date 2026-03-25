@@ -51,10 +51,10 @@ function MessageList() {
   const lastFetchedUserId = useRef<string | null>(null);
   const activeUser = newUser?.id
     ? {
-        second_id: newUser.id,
-        first_name: newUser.first_name || "",
-        profile_pic: newUser.profile_pic || "",
-      }
+      second_id: newUser.id,
+      first_name: newUser.first_name || "",
+      profile_pic: newUser.profile_pic || "",
+    }
     : selectedUser;
 
   // Ensure selectedUser is synced with newUser (and not empty)
@@ -352,10 +352,10 @@ function MessageList() {
       {selectedUser ? (
         <>
           <div
-            className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-2 space-y-4"
+            className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-2 space-y-4 bg-[var(--bg-primary)] webkit-scrollbar"
             ref={containerRef}
           >
-            <div className="rounded-full place-items-center pt-10">
+            <div className="rounded-full place-items-center pt-10 ">
               {isLoading ? (
                 <>
                   <div className="w-24 h-24">
@@ -366,17 +366,17 @@ function MessageList() {
                 <>
                   <img
                     src={selectedUser?.profile_pic}
-                    className="w-24 h-24 rounded-full"
+                    className="w-24 h-24 rounded-full border border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_05%)]"
                     alt="profile"
                   />
                 </>
               )}
 
-              <h2 className="text-[#000000] font-gilroy_bold text-lg font-semibold pt-4 pb-1">
+              <h2 className="text-[var(--text-primary)] font-gilroy_bold text-lg font-semibold pt-4 pb-1">
                 {selectedUser?.first_name}
               </h2>
               <button
-                className="bg-[#e6e9ec] text-[#000000] flex justify-center font-gilroy_semibold rounded-lg text-[13px] px-4 py-2 font-medium"
+                className="bg-[var(--bg-secondary)]  text-[var(--text-primary)] flex justify-center font-gilroy_semibold rounded-[5px] text-[13px] px-4 py-1 font-medium"
                 onClick={() => handleUsernameClick(selectedUser?.second_id)}
               >
                 <TextTranslate text="View Profile" />
@@ -391,293 +391,295 @@ function MessageList() {
             ) : (
               <>
                 {groupedMessages.map((group, index) => {
-  // Filter out invalid messages
-  const validMessages = group.msgs?.filter((msg) => {
-    if (
-      !msg.url &&
-      ["image", "video", "file", "post", "reel", "story", "story_reply"].includes(msg.type)
-    ) {
-      return false;
-    }
-    if (msg.type === "text" && (!msg.message || msg.message.trim() === "")) {
-      return false;
-    }
-    return true;
-  });
+                  // Filter out invalid messages
+                  const validMessages = group.msgs?.filter((msg) => {
+                    if (
+                      !msg.url &&
+                      ["image", "video", "file", "post", "reel", "story", "story_reply"].includes(msg.type)
+                    ) {
+                      return false;
+                    }
+                    if (msg.type === "text" && (!msg.message || msg.message.trim() === "")) {
+                      return false;
+                    }
+                    return true;
+                  });
 
-  // Skip this group if no valid messages
-  if (!validMessages || validMessages.length === 0) return null;
+                  // Skip this group if no valid messages
+                  if (!validMessages || validMessages.length === 0) return null;
 
-  return (
-    <div key={index}>
-      <div className="text-center text-[11px] text-[#808080] font-semibold py-2">
-        {group.date}
-      </div>
+                  // Detect if message contains only emojis
+                const isOnlyEmoji = (text: string) => {
+  const emojiRegex =
+    /^(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*|\s)+$/u;
+  return emojiRegex.test(text.trim());
+};
 
-      {validMessages.map((msg, index) => {
-        const isMyMessage = msg.from_user == MyUserId;
+                  return (
+                    <div key={index}>
+                      <div className="text-center text-[11px] text-[#808080] font-semibold py-2">
+                        {group.date}
+                      </div>
 
-        return (
-          <div
-            key={index}
-            className={`w-full flex ${
-              isMyMessage ? "justify-end" : "justify-start"
-            } mb-2 md:pl-3 md:pr-2`}
-          >
-            <div className="flex flex-col items-start gap-0.5">
-              <div
-                className={`flex items-end gap-2 max-w-xs ${
-                  isMyMessage
-                    ? "flex-row"
-                    : "flex-row-reverse self-start"
-                }`}
-              >
-                {/* Text */}
-                {msg.type === "text" && msg.message && (
-                  <div
-                    className={`px-3 py-1 text-white text-sm font-gilroy_regular ${
-                      isMyMessage
-                        ? "bg-[#8C5EE7] rounded-t-lg rounded-bl-lg"
-                        : "bg-[#54505B] rounded-t-lg rounded-br-lg"
-                    }`}
-                  >
-                    {msg.message}
-                  </div>
-                )}
+                      {validMessages.map((msg, index) => {
+                        const isMyMessage = msg.from_user == MyUserId;
 
-                {/* Image */}
-                {msg.type === "image" && (
-                  <img
-                    src={msg.url}
-                    className="w-48 h-56 object-contain rounded-xl border cursor-pointer"
-                    alt="image"
-                    onClick={() => handleOpenImage(msg.url!)}
-                  />
-                )}
+                        return (
+                          <div
+                            key={index}
+                            className={`w-full flex ${isMyMessage ? "justify-end" : "justify-start"
+                              } mb-2 md:pl-3 md:pr-2`}
+                          >
+                            <div className="flex flex-col items-start gap-0.5">
+                              <div
+                                className={`flex items-end gap-2 max-w-xs ${isMyMessage
+                                    ? "flex-row"
+                                    : "flex-row-reverse self-start"
+                                  }`}
+                              >
+                                {/* Text */}
+                                {msg.type === "text" && msg.message && (
+                                  <div
+                                    className={`font-gilroy_regular ${isOnlyEmoji(msg.message)
+                                        ? "text-4xl leading-none"
+                                        : `px-3 py-1 text-white text-sm ${isMyMessage
+                                          ? "bg-[#8C5EE7] rounded-t-lg rounded-bl-lg"
+                                          : "bg-[#54505B] rounded-t-lg rounded-br-lg"
+                                        }`
+                                      }`}
+                                  >
+                                    {msg.message}
+                                  </div>
+                                )}
 
-                {/* File */}
-                {msg.type === "file" && (
-                  <a
-                    href={msg.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 bg-gray-100 p-2 rounded-lg hover:bg-gray-200 transition place-items-center"
-                  >
-                    <AiOutlineFilePdf className="text-red-600 w-5 h-5" />
-                    <p className="text-sm truncate font-gilroy_semibold">
-                      {msg.url.split("/").pop()}
-                    </p>
-                  </a>
-                )}
+                                {/* Image */}
+                                {msg.type === "image" && (
+                                  <img
+                                    src={msg.url}
+                                    className="w-48 h-56 object-contain rounded-xl border border-white/15 cursor-pointer"
+                                    alt="image"
+                                    onClick={() => handleOpenImage(msg.url!)}
+                                  />
+                                )}
 
-                {/* Video */}
-                {msg.type === "video" && (
-                  <div className="relative">
-                    <img
-                      src={msg.video_thumbnail}
-                      className="w-48 h-56 object-cover rounded-xl border cursor-pointer"
-                      onClick={() => handleOpenVideo(msg.url)}
-                    />
-                    <div className="absolute inset-0 flex justify-center items-center">
-                      <button
-                        className="p-4 bg-black bg-opacity-50 backdrop-blur-md rounded-full"
-                        onClick={() => handleOpenVideo(msg.url)}
-                      >
-                        <img
-                          src={"/assets/play.png"}
-                          alt="play_pause"
-                          height={20}
-                          width={20}
-                        />
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Story Reply */}
-                {msg.type === "story_reply" && (
-                  <div className="flex flex-col w-[200px]">
-                    <p className="text-xs font-gilroy_regular text-[#B5B5B5]">
-                      You replied to story
-                    </p>
-                    <div
-                      className={` border-2 rounded-t-xl ${
-                        isMyMessage
-                          ? "bg-[#8C5EE7] rounded-bl-lg border-[#8C5EE7]"
-                          : "bg-[#54505B] rounded-br-lg border-[#54505B]"
-                      }`}
+                                {/* File */}
+                                {msg.type === "file" && (
+                                  <a
+                                    href={msg.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                   className="flex items-center gap-2 bg-[var(--border-color)] p-2 rounded-lg transition place-items-center"
                     >
-                      <div
-                        className="h-[200px] cursor-pointer"
-                        onClick={() =>
-                          handleOpenUserStory(msg.post_user_id, msg.story_id)
-                        }
-                      >
-                        <img
-                          src={msg.url}
-                          className="w-full h-full object-cover rounded-xl"
-                        />
-                      </div>
-                      <p className="text-xs font-gilroy_md p-1 text-[#FFFFFF]">
-                        {msg.message}
-                      </p>
+                                    <AiOutlineFilePdf className="text-red-600 w-5 h-5" />
+                                    <p className="text-sm truncate font-gilroy_semibold ">
+                                      {msg.url.split("/").pop()}
+                                    </p>
+                                  </a>
+                                )}
+
+                                {/* Video */}
+                                {msg.type === "video" && (
+                                  <div className="relative">
+                                    <img
+                                      src={msg.video_thumbnail}
+                                      className="w-48 h-56 object-cover rounded-xl border border-white/15 cursor-pointer"
+                                      onClick={() => handleOpenVideo(msg.url)}
+                                    />
+                                    <div className="absolute inset-0 flex justify-center items-center">
+                                      <button
+                                        className="p-4 bg-black bg-opacity-50 backdrop-blur-md rounded-full"
+                                        onClick={() => handleOpenVideo(msg.url)}
+                                      >
+                                        <img
+                                          src={"/assets/play.png"}
+                                          alt="play_pause"
+                                          height={20}
+                                          width={20}
+                                        />
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Story Reply */}
+                                {msg.type === "story_reply" && (
+                                  <div className="flex flex-col w-[200px]">
+                                    <p className="text-xs font-gilroy_regular text-[#B5B5B5]">
+                                      You replied to story
+                                    </p>
+                                    <div
+                                      className={` border rounded-t-xl ${isMyMessage
+                                          ? "bg-[#8C5EE7] rounded-bl-lg border-[#8C5EE7]"
+                                          : "bg-[#54505B] rounded-br-lg border-[#54505B]"
+                                        }`}
+                                    >
+                                      <div
+                                        className="h-[200px] cursor-pointer"
+                                        onClick={() =>
+                                          handleOpenUserStory(msg.post_user_id, msg.story_id)
+                                        }
+                                      >
+                                        <img
+                                          src={msg.url}
+                                          className="w-full h-full object-cover rounded-xl"
+                                        />
+                                      </div>
+                                      <p className="text-xs font-gilroy_md p-1 text-[#FFFFFF]">
+                                        {msg.message}
+                                      </p>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Post */}
+                                {msg.type === "post" && msg.url && (
+                                  <div
+                                    className={`w-48 h-auto overflow-hidden relative rounded-t-lg p-1 cursor-pointer ${isMyMessage
+                                        ? "bg-[#8C5EE7] rounded-bl-lg"
+                                        : "bg-[#54505B] rounded-br-lg"
+                                      }`}
+                                    onClick={() => handleImageClick(msg.post_id, [msg.url])}
+                                  >
+                                    <div className="cursor-pointer">
+                                      <img
+                                        src={msg.url}
+                                        alt="post"
+                                        className="w-full h-56 object-cover rounded-lg"
+                                      />
+                                      <div className="absolute top-2 left-2 flex gap-2 items-center">
+                                        <img
+                                          src={msg.post_user_profile_pic}
+                                          alt="user"
+                                          className="w-6 h-6 rounded-full"
+                                        />
+                                        <p className="text-white text-sm font-gilroy_semibold">
+                                          {msg.post_user_name}
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <p className="mt-1 text-white text-sm line-clamp-2">
+                                      {msg.post_text}
+                                    </p>
+                                  </div>
+                                )}
+
+                                {/* Reel */}
+                                {msg.type === "reel" && msg.url && (
+                                  <div
+                                    className={`relative w-48 h-58 rounded-t-lg rounded-bl-lg overflow-hidden cursor-pointer p-1 ${isMyMessage ? "bg-[#8C5EE7]" : "bg-[#54505B]"
+                                      }`}
+                                    onClick={() =>
+                                      handleVideoClick(msg.reel_id, msg.url, index)
+                                    }
+                                  >
+                                    <div className="relative">
+                                      <img
+                                        src={msg.video_thumbnail}
+                                        alt="reel"
+                                        className="w-full h-64 object-cover rounded-lg"
+                                      />
+                                      <div
+                                        className={`absolute bottom-0 ${isMyMessage
+                                            ? "rounded-full -bottom-1 -right-1 bg-[#8C5EE7] p-0.5"
+                                            : "-left-1 p-0.5 -bottom-1 rounded-full bg-[#54505B]"
+                                          }`}
+                                      >
+                                        <img
+                                          src="/assets/reel_icon.png"
+                                          alt="Reel Icon"
+                                          className="w-5 h-5 rounded-full pt-0.5 pr-0.5"
+                                        />
+                                      </div>
+                                    </div>
+
+                                    <div className="absolute top-2 left-2 flex gap-2 items-center">
+                                      <img
+                                        src={msg.post_user_profile_pic}
+                                        alt="user"
+                                        className="w-6 h-6 rounded-full"
+                                      />
+                                      <p className="text-white text-sm font-gilroy_semibold">
+                                        {msg.post_user_name}
+                                      </p>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Story */}
+                                {msg.type === "story" && msg.url && (
+                                  <div
+                                    className="relative w-48 h-56 rounded-xl overflow-hidden cursor-pointer"
+                                    onClick={() =>
+                                      handleOpenUserStory(msg.post_user_id, msg.story_id)
+                                    }
+                                  >
+                                    <img
+                                      src={msg.url}
+                                      alt="post"
+                                      className="w-full h-full object-cover"
+                                    />
+                                    <div className="absolute top-2 left-2 flex gap-2 items-center">
+                                      <img
+                                        src={msg.post_user_profile_pic}
+                                        alt="user"
+                                        className="w-6 h-6 rounded-full"
+                                      />
+                                      <p className="text-white text-sm font-gilroy_semibold">
+                                        {msg.post_user_name}
+                                      </p>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Profile Pic */}
+                                <img
+                                  src={
+                                    isMyMessage
+                                      ? msg.profile_pic
+                                      : selectedUser?.profile_pic
+                                  }
+                                  className="w-5 h-5 rounded-full object-cover"
+                                  alt="profile"
+                                />
+                              </div>
+
+                              {/* Time */}
+                              <span
+                                className={`text-[11px] text-[#707070] font-gilroy_regular ${isMyMessage ? "self-end pr-7" : "self-start pl-7"
+                                  }`}
+                              >
+                                {formatTimeSimple(msg.created_at)}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      <div ref={bottomRef}></div>
                     </div>
-                  </div>
-                )}
-
-                {/* Post */}
-                {msg.type === "post" && msg.url && (
-                  <div
-                    className={`w-48 h-auto overflow-hidden relative rounded-t-lg p-1 cursor-pointer ${
-                      isMyMessage
-                        ? "bg-[#8C5EE7] rounded-bl-lg"
-                        : "bg-[#54505B] rounded-br-lg"
-                    }`}
-                    onClick={() => handleImageClick(msg.post_id, [msg.url])}
-                  >
-                    <div className="cursor-pointer">
-                      <img
-                        src={msg.url}
-                        alt="post"
-                        className="w-full h-56 object-cover rounded-lg"
-                      />
-                      <div className="absolute top-2 left-2 flex gap-2 items-center">
-                        <img
-                          src={msg.post_user_profile_pic}
-                          alt="user"
-                          className="w-6 h-6 rounded-full"
-                        />
-                        <p className="text-white text-sm font-gilroy_semibold">
-                          {msg.post_user_name}
-                        </p>
-                      </div>
-                    </div>
-                    <p className="mt-1 text-white text-sm line-clamp-2">
-                      {msg.post_text}
-                    </p>
-                  </div>
-                )}
-
-                {/* Reel */}
-                {msg.type === "reel" && msg.url && (
-                  <div
-                    className={`relative w-48 h-58 rounded-t-lg rounded-bl-lg overflow-hidden cursor-pointer p-1 ${
-                      isMyMessage ? "bg-[#8C5EE7]" : "bg-[#54505B]"
-                    }`}
-                    onClick={() =>
-                      handleVideoClick(msg.reel_id, msg.url, index)
-                    }
-                  >
-                    <div className="relative">
-                      <img
-                        src={msg.video_thumbnail}
-                        alt="reel"
-                        className="w-full h-64 object-cover rounded-lg"
-                      />
-                      <div
-                        className={`absolute bottom-0 ${
-                          isMyMessage
-                            ? "rounded-full -bottom-1 -right-1 bg-[#8C5EE7] p-0.5"
-                            : "-left-1 p-0.5 -bottom-1 rounded-full bg-[#54505B]"
-                        }`}
-                      >
-                        <img
-                          src="/assets/reel_icon.png"
-                          alt="Reel Icon"
-                          className="w-5 h-5 rounded-full pt-0.5 pr-0.5"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="absolute top-2 left-2 flex gap-2 items-center">
-                      <img
-                        src={msg.post_user_profile_pic}
-                        alt="user"
-                        className="w-6 h-6 rounded-full"
-                      />
-                      <p className="text-white text-sm font-gilroy_semibold">
-                        {msg.post_user_name}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Story */}
-                {msg.type === "story" && msg.url && (
-                  <div
-                    className="relative w-48 h-56 rounded-xl overflow-hidden cursor-pointer"
-                    onClick={() =>
-                      handleOpenUserStory(msg.post_user_id, msg.story_id)
-                    }
-                  >
-                    <img
-                      src={msg.url}
-                      alt="post"
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-2 left-2 flex gap-2 items-center">
-                      <img
-                        src={msg.post_user_profile_pic}
-                        alt="user"
-                        className="w-6 h-6 rounded-full"
-                      />
-                      <p className="text-white text-sm font-gilroy_semibold">
-                        {msg.post_user_name}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Profile Pic */}
-                <img
-                  src={
-                    isMyMessage
-                      ? msg.profile_pic
-                      : selectedUser?.profile_pic
-                  }
-                  className="w-5 h-5 rounded-full object-cover"
-                  alt="profile"
-                />
-              </div>
-
-              {/* Time */}
-              <span
-                className={`text-[11px] text-[#707070] font-gilroy_regular ${
-                  isMyMessage ? "self-end pr-7" : "self-start pl-7"
-                }`}
-              >
-                {formatTimeSimple(msg.created_at)}
-              </span>
-            </div>
-          </div>
-        );
-      })}
-
-      <div ref={bottomRef}></div>
-    </div>
-  );
-})}
+                  );
+                })}
 
               </>
             )}
           </div>
           {showScrollButton && (
             <button
-              className="absolute bottom-20 left-1/2 transform -translate-x-1/2 bg-white p-2 rounded-full shadow-lg"
+              className="absolute bottom-20 left-1/2 transform -translate-x-1/2 bg-[var(--bg-secondary)] p-2 rounded-full shadow-lg"
               onClick={scrollToBottom}
             >
-              <BsChevronDown className="text-black" />
+              <BsChevronDown className="text-[var(--text-primary)]" />
             </button>
           )}
         </>
       ) : (
         <>
-          <div className="flex flex-col items-center justify-center min-h-screen">
+          <div className="flex flex-col items-center justify-center min-h-screen bg-[var(--bg-primary)]">
             <img src="/assets/NoPost.png" className="w-16 h-16" />
-            <h2 className="text-base font-semibold text-[#000000]">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
               <TextTranslate text="No conversations yet" />
             </h2>
-            <h2 className="text-base font-semibold text-[#000000]">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
               <TextTranslate text="Start your conversation" />
             </h2>
           </div>

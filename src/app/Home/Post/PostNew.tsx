@@ -21,6 +21,7 @@ import { PostReel } from "@/app/types/GetAllPostReels";
 import SharePostUsersList from "./SharePost";
 import { setUserId } from "@/app/store/Slice/SetUserIdForChatOpen";
 import { setHashtagName } from "@/app/store/Slice/hashtagIdSlice";
+import TextTranslate from "@/app/utils/TextTranslate";
 
 function Post() {
   const token = Cookies.get("Snapta_auth_token");
@@ -116,7 +117,7 @@ function Post() {
           <span
             key={i}
             onClick={() => handleHashtagRoute(part.slice(1))}
-            className="text-[#452B7A] cursor-pointer"
+            className="text-[#452B7A] dark:text-[var(--text-secondary)] cursor-pointer"
           >
             {part}
           </span>
@@ -126,10 +127,6 @@ function Post() {
       }
     });
   };
-  console.log(
-    "hASHTAGNAME $#12",
-    useAppSelector((state) => state.HashtagId.hashtagName)
-  );
 
   // Fetch first page on mount
   useEffect(() => {
@@ -396,11 +393,10 @@ function Post() {
   };
 
   const sharePostId = useAppSelector((state) => state.PostId.id);
-  console.log("Items #$12", items);
 
   const handleDeletePost = (deletedPostId: string) => {
     setItems((prev) => prev.filter((item) => item.post_id !== deletedPostId));
-    setOpenDelete(null); // Also hide the popup if not already
+    setOpenDelete(null);
   };
 
   return (
@@ -416,14 +412,14 @@ function Post() {
               key={index}
               ref={(el) => (itemRefs.current[index] = el)}
               data-index={index}
-              className=" mt-5 py-4 sm:mx-0 md:rounded-2xl"
-              style={{
-                boxShadow: "0px 1.22px 14.55px 0px rgba(0, 0, 0, 0.06)",
-              }}
+              className="mt-5 py-4 sm:mx-0 md:rounded-[10px] mb-5 sm:mb-0 bg-[var(--bg-primary)] dark:border  dark:border-[color-mix(in_srgb,var(--border-color),white_07%)] transition-colors duration-200"
+               style={{
+        boxShadow: "0px 4px 20px 0px rgba(0, 0, 0, 0.08), 0px 0px 10px 0px rgba(255, 255, 255, 0.02)"
+      }} 
             >
               <div className="flex justify-between sm:px-5 px-3">
                 <div className="flex place-items-center">
-                  <div className="w-12 h-12 rounded-full overflow-hidden">
+                  <div className="w-12 h-12 rounded-full overflow-hidden border border-[var(--border-color)]">
                     <img
                       src={post.profile_pic}
                       alt="profile"
@@ -435,29 +431,30 @@ function Post() {
                       onClick={() => handleUsernameClick(post.user_id)}
                       className=""
                     >
-                      <h2 className="text-base font-gilroy_regular text-[#3A3333] font-semibold">
+                      <h2 className="text-base font-gilroy_semibold text-[var(--text-primary)] font-semibold">
                         {post.username}
                       </h2>
                     </button>
-                    <p className="text-xs text-[#6B7280] font-gilroy_md">
+                    <p className="text-[13px] text-[var(--text-secondary)] font-gilroy_md ">
                       {post.location}
                     </p>
                   </div>
                 </div>
 
                 <div className="relative flex items-center">
-                  <p className="text-[#969696] text-xs font-gilroy_md">
+                  <p className="text-[var(--text-secondary)] text-[13px] font-gilroy_md ">
                     {timeAgo(post.created_at)}
                   </p>
                   <button
                     onClick={() => handlePopup(post.post_id, post.user_id)}
+                    className="p-1 hover:opacity-70 transition-opacity"
                   >
-                    <img src="/assets/dots.png" className="w-6 h-6" />
+                    <img src="/assets/dots.png" className="w-6 h-6 img-theme" />
                   </button>
 
                   {openReport === post.post_id && (
                     <div
-                      className="absolute sm:left-5 right-3 top-6 z-10 bg-white shadow-md rounded-lg p-2 w-48"
+                      className="absolute sm:left-5 right-3 top-8 z-[999] bg-[var(--modal-color)] shadow-xl rounded-xl p-2 w-48 border border-[var(--border-color)]"
                       ref={reportRef}
                     >
                       <ReportPost
@@ -470,7 +467,7 @@ function Post() {
 
                   {openDelete === post.post_id && (
                     <div
-                      className="absolute left-5 top-6 z-10 bg-white shadow-md rounded-lg p-2 w-48"
+                      className="absolute left-5 top-8 z-[999] bg-[var(--modal-color)] shadow-xl rounded-xl p-2 w-48 border border-[var(--border-color)]"
                       ref={deleteRef}
                     >
                       <DeletePost
@@ -486,7 +483,7 @@ function Post() {
 
               <div className="sm:px-5 py-2">
                 {post.post_type === "reel" ? (
-                  <div className="w-full sm:h-[600px] sm:rounded-2xl overflow-hidden relative">
+                  <div className="w-full sm:h-[600px] sm:rounded-[10px] overflow-hidden relative bg-[var(--bg-primary)]">
                     <video
                       ref={(el) => {
                         videoRefs.current[index] = el;
@@ -518,7 +515,7 @@ function Post() {
                     />
 
                     <button
-                      className="absolute bottom-6 right-6 bg-[#000000] bg-opacity-[22%] backdrop-blur-md rounded-full p-2"
+                      className="absolute bottom-6 right-6 bg-black/40 backdrop-blur-md rounded-full p-2.5 hover:bg-black/60 transition-colors"
                       onClick={() => handleMuteToggle()}
                     >
                       <img
@@ -533,7 +530,7 @@ function Post() {
 
                     {post?.tag_user_list?.length > 0 && (
                       <button
-                        className="absolute bottom-6 left-6 bg-[#000000] bg-opacity-[51%] backdrop-blur-md rounded-full p-2"
+                        className="absolute bottom-2 left-3 bg-black/40 backdrop-blur-md rounded-full p-2.5 hover:bg-black/70 transition-colors"
                         onClick={() => open(post.post_id)}
                       >
                         <img
@@ -548,7 +545,7 @@ function Post() {
                     {activeTaggedPostId === post.post_id &&
                       isPostTagPeopleModalVisible && (
                         <div
-                          className="absolute left-6 bottom-[70px] z-20"
+                          className="absolute left-6 bottom-[75px] z-20"
                           ref={modalRef}
                         >
                           <TaggedPeopleInPostList />
@@ -556,7 +553,7 @@ function Post() {
                       )}
                   </div>
                 ) : post.post_image?.length > 0 ? (
-                  <div className="w-full sm:h-[500px] sm:rounded-2xl overflow-hidden relative">
+                  <div className="w-full sm:h-[500px] sm:rounded-[10px] overflow-hidden relative bg-[var(--bg-primary)]">
                     <img
                       src={post.post_image[0]?.url}
                       ref={(el) => (postRefs.current[index] = el)}
@@ -575,15 +572,13 @@ function Post() {
                       <img
                         src="/assets/Multiple_Post.png"
                         alt="multiple_post"
-                        height={10}
-                        width={10}
-                        className="absolute top-6 right-6 w-4 h-4"
+                        className="absolute top-6 right-6 w-5 h-5 shadow-sm"
                       />
                     )}
 
                     {post?.tag_user_list?.length > 0 && (
                       <button
-                        className="absolute bottom-6 left-6 bg-[#000000] bg-opacity-[51%] backdrop-blur-md rounded-full p-2"
+                        className="absolute bottom-2 left-3 bg-black/40 backdrop-blur-md rounded-full p-2.5 hover:bg-black/70 transition-colors"
                         onClick={() => open(post.post_id)}
                       >
                         <img
@@ -598,7 +593,7 @@ function Post() {
                     {activeTaggedPostId === post.post_id &&
                       isPostTagPeopleModalVisible && (
                         <div
-                          className="absolute left-6 bottom-[70px] z-20"
+                          className="absolute left-6 bottom-[75px] z-20"
                           ref={modalRef}
                         >
                           <TaggedPeopleInPostList />
@@ -608,45 +603,39 @@ function Post() {
                 ) : null}
               </div>
 
-              {/* <p
-                className="font-gilroy_md text-[#3A3333] px-5 py-3 text-base overflow-hidden"
-                dangerouslySetInnerHTML={{
-                  __html: post.text.replace(
-                    /(#\w+)/g,
-                    '<span style="color: #452B7A;">$1</span>'
-                  ),
-                }}
-              ></p> */}
-
-              <p className="font-gilroy_md text-[#3A3333] px-5 py-3 text-base overflow-hidden">
+              <div className="font-gilroy_md text-[var(--text-primary)] px-5 py-2 text-base overflow-hidden leading-relaxed">
                 {renderTextWithHashtags(post.text)}
-              </p>
+              </div>
 
-              <div className="flex justify-between px-5">
-                <div className="flex gap-4">
-                  <div className="flex gap-1">
+              <div className="flex justify-between px-5 pt-4">
+                <div className="flex gap-5">
+                  <div className="flex gap-1.5 items-center">
                     <button
+                      className="active:scale-90 transition-transform"
                       onClick={() =>
                         post.post_type === "reel"
                           ? handleLikeReel(post.post_id)
                           : handleLikePost(post.post_id)
                       }
                     >
-                      <img
-                        src={
-                          post.is_liked === "1"
-                            ? "/assets/filled_heart.png"
-                            : "/assets/heart1.png"
-                        }
-                        className="w-[24px] h-[24px]"
-                      />
+                     <img
+                      src={
+                        post.is_liked === "1"
+                          ? "/assets/filled_heart.png"
+                          : "/assets/heart1.png"
+                      }
+                      className={`w-[24px] h-[24px] ${
+                        post.is_liked === "1" ? "" : "img-theme"
+                      }`}
+                    />
                     </button>
-                    <p className="font-gilroy_md text-[#3A3333]">
+                    <p className="font-gilroy_semibold text-[var(--text-primary)] text-sm">
                       {post.total_like}
                     </p>
                   </div>
-                  <div className="flex gap-1">
+                  <div className="flex gap-1.5 items-center">
                     <button
+                      className="active:scale-90 transition-transform"
                       onClick={() =>
                         post.post_type === "image"
                           ? handleImageClick(
@@ -662,15 +651,16 @@ function Post() {
                     >
                       <img
                         src="/assets/comment1.png"
-                        className="w-[24px] h-[24px]"
+                        className="w-[24px] h-[24px] img-theme"
                       />
                     </button>
-                    <p className="font-gilroy_md text-[#3A3333]">
+                    <p className="font-gilroy_semibold text-[var(--text-primary)] text-sm">
                       {post.total_comment}
                     </p>
                   </div>
-                  <div className="flex gap-1">
+                  <div className="flex gap-1.5 items-center">
                     <button
+                      className="active:scale-90 transition-transform"
                       onClick={() =>
                         handleShare(
                           post.post_id,
@@ -681,15 +671,16 @@ function Post() {
                     >
                       <img
                         src="/assets/send1.png"
-                        className="w-[24px] h-[24px]"
+                        className="w-[24px] h-[24px] img-theme"
                       />
                     </button>
-                    <p className="font-gilroy_md text-[#3A3333]">
+                    <p className="font-gilroy_semibold text-[var(--text-primary)] text-sm">
                       {post.total_share}
                     </p>
                   </div>
                 </div>
                 <button
+                  className="active:scale-90 transition-transform"
                   onClick={() =>
                     handleBookmarkPost(post.post_id, post.post_type)
                   }
@@ -703,7 +694,7 @@ function Post() {
                     ) : (
                       <img
                         src="/assets/savepost1.png"
-                        className="w-[21px] h-[21px]"
+                        className="w-[21px] h-[21px] img-theme"
                       />
                     )}
                   </div>
@@ -712,55 +703,68 @@ function Post() {
             </div>
           ))}
           {isFetchingMore && (
-            <p className="font-gilroy_md text-center py-3">
-              <ClipLoader color="#452B7A" size={20} aria-label="loading" />
-            </p>
+            <div className="flex justify-center py-6">
+              <ClipLoader color="#452B7A" size={25} aria-label="loading" />
+            </div>
           )}
             </>
           ) : (
-            <>
-                        <div className="flex flex-col items-center justify-center min-h-screen">
-
-                <img src="/assets/NoPost.png" className="w-14 h-14" />
-                <h2 className="text-base font-gilroy_semibold text-[#000000] font-semibold">
-                  "No Post"
+            <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
+                <img 
+                  src="/assets/NoPost.png" 
+                  className="w-16 h-16 img-theme mb-4 " 
+                 
+                />
+                <h2 className="text-lg font-gilroy_semibold text-[var(--text-primary)] mb-1">
+                  <TextTranslate text="No Posts Yet" />
                 </h2>
-                <p className="text-sm font-gilroy_regular">
-                  No Post to show start following other users
+                <p className="text-sm font-gilroy_regular text-[var(--text-secondary)] opacity-70 max-w-xs">
+                   <TextTranslate text="No Post to show start following other users" />
                 </p>
               </div>
-            </>
           )}
          
         </>
       )}
 
+    {/* Overlay/Backdrop Layer */}
+      {(selectedVideo || selectedPost || isSharePostModalVisible) && (
+        <div className="fixed inset-0 z-[999] bg-black/30  transition-opacity" />
+      )}
+
+      {/* Modals */}
       {selectedVideo && (
-        <ReelDetail
-          videoSrc={selectedVideo.url}
-          postId={selectedVideo.postId}
-          isMuted={isMuted}
-          onMuteToggle={handlePopupMuteToggle}
-          onClose={() => {
-            setSelectedVideo(null);
-            dispatch(hideModal("ReelDetail"));
-          }}
-        />
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center">
+          <ReelDetail
+            videoSrc={selectedVideo.url}
+            postId={selectedVideo.postId}
+            isMuted={isMuted}
+            onMuteToggle={handlePopupMuteToggle}
+            onClose={() => {
+              setSelectedVideo(null);
+              dispatch(hideModal("ReelDetail"));
+            }}
+          />
+        </div>
       )}
 
       {selectedPost && (
-        <PostDetail
-          imageSrc={selectedPost.images[0]}
-          images={selectedPost.images}
-          postId={selectedPost.postId}
-          onClose={() => setSelectedPost(null)}
-        />
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center">
+          <PostDetail
+            imageSrc={selectedPost.images[0]}
+            images={selectedPost.images}
+            postId={selectedPost.postId}
+            onClose={() => setSelectedPost(null)}
+          />
+        </div>
       )}
 
       {isSharePostModalVisible && (
-        <SharePostUsersList
-          onShareSuccess={() => incrementShareCount(sharePostId)}
-        />
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center">
+          <SharePostUsersList
+            onShareSuccess={() => incrementShareCount(sharePostId)}
+          />
+        </div>
       )}
     </>
   );

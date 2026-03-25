@@ -20,12 +20,12 @@ function PreviewComponent({ url }:{url:string}) {
         >
           ✕
         </button>
-        <div className=" rounded-2xl shadow-xl w-[50%] h-[80%] relative">
+        <div className=" rounded-[10px] shadow-xl w-[50%] h-[80%] relative">
           {/* For the Image open */}
-          <div className="w-full h-full rounded-2xl">
+          <div className="w-full h-full rounded-[10px]">
             <img
               src={url}
-              className="w-full h-full object-contain rounded-2xl"
+              className="w-full h-full object-contain rounded-[10px]"
               alt="Image"
               width={50}
               height={50}

@@ -1,41 +1,67 @@
-"use client" 
-import React from 'react'
-import Cookies from 'js-cookie'
-import { useRouter } from 'next/navigation'
+"use client";
+import React, { useEffect, useState } from 'react';
+import Cookies from 'js-cookie';
+import { useRouter } from 'next/navigation';
 
+function Logout() {
+  const [isVisible, setIsVisible] = useState(true);
+  const router = useRouter();
 
+  useEffect(() => {
+    const handleClose = () => setIsVisible(false);
 
-function Logout({onClose}) {
+    window.addEventListener("closeLogoutModal", handleClose);
 
-  const router = useRouter()
+    return () => {
+      window.removeEventListener("closeLogoutModal", handleClose);
+    };
+  }, []);
 
   const handleLogout = () => {
-    Cookies.remove("Snapta_auth_token")
-    Cookies.remove("USERID")
-    router.push('/SignIn')
-  }
+    Cookies.remove("Snapta_auth_token");
+    Cookies.remove("USERID");
+    Cookies.remove("user_id");
+
+    // Close modal before redirect
+    window.dispatchEvent(new Event("closeLogoutModal"));
+
+    router.push('/SignIn');
+  };
+
+  if (!isVisible) return null;
+
   return (
-    <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black bg-opacity-50">
-        <div className="bg-white py-6 rounded-xl shadow-lg sm:w-96 w-80 text-center">
-            <div className="place-items-center mb-4">
-                <p className=" font-semibold text-base text-center font-gilroy_semibold text-[#000000]">Logout</p>
-                <img src="/assets/AddPost_BottomVector.png" className="w-20 " />
-            </div>
-            <p className='text-[#606060] font-gilroy_md text-center max-w-xs mx-auto'>Are you sure you want to Logout</p>
-            <p className='text-center text-[#606060] '>your Account?</p>
-             <div className="flex gap-6 mt-10 justify-center">
-                <button className="px-10 py-2 rounded-xl text-[#3A3333] font-gilroy_regular border border-custom " style={{border:"linear-gradient(213deg, #6C47B7 -27.59%, #341F60 105.15%)"}}
-                 onClick={onClose}> Cancel
-                </button>
-                <button className="px-12 py-2 text-[#FFFFFF] font-gilroy_regular font-medium text-base rounded-xl bg-gradient-custom" 
-                // style={{background: "linear-gradient(213deg, #6C47B7 -27.59%, #341F60 105.15%)"}}
-                onClick={handleLogout}>
-                  Logout
-                </button>
-            </div>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center backdrop-blur-sm bg-black/50">
+      <div className="bg-[var(--modal-color)] py-4 rounded-2xl shadow-xl sm:w-96 w-[85%] text-center border border-[var(--border-color)]">
+        
+        <p className="text-lg text-[var(--text-primary)] font-semibold">
+          Logout
+        </p>
+
+        <p className="text-[var(--text-secondary)] mt-4 px-6">
+          Are you sure you want to Logout your Account?
+        </p>
+
+        <div className="flex gap-4 px-6 mt-6">
+          <button 
+                                   className="flex-1 py-2.5 border rounded-xl border-[var(--border-color)] hover:opacity-80 dark:border-[color-mix(in_srgb,var(--border-color),white_05%)]"
+                      onClick={() => {
+              window.dispatchEvent(new Event("closeLogoutModal"));
+            }}
+          >
+            Cancel
+          </button>
+
+          <button 
+              className="flex-1 py-2.5 text-white rounded-xl bg-gradient-custom hover:opacity-90"
+                   onClick={handleLogout}
+          >
+            Logout
+          </button>
         </div>
+      </div>
     </div>
-  )
+  );
 }
 
-export default Logout
+export default Logout;

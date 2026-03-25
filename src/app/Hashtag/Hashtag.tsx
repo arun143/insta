@@ -67,7 +67,7 @@ function Hashtag() {
             </h2>
             {data?.recent_content.length > 0 ? (
               <>
-                <div className="grid sm:grid-cols-3 md:grid-cols-2 md:w-[665px] 2xl:w-[990px] 2xl:grid-cols-3 sm:w-[990px] gap-[4px] px-4 sm:pt-8 xl:pt-0 2xl:pt-8">
+                <div className="grid sm:grid-cols-3 md:grid-cols-2 md:w-[665px] 2xl:w-[1050px] 2xl:grid-cols-3 sm:w-[1050px] gap-[4px] px-4 sm:pt-8 xl:pt-0 2xl:pt-8">
                   {HashtagPost?.map((hashtag, index) => (
                     <div
                       key={index}

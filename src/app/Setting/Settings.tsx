@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import SavedBookmark from "./SavedBookmark";
 import BlockContacts from "./BlockUsers";
 import TermsConditions from "./TermsConditions";
@@ -15,15 +15,24 @@ import Language from "./SelectLanguageModal";
 import { showModal } from "../store/Slice/modalSlice";
 import { useRouter } from "next/navigation";
 import TextTranslate from "../utils/TextTranslate";
+import { useTheme } from "./ThemeContext";
+import { IoMoonOutline, IoSunnyOutline } from "react-icons/io5";
 
 const Settings = () => {
   const [selectedOption, setSelectedOption] = useState("SavedBookmark");
   const [blockList, setIsBlockList] = useState(false);
   const [isDelete, setIsDelete] = useState(false);
-  const [isLanguage,setIsLanguage] = useState(false);
+  const [isLanguage, setIsLanguage] = useState(false);
   const [isLogout, setIsLogout] = useState(false);
   const dispatch = useAppDispatch();
   const router = useRouter();
+  const { theme, toggleTheme } = useTheme();
+  // Inside Settings.tsx
+  useEffect(() => {
+    const handleClose = () => setIsBlockList(false);
+    window.addEventListener("closeBlockList", handleClose);
+    return () => window.removeEventListener("closeBlockList", handleClose);
+  }, []);
 
   const token = Cookies.get("Snapta_auth_token");
   const {
@@ -31,9 +40,8 @@ const Settings = () => {
     error,
     refetch,
   } = useGetBlockedUserListQuery({ token: token || "" });
-  console.log("Blocked User 1111", BlockUserList?.user_blocklist);
+
   const hideOptionNames = useAppSelector((state) => state.hideOption.hideOptionNames)
-  console.log("Oprion names #$@1",hideOptionNames)
 
   const {
     data: BookmarkUserList,
@@ -44,248 +52,257 @@ const Settings = () => {
   const UserData = useGetUserProfileDetailsQuery({ token: token || "" });
   const user_profile = UserData?.data?.user_data;
 
-  const [isDetailScreen, setIsDetailScreen] = useState(false);
+  // const [isDetailScreen, setIsDetailScreen] = useState(false);
   const activePanel = useAppSelector((state) => state.hideOption.activePanel)
-  console.log("Active Panel @#$#14",activePanel)
 
   const isLanguageModalVisible = useAppSelector((state) => state.modals.Language)
 
   const handleUsernameClick = (userId: string) => {
-      router.push("/Profile");
-    };
+    router.push("/Profile");
+  };
+  useEffect(() => {
+    const handleClose = () => setIsDelete(false);
+    window.addEventListener("closeDeleteModal", handleClose);
 
+    return () => window.removeEventListener("closeDeleteModal", handleClose);
+  }, []);
+  useEffect(() => {
+    const handleClose = () => setIsLogout(false);
+
+    window.addEventListener("closeLogoutModal", handleClose);
+
+    return () => window.removeEventListener("closeLogoutModal", handleClose);
+  }, []);
   return (
     <>
-      <div className="md:flex w-full 2xl:gap-24 h-screen overflow-x-hidden overflow-y-auto">
-        {/* Sidebar */}
-        {activePanel!== "Notification"  && activePanel!== "Search" &&
-         <div
-          className={`flex flex-col pb-10 xl:pb-0 justify-between min-h-screen bg-[#FFFFFF] shadow-lg ${
-            isDetailScreen ? "hidden sm:block" : "block"
-          }`}
-        >
-          <div className="max-w-md">
-            <div className="text-center mb-6">
-              <div className="relative h-[250px] lg:w-[400px] w-full">
-                <div className="relative sm:w-full sm:h-[300px] h-[220px]">
-                  {/* <!-- Cover Image --> */}
-                  <img
-                    src="/assets/SettingsProfileBackground.png"
-                    className="absolute w-full h-full object-cover"
-                  />
+      {/* Container logic: 
+          Uses dynamic padding to respect the main sidebar.
+      */}
+      <div className={`md:flex w-full 2xl:gap-24 h-screen overflow-x-hidden overflow-y-auto bg-[var(--bg-primary)] transition-all duration-300 `}>
 
-                  {/* <!-- Gradient Overlay --> */}
-                  <div className="absolute inset-0 h-28">
+        {/* Options Section: 
+            md:w-[380px] and lg:w-[400px] are applied here. 
+            'shrink-0' is vital to prevent the detail screen from squishing this panel.
+        */}
+        {activePanel !== "Notification" && activePanel !== "Search" &&
+          <div
+            className={`flex flex-col pb-10 xl:pb-0 justify-between min-h-screen bg-[var(--bg-primary)] border-r border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] shadow-lg ${selectedOption ? "hidden sm:block" : "block"}
+              } w-full md:w-[300px] lg:w-[400px] shrink-0`}
+          >
+            <div className="w-full">
+              <div className="text-center mb-6 ">
+                <div className="relative h-[250px] w-full">
+                  <div className="relative w-full sm:h-[300px] h-[250px]">
+                    {/* Hide the background image in dark mode */}
                     <img
-                      src="/assets/SettingsShadowProfile.png"
-                      className="absolute inset-0"
+                      src="/assets/SettingsProfileBackground.png"
+                      className="absolute w-full h-full object-cover img-theme dark:hidden"
+                      alt="Profile Background"
                     />
-                  </div>
-                </div>
-                <div className="absolute sm:bottom-[-100px] bottom-[-50px] w-full flex flex-col items-center">
-                  {/* Rounded Profile */}
-                  <div className="flex items-center justify-around w-full sm:px-24">
-                    {/* Profile Image (Centered) */}
-                    <div className="w-32 h-32 bg-white rounded-full flex items-center justify-center shadow-lg">
+                    {/* Hide the shadow container and image in dark mode */}
+                    <div className="absolute inset-0 h-28 dark:hidden">
                       <img
-                        src={user_profile?.profile_pic}
-                        width={100}
-                        height={100}
-                        alt="profile"
-                        className="rounded-full w-[117] h-[117]"
+                        src="/assets/SettingsShadowProfile.png"
+                        className="absolute inset-0 img-theme"
+                        alt=""
                       />
                     </div>
                   </div>
+                  <div className="absolute sm:bottom-[-90px] bottom-[-80px] w-full flex flex-col items-center ">
+                    <div className="w-32 h-32 bg-[var(--bg-primary)] rounded-full flex items-center justify-center shadow-lg border border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] overflow-hidden">
+                      <img
+                        src={user_profile?.profile_pic}
+                        alt="profile"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
 
-                  {/* Name Below Profile Picture */}
-                  <p className="sm:mt-4 font-semibold text-lg font-gilroy_semibold text-center cursor-pointer" onClick={() => handleUsernameClick(String(user_profile?.id))}>
-                    {user_profile?.username}
-                  </p>
-                  <div className="flex bg-[#F6F6F6] rounded-xl background-blur place-items-center gap-1 px-3 py-0.5 mt-2">
-                    <img src="/assets/online.png" className="w-2.5 h-2.5" />
-                    <p className="font-gilroy_md text-center text-sm text-[#252525]">
-                      Online
-                    </p>
+                    <div className="py-3 flex flex-col items-center">
+                      <p className="font-semibold text-[var(--text-primary)] text-center cursor-pointer text-lg" onClick={() => handleUsernameClick(String(user_profile?.id))}>
+                        {user_profile?.username}
+                      </p>
+                      <div className="flex bg-[var(--bg-secondary)] rounded-full place-items-center gap-1.5 px-3 py-1 mt-2 border border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_05%)]">
+                        <img src="/assets/online.png" className="w-2.5 h-2.5" />
+                        <p className="font-gilroy_md text-center text-xs text-[var(--text-primary)]">Online</p>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div className="space-y-4 pt-20">
-              {/* Bookmark */}
-              <hr className="bg-gradient-bg mx-4"></hr>
-              <button
-                className="flex xl:items-center justify-between px-8 transition-all duration-200 w-full"
-                onClick={() => {
-                  setSelectedOption("SavedBookmark");
-                  setIsDetailScreen(true);
-                }}
-              >
-                <div className="flex gap-3">
-                  <img src="/assets/Bookmark.png" className="w-5 h-5" />
-                  <span className=" text-[#000000] font-medium text-base font-gilroy_semibold">
-                    <TextTranslate text="Saved Bookmark"/>
-                  </span>
-                </div>
-                <div className="flex gap-1 place-items-center">
-                  <span className="text-[#B0B0B0] font-gilroy_regular text-sm">
-                    {BookmarkUserList?.bookmark_post_list.length}
-                  </span>
-                  <img src="/assets/arrow-right.png" className="w-3 h-3" />
-                </div>
-              </button>
+              <div className="pt-24 lg:pt-26 ">
+                <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] border-opacity-30 w-full" />
 
-              <hr className="bg-gradient-bg mx-4"></hr>
-              {/* Dark Mode */}
-              {/* <button className="flex items-center justify-between px-8 transition-all duration-200 w-full">
-                <div className="flex gap-3">
-                  <img src="/assets/Dark_Mode.png" className="w-5 h-5" />
-                  <span className=" text-[#000000] font-medium text-base font-gilroy_semibold">
-                    Dark Mode
-                  </span>
-                </div>
-                <div className="flex gap-3">
-                  Toggle Button
-                  <label className="flex cursor-pointer select-none items-center">
-                    <div className="relative">
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={handleCheckboxChange}
-                        className="sr-only"
-                      />
-                      <div className="block h-6 w-[46px] rounded-full border border-custom lg:text-base "></div>
-                      <div className="dot absolute left-1 top-1 h-4 w-4 rounded-full bg-gradient-custom transition"></div>
-                    </div>
-                  </label>
-                </div>
-              </button>
-
-              <hr className="bg-gradient-bg mx-4"></hr> */}
-              {/* Block Contacts */}
-              <button
-                className="flex items-center justify-between px-8 transition-all duration-200 w-full"
-                onClick={() => setIsBlockList(true)}
-              >
-                <div className="flex gap-3">
-                  <img src="/assets/Block_Contacts.png" className="w-5 h-5" />
-                  <span className=" text-[#000000] font-medium text-base font-gilroy_semibold">
-                    <TextTranslate text="Block Contacts"/>
-                  </span>
-                </div>
-                <div className="flex gap-1 place-items-center">
-                  <span className="text-[#B0B0B0] font-gilroy_regular text-sm ">
-                    {BlockUserList?.user_blocklist.length}
-                  </span>
-                  <img src="/assets/arrow-right.png" className="w-3 h-3" />
-                </div>
-              </button>
-
-              <hr className="bg-gradient-bg mx-4"></hr>
-              {/* Terms & Conditions */}
-              <button
-                className="flex items-center justify-between px-8 transition-all duration-200 w-full"
-                onClick={() => {
-                  setSelectedOption("TermsConditions");
-                  setIsDetailScreen(true);
-                }}
-              >
-                <div className="flex gap-3">
-                  <img src="/assets/T&C.png" className="w-5 h-5" />
-                  <span className=" text-[#000000] font-medium text-base font-gilroy_semibold">
-                    <TextTranslate text="Terms & Conditions"/>
-                  </span>
-                </div>
-                <div className="flex gap-3">
-                  <img src="/assets/arrow-right.png" className="w-3 h-3" />
-                </div>
-              </button>
-
-              <hr className="bg-gradient-bg mx-4"></hr>
-              {/* Privacy Policy */}
-              <button
-                className="flex items-center justify-between px-8 transition-all duration-200 w-full"
-                onClick={() => {
-                  setSelectedOption("PrivacyPolicy");
-                  setIsDetailScreen(true);
-                }}
-              >
-                <div className="flex gap-3">
-                  <img src="/assets/Privacy_Policy.png" className="w-5 h-5" />
-                  <span className=" text-[#000000] font-medium text-base font-gilroy_semibold">
-                    <TextTranslate text="Privacy Policy"/>
-                  </span>
-                </div>
-                <div className="flex gap-3">
-                  <img src="/assets/arrow-right.png" className="w-3 h-3" />
-                </div>
-              </button>
-
-              <hr className="bg-gradient-bg mx-4 "></hr>
-
-              {/* Language =============================== */}
-              <button className="flex items-center justify-between px-8 transition-all duration-200 w-full"
-                 onClick={() => dispatch(showModal("Language"))}>
-                  <div className="flex gap-3">
-                    <img src="/assets/language.png" className="w-5 h-5"/>
-                    <span className="font-gilroy_semibold text-base text-[#000000]">
-                      <TextTranslate text="Language"/>
+                <button
+                  className="flex items-center justify-between px-4 py-4 transition-all duration-200 w-full hover:bg-[var(--bg-secondary)] group"
+                  onClick={() => {
+                 setSelectedOption("SavedBookmark");
+                  }}
+                >
+                  <div className="flex gap-3 items-center">
+                    <img src="/assets/Bookmark.png" className="w-5 h-5 img-theme" />
+                    <span className="text-[var(--text-primary)]     text-base font-gilroy_semibold">
+                      <TextTranslate text="Saved Bookmark" />
                     </span>
                   </div>
-              </button>
+                  <div className="flex gap-2 items-center">
+                    <span className="text-[var(--text-secondary)] font-gilroy_regular group-hover:text-[var(--text-primary)] text-sm">
+                      {BookmarkUserList?.bookmark_post_list.length}
+                    </span>
+                    <img src="/assets/arrow-right.png" className="w-3 h-3 img-theme opacity-50 group-hover:opacity-100" />
+                  </div>
+                </button>
 
-              <hr className="bg-gradient-bg mx-4 border-opacity-10"></hr>
-              {/* Logout */}
+                <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] border-opacity-30 w-full" />
+
+                <button
+                  className="flex items-center justify-between px-4 py-4 transition-all duration-200 w-full hover:bg-[var(--bg-secondary)] group"
+                  onClick={() => setIsBlockList(true)}
+                >
+                  <div className="flex gap-3 items-center">
+                    <img src="/assets/Block_Contacts.png" className="w-5 h-5 img-theme" />
+                    <span className="text-[var(--text-primary)]     text-base font-gilroy_semibold">
+                      <TextTranslate text="Block Contacts" />
+                    </span>
+                  </div>
+                  <div className="flex gap-2 items-center">
+                    <span className="text-[var(--text-secondary)] font-gilroy_regular  group-hover:text-[var(--text-primary)] text-sm">
+                      {BlockUserList?.user_blocklist.length}
+                    </span>
+                    <img src="/assets/arrow-right.png" className="w-3 h-3 img-theme opacity-50 group-hover:opacity-100" />
+                  </div>
+                </button>
+
+                <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] border-opacity-30 w-full" />
+
+                <button
+                  className="flex items-center justify-between px-4 py-4 transition-all duration-200 w-full hover:bg-[var(--bg-secondary)] group"
+                  onClick={() => {
+                    setSelectedOption("TermsConditions");
+                    setIsDetailScreen(true);
+                  }}
+                >
+                  <div className="flex gap-3 items-center">
+                    <img src="/assets/T&C.png" className="w-5 h-5 img-theme" />
+                    <span className="text-[var(--text-primary)]     text-base font-gilroy_semibold">
+                      <TextTranslate text="Terms & Conditions" />
+                    </span>
+                  </div>
+                  <img src="/assets/arrow-right.png" className="w-3 h-3 img-theme opacity-50 group-hover:opacity-100" />
+                </button>
+
+                <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] border-opacity-30 w-full" />
+
+                <button
+                  className="flex items-center justify-between px-4 py-4 transition-all duration-200 w-full hover:bg-[var(--bg-secondary)] group"
+                  onClick={() => {
+                    setSelectedOption("PrivacyPolicy");
+                    setIsDetailScreen(true);
+                  }}
+                >
+                  <div className="flex gap-3 items-center">
+                    <img src="/assets/Privacy_Policy.png" className="w-5 h-5 img-theme" />
+                    <span className="text-[var(--text-primary)]     text-base font-gilroy_semibold">
+                      <TextTranslate text="Privacy Policy" />
+                    </span>
+                  </div>
+                  <img src="/assets/arrow-right.png" className="w-3 h-3 img-theme opacity-50 group-hover:opacity-100" />
+                </button>
+
+                <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] border-opacity-30 w-full" />
+
+                <button className="flex items-center justify-between px-4 py-4 transition-all duration-200 w-full hover:bg-[var(--bg-secondary)]"
+                  onClick={() => dispatch(showModal("Language"))}>
+                  <div className="flex gap-3 items-center">
+                    <img src="/assets/language.png" className="w-5 h-5 img-theme" />
+                    <span className="text-[var(--text-primary)]     text-base font-gilroy_semibold">
+                      <TextTranslate text="Language" />
+                    </span>
+                  </div>
+                </button>
+                <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] border-opacity-30 w-full" />
+
+                <button
+                  className="flex items-center justify-between px-4 py-4 transition-all duration-200 w-full hover:bg-[var(--bg-secondary)]"
+                  onClick={toggleTheme}
+                >
+                  <div className="flex gap-3 items-center">
+                    {theme === "dark" ? (
+                      <IoMoonOutline className="w-5 h-5 text-[var(--text-primary)]" />
+                    ) : (
+                      <IoSunnyOutline className="w-5 h-5 text-[var(--text-primary)]" />
+                    )}
+                    <span className="text-[var(--text-primary)]     text-base font-gilroy_semibold">
+                      Switch Appearance
+                    </span>
+                  </div>
+
+                  <div className="relative">
+                    <div
+                      className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors duration-300 ${theme === "dark" ? "bg-[var(--text-secondary)]" : "bg-[var(--border-color)]"
+                        }`}
+                    >
+                      <div
+                        className={`bg-[var(--bg-primary)] w-[18px] h-[18px] rounded-full shadow-md transform transition-transform duration-300 ${theme === "dark" ? "translate-x-5" : "translate-x-0"
+                          }`}
+                      />
+                    </div>
+                  </div>
+                </button>
+
+                <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] border-opacity-30 w-full" />
+
+                <button
+                  className="flex items-center justify-between px-4 py-4 transition-all duration-200 w-full hover:bg-[var(--bg-secondary)]"
+                  onClick={() => setIsLogout(true)}
+                >
+                  <div className="flex gap-3 items-center">
+                    <img src="/assets/logout.png" className="w-5 h-5 " />
+                    <span className="font-gilroy_semibold text-base text-[#FF2525]">
+                      <TextTranslate text="Logout" />
+                    </span>
+                  </div>
+                </button>
+
+
+
+                <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] border-opacity-30 w-full" />
+              </div>
+            </div>
+
+
+            <div className="pb-6 sm:mt-10 flex justify-center">
               <button
-                className="flex items-center justify-between px-8 transition-all duration-200 w-full"
-                onClick={() => setIsLogout(true)}
+                className="py-3 mt-5 rounded-xl text-white font-gilroy_md     text-base hover:opacity-90 w-[60%] bg-gradient-custom"
+                onClick={() => setIsDelete(true)}
               >
-                <div className="flex gap-3">
-                  <img src="/assets/logout.png" className="w-5 h-5" />
-                  <span className="font-gilroy_semibold text-base text-[#FF2525]">
-                    <TextTranslate text="Logout"/>
-                  </span>
-                </div>
+                <TextTranslate text="Delete Account" />
               </button>
-
-              <hr className="bg-gradient-bg mx-4 border-opacity-10"></hr>
             </div>
           </div>
-          {/* Delete Account Button */}
-          <div className="pb-6 flex justify-center ">
-            <button
-              className="py-3 mt-5 rounded-xl text-white font-gilroy_md font-medium text-base hover:opacity-90 w-[60%] bg-gradient-custom"
-              // style={{ background: "linear-gradient(213deg, #6C47B7 -27.59%, #341F60 105.15%)"}}
-              onClick={() => setIsDelete(true)}
-            >
-              <TextTranslate text="Delete Account"/>
-            </button>
+        }
+
+        {/* Detail Content Section */}
+        <div
+          className={`mt-8 px-2 md:px-6 rounded-lg w-full flex justify-center overflow-y-auto ${selectedOption ? "block" : "hidden sm:block"}
+            }`}
+        >
+          <div className="w-full flex justify-center">
+            {selectedOption === "SavedBookmark" && (
+              <SavedBookmark onBack={() => setSelectedOption("")} />
+            )}
+            {selectedOption === "TermsConditions" && (
+              <TermsConditions onBack={() => setSelectedOption("")} />
+            )}
+            {selectedOption === "PrivacyPolicy" && (
+              <PrivacyPolicy onBack={() => setSelectedOption("")} />
+            )}
           </div>
         </div>
-        }
-        
-
-        {/* Main Content Section (Centered Horizontally) */}
-
-        <div
-          className={`mt-8 md:p-6 rounded-lg place-items-center w-full overflow-y-auto ${
-            isDetailScreen ? "block" : "hidden sm:block"
-          }`}
-        >
-          {selectedOption === "SavedBookmark" && (
-            <SavedBookmark onBack={() => setIsDetailScreen(false)} />
-          )}
-          {selectedOption === "TermsConditions" && (
-            <TermsConditions onBack={() => setIsDetailScreen(false)} />
-          )}
-          {selectedOption === "PrivacyPolicy" && (
-            <PrivacyPolicy onBack={() => setIsDetailScreen(false)} />
-          )}
-        </div>
       </div>
-      {blockList && <BlockContacts onClose={() => setIsBlockList(false)} />}
-      {isDelete && <Delete onClose={() => setIsDelete(false)} />}
-      {isLogout && <Logout onClose={() => setIsLogout(false)} />}
+      {blockList && <BlockContacts />}
+      {isDelete && <Delete />}
+      {isLogout && <Logout />}
       {isLanguageModalVisible && <Language />}
     </>
   );

@@ -12,6 +12,7 @@ import PostDetail from "../Explore/Post_Detail";
 import ReelComment from "../Explore/Reel_Comment";
 import { showModal, hideModal } from "../store/Slice/modalSlice";
 import TextTranslate from "../utils/TextTranslate";
+import Image from "next/image";
 
 function Notification() {
   const token = Cookies.get("Snapta_auth_token");
@@ -42,8 +43,8 @@ function Notification() {
   const notificationList = data?.detail || [];
   const grouped = groupNotifications(notificationList);
 
-  const router = useRouter(); // ✅ moved here
-  const dispatch = useAppDispatch(); // ✅ moved here
+  const router = useRouter();
+  const dispatch = useAppDispatch();
 
   const handleUsernameClick = (userId: string) => {
     dispatch(setUserId(userId));
@@ -56,62 +57,65 @@ function Notification() {
       minute: "2-digit",
     });
 
-    console.log("Notification Grouped @#12", grouped.Other);
-
     return (
       <div
         key={index}
-        className="flex justify-between place-items-center items-center py-2"
+        className="flex justify-between items-center py-2.5 w-full border-opacity-40"
       >
-        <div className="flex gap-3">
+        <div className="flex gap-3 items-center">
+          {/* User Profile Pic for Follow Type */}
           {notification.type === "follow_user" && (
             <img
-              src={notification.profile_pic}
-              alt="Profile Image"
-              className="profileimageborderocolor h-12 w-12 object-cover rounded-full"
+              src={notification.profile_pic || "/assets/ProfilePicRounded.png"}
+              alt="Profile"
+              className="h-12 w-12 object-cover rounded-full border border-[var(--border-color)] cursor-pointer"
+              onClick={() => handleUsernameClick(notification?.from_user)}
             />
           )}
 
+          {/* Post Thumbnail for Post Types */}
           {(notification.type === "comment_post" ||
             notification.type === "like_post" ||
             notification.type === "like_post_comment" ||
             notification.type === "subcomment_post" ||
             notification.type === "tag_post") && (
             <img
-              src={notification.post_image[0].url}
-              className="w-11 h-11 cursor-pointer"
+              src={notification.post_image[0]?.url}
+              className="w-12 h-12 object-cover rounded-md border border-[var(--border-color)] cursor-pointer"
               onClick={() =>
                 handleImageClick(
                   notification.post_id,
-                  notification.post_image.map((img) => img.url),
-                  index
+                  notification.post_image.map((img) => img?.url)
                 )
               }
             />
           )}
 
+          {/* Reel Thumbnail for Reel Types */}
           {(notification.type === "comment_reel" ||
             notification.type === "like_reel" ||
             notification.type === "like_reel_comment" ||
             notification.type === "subcomment_reel") && (
-            <img
-              src={notification.post_image[0].post_video_thumbnail}
-              className="w-11 h-11 cursor-pointer"
-              onClick={() =>
-                handleVideoClick(
-                  notification.post_id,
-                  notification.post_image[0].url,
-                  index
-                )
-              }
-            />
+            <div className="relative">
+              <img
+                src={notification.post_image[0].post_video_thumbnail}
+                className="w-12 h-12 object-cover rounded-md border border-[var(--border-color)] cursor-pointer"
+                onClick={() =>
+                  handleVideoClick(
+                    notification.post_id,
+                    notification.post_image[0]?.url,
+                    index
+                  )
+                }
+              />
+            </div>
           )}
 
-          <div className="py-1">
-            <button>
-              <span className="text-[#5E5E5E] text-sm font-medium">
+          <div className="flex flex-col">
+            <button className="text-left">
+              <span className="text-[var(--text-secondary)] text-sm font-gilroy_md leading-tight">
                 <strong
-                  className="text-[#000000] text-sm font-gilroy_semibold cursor-pointer"
+                  className="text-[var(--text-primary)] text-sm font-gilroy_semibold cursor-pointer hover:underline"
                   onClick={() => handleUsernameClick(notification?.from_user)}
                 >
                   {notification.message?.split(" ")[0]}
@@ -119,7 +123,9 @@ function Notification() {
                 {notification.message?.split(" ").slice(1).join(" ")}
               </span>
             </button>
-            <p className="text-[#767676] text-xs font-gilroy_regular">{time}</p>
+            <p className="text-[var(--text-secondary)] text-xs font-gilroy_regular  ">
+              {time}
+            </p>
           </div>
         </div>
       </div>
@@ -128,64 +134,65 @@ function Notification() {
 
   if (isLoading) {
     return (
-      <div className="w-[400px] flex justify-center">
-        <ClipLoader color="#452B7A" size={20} />
+      <div className="w-full flex justify-center items-center py-10">
+        <ClipLoader color="var(--text-secondary)" size={20} />
       </div>
     );
   }
 
   return (
     <>
-      <div className="w-[350px]">
-        <div className=" h-screen fixed bg-[#FFFFFF] overflow-y-auto scrollbar-hide px-4 ">
-          <div
-            className="flex sm:hidden gap-2 pt-2 place-items-center cursor-pointer"
-            onClick={() => router.push("/")}
-          >
-            <MdOutlineArrowBackIos className="lg:hidden" />
-            <h2 className="text-[#000000] font-semibold font-gilroy_semibold text-xl sm:py-4 pt-2 pb-2 sm:pb-0">
-              <TextTranslate text="Notification" />
-            </h2>
+      <div className="w-full max-w-full sm:max-w-[400px]">
+        <div className="h-screen bg-[var(--bg-primary)] overflow-y-auto theme-scrollbar ">
+          {/* Header section matching Search logic */}
+          <div className="flex justify-between items-center  pb-2">
+            <div
+              className="flex gap-2 items-center cursor-pointer"
+              onClick={() => router.push("/")}
+            >
+              <MdOutlineArrowBackIos className="sm:hidden text-[var(--text-primary)]" />
+             
+            </div>
           </div>
-          <h2 className="text-[#000000] hidden sm:block font-semibold font-gilroy_semibold text-xl sm:py-4 pt-2">
-            <TextTranslate text="Notification" />
-          </h2>
 
           {grouped.Today.length === 0 &&
             grouped.Yesterday.length === 0 &&
             Object.keys(grouped.Other).length === 0 && (
-              <div className="flex flex-col items-center justify-center min-h-[60vh]">
-                <img src="/assets/NoPost.png" className="w-16 h-16" />
-                <h2 className="text-base font-semibold text-[#000000]">
+              <div className="flex flex-col items-center justify-center py-20">
+                <img 
+                  src="/assets/NoPost.png" 
+                  className="w-12 h-12 opacity-30 invert brightness-200   " 
+                />
+                <p className="font-gilroy_regular text-sm text-[var(--text-secondary)] opacity-60 mt-2">
                   <TextTranslate text="No Notification" />
-                </h2>
+                </p>
               </div>
             )}
 
           {/* Render Today's notifications */}
           {grouped.Today.length > 0 && (
-            <>
-              <h2 className="text-[#452B7A] font-gilroy_regular text-base sm:py-4 py-2 font-semibold">
+            <div className="mb-2">
+              <h2 className="text-[var(--text-primary)] font-gilroy_semibold text-base py-1.5 border-b border-[var(--border-color)] border-opacity-20 mb-1">
                 <TextTranslate text="Today" />
               </h2>
               {grouped.Today.map(renderNotification)}
-            </>
+            </div>
           )}
 
           {/* Render Yesterday's notifications */}
           {grouped.Yesterday.length > 0 && (
-            <>
-              <h2 className="text-[#452B7A] font-gilroy_regular text-base py-4 font-semibold">
+            <div className="mb-2">
+              <h2 className="text-[var(--text-primary)] font-gilroy_semibold text-base py-1.5 border-b border-[var(--border-color)] border-opacity-20 mb-1">
                 <TextTranslate text="Yesterday" />
               </h2>
               {grouped.Yesterday.map(renderNotification)}
-            </>
+            </div>
           )}
 
           {/* Render Other date notifications */}
           {Object.entries(grouped.Other).map(([dateLabel, items]) => (
-            <div key={dateLabel}>
-              <h2 className="text-[#452B7A] font-gilroy_regular py-4 text-base font-semibold">
+            <div key={dateLabel} className="mb-2">
+              <h2 className="text-[var(--text-primary)] font-gilroy_semibold py-1.5 border-b border-[var(--border-color)] border-opacity-20 mb-1 text-base">
                 {dateLabel}
               </h2>
               {items.map(renderNotification)}
@@ -196,7 +203,7 @@ function Notification() {
 
       {selectedVideo && (
         <ReelComment
-          videoSrc={selectedVideo.url}
+          videoSrc={selectedVideo?.url}
           postId={selectedVideo.postId}
           onClose={() => {
             setSelectedVideo(null);

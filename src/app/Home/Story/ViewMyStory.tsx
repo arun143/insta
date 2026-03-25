@@ -146,17 +146,6 @@ function ViewMyStory() {
 
   const [isHovered, setIsHovered] = useState(false);
 
-  // useEffect(() => {
-  //   let timer;
-  //   if (!isHovered && !isDialogOpen) {
-  //     timer = setInterval(() => {
-  //       setProgress((prev) => (prev < 100 ? prev + 1 : 100));
-  //     }, 50);
-  //   }
-
-  //   return () => clearInterval(timer);
-  // }, [isHovered,isDialogOpen]);
-
   // =======================================================================================
 
   const [isPlaying, setIsPlaying] = useState(true);
@@ -199,6 +188,7 @@ function ViewMyStory() {
     isPlaying,
     currentStory,
     isDialogOpen,
+    isHovered, // Added to prevent jumpy progress
   ]);
 
   useEffect(() => {
@@ -245,7 +235,7 @@ function ViewMyStory() {
   useEffect(() => {
     if (!videoRef.current) return;
 
-    if (isHovered) {
+    if (isHovered || isDialogOpen) {
       videoRef.current.pause();
     } else {
       if (isPlaying) {
@@ -255,184 +245,185 @@ function ViewMyStory() {
         });
       }
     }
-  }, [isHovered, isPlaying]);
+  }, [isHovered, isPlaying, isDialogOpen]);
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-[#1A1A1A] z-50">
+    <div className="fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm z-[100]">
       {/* Close Button */}
       <button
-        className="absolute top-5 right-5 text-gray-400 text-3xl bg-[#FFFFFF] bg-opacity-[8%] rounded-full"
+        className="absolute top-5 right-5 text-white p-1 bg-white/30 hover:bg-white/40 rounded-full z-[110]"
         onClick={onClose}
       >
-        <img src="/assets/Story_Cross.png" alt="cross" className="w-8 h-8" />
+        <img src="/assets/Story_Cross.png " alt="cross" className="w-8 h-8 img-theme" />
       </button>
 
-      {/* Story Container */}
-      <motion.div
-        key={`${currentUserIndex}-${currentStoryIndex}`}
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.3 }}
-        className="relative sm:h-[750px] sm:w-[450px] w-[80vw] h-[500px] rounded-xl overflow-hidden shadow-xl flex items-center justify-center"
-      >
-        {/* Content */}
-        <div className="relative z-10 w-full h-full flex flex-col items-center justify-center">
-          {/* User Info */}
-          <div className="absolute top-6 left-4 flex items-center gap-2 font-poppins font-medium text-sm text-[#FFFFFF]">
-            <img
-              src={currentUser?.profile_pic}
-              className="rounded-full w-8 h-8"
-            />
-            <div>
-              <p className="font-poppins text-base text-[#FFFFFF]">
-                {currentUser?.username}
-              </p>
-              <p className="text-sm">
-                {formatStoryTimeAgo(currentStory?.created_at)}
-              </p>
+      <div className="relative flex items-center justify-center w-full h-full max-w-full">
+        {/* Navigation Buttons - Positioned at end like ref code */}
+        {/* Left Arrow */}
+        {(currentUserIndex > 0 || currentStoryIndex > 0) && (
+          <button
+            className="absolute left-6 top-1/2 -translate-y-1/2 z-[110] bg-white/30 hover:bg-white/40 text-white p-4 rounded-full "
+              onClick={prevStory}
+          >
+            <img src="/assets/story_arrow_left.png" className="w-6 h-6 img-theme" />
+          </button>
+        )}
+
+        {/* Story Container */}
+        <motion.div
+          key={`${currentUserIndex}-${currentStoryIndex}`}
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.3 }}
+          className="relative sm:h-[750px] sm:w-[450px] w-full h-full sm:rounded-xl overflow-hidden shadow-2xl flex items-center justify-center bg-[var(--bg-secondary)]"
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+        >
+          
+          {/* Content */}
+          <div className="relative z-10 w-full h-full flex flex-col items-center justify-center">
+            {/* User Info */}
+            <div className="absolute top-8 left-4 flex items-center gap-3 font-poppins font-medium text-sm text-white z-20">
+              <img
+                src={currentUser?.profile_pic}
+                className="rounded-full w-10 h-10  border border-[#452B7A]"
+              />
+              <div>
+                <p className="font-poppins text-base text-white">
+                  {currentUser?.username}
+                </p>
+                <p className="text-xs text-gray-300">
+                  {formatStoryTimeAgo(currentStory?.created_at)}
+                </p>
+              </div>
             </div>
-          </div>
 
-          {/* Play button and dots */}
-          <div className="absolute top-8 right-4 flex gap-2">
-            {currentStory?.type === "video" && (
-              <button className="" onClick={() => setVolume(!volume)}>
-                <img
-                  src={
-                    volume
-                      ? "/assets/story_mute.png"
-                      : "/assets/story_volume.png"
-                  }
-                  className="w-5 h-5 cursor-pointer"
-                  alt="Toggle volume"
-                />
-              </button>
-            )}
-            <button onClick={openDeleteStory}>
-              <img src="/assets/story_dots.png" className="w-5 h-5" />
-            </button>
-          </div>
-
-          {/* Progress Bars */}
-          {isLoading ? (
-            <ClipLoader
-              loading={isLoading}
-              size={10}
-              data-testid="loader"
-              aria-label="Loading Spinner"
-              color="#FFFFFF"
-            />
-          ) : (
-            <div className="absolute top-4 left-4 right-4 flex gap-1">
-              {currentStories.map((_, index) => (
-                <div
-                  key={index}
-                  className="flex-1 h-0.5 bg-gray-600 rounded-full overflow-hidden"
+            {/* Icons Section */}
+            <div className="absolute top-10 right-4 flex gap-3 z-30">
+              {currentStory?.type === "video" && (
+                <button 
+                  className="hover:scale-110 relative z-30" 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setVolume(!volume);
+                  }}
                 >
-                  <motion.div
-                    className="bg-[#FFFFFF] h-0.5 rounded-full"
-                    animate={{
-                      width:
-                        index === currentStoryIndex
-                          ? `${progress}%`
-                          : index < currentStoryIndex
-                          ? "100%"
-                          : "0%",
-                    }}
-                    initial={{
-                      width: index < currentStoryIndex ? "100%" : "0%",
-                    }}
-                    transition={{ duration: 0.3 }}
+                  <img
+                    src={
+                      volume
+                        ? "/assets/story_volume.png"
+                        : "/assets/story_mute.png"
+                    }
+                    className="w-5 h-5 cursor-pointer  invert brightness-200"
+                    alt="Toggle volume"
                   />
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Centered Story Content */}
-          {currentStory?.type === "video" ? (
-            <div
-              className="w-full h-full"
-              onMouseEnter={() => setIsHovered(true)}
-              onMouseLeave={() => setIsHovered(false)}
+                </button>
+              )}
+             <button 
+              onClick={(e) => {
+                e.stopPropagation(); // Stops the hover state from fighting the click
+                openDeleteStory();
+              }} 
+              className="hover:scale-110 relative z-40 p-1"
             >
-              <video
-                src={currentStory?.url}
-                muted={!volume}
-                ref={videoRef}
-                autoPlay
-                className="w-full h-full object-contain bg-[#000000]"
-              ></video>
-            </div>
-          ) : (
-            <div
-              className="w-full h-full"
-              onMouseEnter={() => setIsHovered(true)}
-              onMouseLeave={() => setIsHovered(false)}
-            >
-              <img
-                src={currentStory?.url}
-                alt="Story"
-                className="w-full full object-contain rounded-2xl"
-              />
-            </div>
-          )}
-
-          {/* Story Seen List Icon */}
-          <div className="flex justify-between w-[360px] absolute left-12 bottom-4">
-            <button
-              className="gap-2 flex place-items-center"
-              onClick={() => setViewersList(true)}
-            >
-              <img
-                src="/assets/story_seen.png"
-                alt="view"
-                className="w-6 h-6"
-              />
-              <p className="text-[#FFFFFF] text-xs font-gilroy_regular">
-                
-                Seen by {StorySeenList?.length} users
-              </p>
+              <img src="/assets/story_dots.png" className="w-5 h-5 invert img-theme brightness-200" />
             </button>
+            </div>
 
-            <button
-              onClick={openShareStoryModal}
-              className="border border-[#FFFFFF] border-opacity-[32%] p-2 rounded-xl"
-            >
-              <img src="/assets/story_send.png" className="w-6 h-6" />
-            </button>
+            {/* Progress Bars */}
+            <div className="absolute top-5 left-4 right-4 flex gap-1 z-20">
+              {isLoading ? (
+                <ClipLoader loading={isLoading} size={15} color="#FFFFFF" />
+              ) : (
+                currentStories.map((_, index) => (
+                  <div
+                    key={index}
+                    className="flex-1 h-0.5 bg-gray-600/50 rounded-full overflow-hidden"
+                  >
+                    <motion.div
+                      className="bg-white h-full rounded-full"
+                      animate={{
+                        width:
+                          index === currentStoryIndex
+                            ? `${progress}%`
+                            : index < currentStoryIndex
+                            ? "100%"
+                            : "0%",
+                      }}
+                      initial={{
+                        width: index < currentStoryIndex ? "100%" : "0%",
+                      }}
+                      transition={{ duration: 0.1, ease: "linear" }}
+                    />
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Centered Story Content */}
+         <div className="w-full h-full flex items-center justify-center">
+  {currentStory?.type === "video" ? (
+    <video
+      src={currentStory?.url}
+      muted={!volume}
+      ref={videoRef}
+      autoPlay
+      playsInline
+      className="w-full h-full object-cover"
+    />
+  ) : (
+    <img
+      src={currentStory?.url}
+      alt="Story"
+      className="w-full h-full object-cover"
+    />
+  )}
+</div>
+
+            {/* Story Footer */}
+            <div className="flex justify-between items-center w-full px-4 absolute bottom-3 z-20">
+              <button
+                className="gap-2 flex items-center bg-black/20 backdrop-blur-md p-2 rounded-full px-4 hover:bg-black/40  "
+                onClick={() => setViewersList(true)}
+              >
+                <img
+                  src="/assets/story_seen.png"
+                  alt="view"
+                  className="w-5 h-5 invert brightness-200 img-theme"
+                />
+                <p className="text-white text-xs font-gilroy_regular">
+                  Seen by {StorySeenList?.length} users
+                </p>
+              </button>
+
+              <button
+                onClick={openShareStoryModal}
+                className="p-2  bg-black/20 backdrop-blur-md rounded-xl hover:bg-black/40"
+              >
+                <img src="/assets/story_send.png" className="w-6 h-6  img-theme" />
+              </button>
+            </div>
+
+            {isViewersList && (
+              <ViewersList
+                onClose={() => setViewersList(false)}
+                storyid={currentStory?.story_id}
+              />
+            )}
           </div>
+        </motion.div>
 
-          {isViewersList && (
-            <ViewersList
-              onClose={() => setViewersList(false)}
-              storyid={currentStory?.story_id}
-            />
-          )}
-        </div>
-      </motion.div>
-
-      {/* Navigation Buttons */}
-      {/* Left Arrow */}
-      {(currentUserIndex > 0 || currentStoryIndex > 0) && (
-        <button
-          className="absolute left-2 sm:left-[600px] text-white text-4xl p-3 bg-white bg-opacity-[8%] rounded-full"
-          onClick={prevStory}
-        >
-          <img src="/assets/story_arrow_left.png" className="w-4 h-4" />
-        </button>
-      )}
-
-      {/* Right Arrow */}
-      {(currentUserIndex < storyData.length - 1 ||
-        currentStoryIndex < currentStories.length - 1) && (
-        <button
-          className="absolute right-2 sm:right-[600px] text-white text-4xl p-3 bg-white bg-opacity-[8%] rounded-full"
-          onClick={nextStory}
-        >
-          <img src="/assets/story_arrow_right.png" className="w-4 h-4" />
-        </button>
-      )}
+        {/* Right Arrow */}
+        {(currentUserIndex < storyData.length - 1 ||
+          currentStoryIndex < currentStories.length - 1) && (
+          <button
+            className="absolute right-6 top-1/2 -translate-y-1/2 z-[110] bg-white/30 hover:bg-white/40 text-white p-4 rounded-full "
+              onClick={nextStory}
+          >
+            <img src="/assets/story_arrow_right.png" className="w-6 h-6 img-theme" />
+          </button>
+        )}
+      </div>
     </div>
   );
 }

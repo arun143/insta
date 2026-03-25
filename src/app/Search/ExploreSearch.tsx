@@ -20,7 +20,7 @@ function Search() {
   const [text, setText] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [recentSearches, setRecentSearches] = useState([]);
-  const [isSearchOpen, setIsSearchOpen] = useState(false); // <-- Toggle state
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const router = useRouter();
   const dispatch = useAppDispatch();
   const pathname = usePathname();
@@ -99,15 +99,8 @@ function Search() {
     resetSearch();
   };
 
-  // const handleHashtagClick = (tag) => {
-  //   dispatch(setHashtagId({ hashtagId: tag.id, hashtagName: tag.text }));
-  //   router.push("/Hashtag");
-  //   updateRecentSearch(tag);
-  //   resetSearch();
-  // };
-
   const handleHashtagClick = (tag) => {
-  const cleanTagName = tag.text.replace(/^#/, ""); // remove leading #
+  const cleanTagName = tag.text.replace(/^#/, "");
 
   dispatch(setHashtagId({ 
     hashtagId: tag.id, 
@@ -145,25 +138,25 @@ function Search() {
 
   return (
     <>
-      <div className=" relative md:px-0 px-4">
+      <div className="relative md:px-4 px-4">
 
-        <div className="flex flex-col md:pt-4 pt-0">
+        <div className="flex flex-col md:pt-8 pt-0">
           <div className="relative">
-            {/* Left icon */}
+            {/* Left icon - Themed with invert filter for visibility */}
             <div className="absolute left-2 top-1/2 transform -translate-y-1/2 p-2 flex items-center">
               <img
                 src="/assets/tag_search.png"
                 alt="Search"
-                className="w-5 h-5"
+                className="w-5 h-5 invert brightness-200   "
               />
             </div>
 
-            {/* Input */}
+            {/* Input - Themed with dark-mode deepening border */}
             <input
               ref={inputRef}
               type="text"
               placeholder={translate("Search for Username or Hashtag")}
-              className="pl-12 pr-10 border w-full py-1.5 border-[#EEEEEE] placeholder:text-[#000000] placeholder:text-opacity-[31%] placeholder:text-sm rounded-lg bg-[#000000] bg-opacity-[2%] focus:outline-none focus:ring-1 focus:ring-gray-500"
+              className="pl-12 pr-10 border w-full py-1.5 border border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)] placeholder:text-[var(--text-secondary)] placeholder:text-opacity-40 placeholder:text-sm rounded-lg bg-[var(--bg-secondary)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-secondary)]/30 transition-all"
               value={text}
               onChange={(e) => setText(e.target.value)}
               onFocus={() => setIsSearchOpen(true)}
@@ -172,7 +165,7 @@ function Search() {
             {/* Cancel button */}
             {isSearchOpen && (
               <button
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 text-[#777] text-sm"
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-[var(--text-secondary)] text-xs font-medium hover:text-[var(--text-primary)] transition-colors"
                 onClick={resetSearch}
               >
                 <TextTranslate text="Cancel"/>
@@ -181,43 +174,43 @@ function Search() {
           </div>
         </div>
 
-        {/* Result list */}
+        {/* Result list - Updated to Modal Color Surface */}
         {isSearchOpen && (
-          <div className="absolute md:px-0  z-50 border px-5 left-0 w-full bg-[#ffffff] shadow-lg rounded-lg max-h-[400px] overflow-y-auto">
+          <div className="absolute md:px-0 z-[60] border border-[var(--border-color)] left-0 w-full bg-[var(--modal-color)] shadow-xl rounded-xl mt-2 max-h-[400px] overflow-y-auto scrollbar-hide animate-in fade-in slide-in-from-top-2 duration-200">
             {searchResults.length > 0 ? (
               searchResults.map((item) =>
                 item.type === "user" ? (
                   <div
                     key={`user-${item.id}`}
-                    className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 cursor-pointer"
+                    className="flex items-center gap-3 px-4 py-3 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] cursor-pointer transition-colors"
                     onClick={() => handleUsernameClick(item)}
                   >
                     <img
                       src={item.profile_pic || "/assets/ProfilePicRounded.png"}
                       alt="Profile"
-                      className="h-10 w-10 object-cover rounded-full"
+                      className="h-10 w-10 object-cover rounded-full border border-[var(--border-color)]"
                     />
                     <div>
-                      <p className="text-sm font-semibold text-black">
+                      <p className="text-sm font-semibold text-[var(--text-primary)]">
                         {item.first_name} {item.last_name}
                       </p>
-                      <p className="text-sm text-gray-500">{item.username}</p>
+                      <p className="text-sm text-[var(--text-secondary)]">{item.username}</p>
                     </div>
                   </div>
                 ) : (
                   <div
                     key={`hashtag-${item.id}`}
-                    className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 cursor-pointer"
+                    className="flex items-center gap-3 px-4 py-3 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] cursor-pointer transition-colors"
                     onClick={() => handleHashtagClick(item)}
                   >
-                    <div className="rounded-full border p-2 border-gray-300">
-                      <RiHashtag className="text-lg text-gray-600" />
+                    <div className="rounded-full border p-2 border-[var(--border-color)] bg-[var(--bg-secondary)]">
+                      <RiHashtag className="text-lg text-[var(--text-secondary)]" />
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-black">
+                      <p className="text-sm font-semibold text-[var(--text-primary)]">
                         {item.text}
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-[var(--text-secondary)]">
                         {item.total_hashtag_count} posts
                       </p>
                     </div>
@@ -226,15 +219,15 @@ function Search() {
               )
             ) : loading ? (
               <div className="flex justify-center py-6">
-                <ClipLoader color="#452B7A" size={18} />
+                <ClipLoader color="var(--text-secondary)" size={18} />
               </div>
             ) : (
               <>
                 <div className="flex justify-between items-center px-4 pt-3 pb-1">
-                  <h2 className="text-sm font-semibold text-black"><TextTranslate text="Recent"/></h2>
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]"><TextTranslate text="Recent"/></h2>
                   {recentSearches.length > 0 && (
                     <button
-                      className="text-sm text-[#0779AA]"
+                      className="text-sm text-[#0779AA] hover:brightness-125"
                       onClick={handleClearAll}
                     >
                       <TextTranslate text="Clear all"/>
@@ -245,7 +238,7 @@ function Search() {
                   recentSearches.map((item) => (
                     <div
                       key={`${item.type}-${item.id}`}
-                      className="flex justify-between items-center gap-2 px-4 py-2 hover:bg-gray-50 cursor-pointer"
+                      className="flex justify-between items-center gap-2 px-4 py-2 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] cursor-pointer transition-colors group"
                     >
                       <div
                         className="flex gap-3 items-center"
@@ -262,25 +255,25 @@ function Search() {
                               "/assets/ProfilePicRounded.png"
                             }
                             alt="Profile"
-                            className="h-10 w-10 rounded-full"
+                            className="h-10 w-10 rounded-full border border-[var(--border-color)]"
                           />
                         ) : (
-                          <div className="rounded-full border p-2 border-gray-300">
-                            <RiHashtag className="text-lg text-gray-600" />
+                          <div className="rounded-full border p-2 border-[var(--border-color)] bg-[var(--bg-secondary)]">
+                            <RiHashtag className="text-lg text-[var(--text-secondary)]" />
                           </div>
                         )}
                         <div className="flex flex-col">
-                          <p className="text-sm font-semibold text-black">
+                          <p className="text-sm font-semibold text-[var(--text-primary)]">
                             {item.type === "user"
                               ? `${item.first_name} ${item.last_name}`
                               : `${item.text}`}
                           </p>
                           {item.type === "user" ? (
-                            <p className="text-sm text-gray-500">
+                            <p className="text-sm text-[var(--text-secondary)]">
                               {item.username}
                             </p>
                           ) : (
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-[var(--text-secondary)]">
                               {item.total_hashtag_count} posts
                             </p>
                           )}
@@ -288,20 +281,20 @@ function Search() {
                       </div>
                       <button
                         onClick={() => handleRemoveRecent(item.id)}
-                        className="text-gray-400 hover:text-red-400"
+                        className="p-2 opacity-40 hover:opacity-100 transition-opacity"
                       >
                         <img
                           src="/assets/searchCrossIcon.png"
                           alt="Remove"
-                          className="w-3 h-3"
+                          className="w-3 h-3 invert brightness-200"
                         />
                       </button>
                     </div>
                   ))
                 ) : (
                   <div className="flex flex-col items-center justify-center py-10">
-                    <Image src={NoPostGif} alt="no post" className="w-10 h-10" />
-                    <p className="text-sm text-gray-500 mt-2">
+                    <Image src={NoPostGif} alt="no post" className="w-10 h-10 opacity-20 invert brightness-200" />
+                    <p className="text-sm text-[var(--text-secondary)] mt-2">
                       <TextTranslate text="No recent searches"/>
                     </p>
                   </div>

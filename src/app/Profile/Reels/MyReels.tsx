@@ -19,7 +19,7 @@ function MyAllReels() {
 
   useEffect(() => {
     const fetchPosts = async () => {
-      if (!hasMore || isLoadingMore) return;
+      if (!hasMore || (isLoadingMore && pageNo !== 1)) return;
 
       // ✅ Prevent duplicate page 1 fetch
       if (pageNo === 1) {
@@ -33,7 +33,6 @@ function MyAllReels() {
         const response = await postData("/all_my_reel_pagination", {
           page_no: pageNo,
         });
-        console.log("Reel response @#$%122!!!!!!!!!", response);
 
         const newPosts: Reels[] = response?.reels || [];
 
@@ -67,15 +66,6 @@ function MyAllReels() {
     [isLoadingMore, hasMore]
   );
 
-  const [selectedPost, setSelectedPost] = useState<{
-    postId: string;
-    images: string[];
-  } | null>(null);
-  const handleImageClick = (postId: string, images: { url: string }[]) => {
-    const imageUrls = images.map((img) => img.url);
-    setSelectedPost({ postId, images: imageUrls });
-  };
-
   const [selectedVideo, setSelectedVideo] = useState<{
     postId: string;
     url: string;
@@ -84,87 +74,93 @@ function MyAllReels() {
     setSelectedVideo({ postId, url });
   };
 
-  const video = AllPosts.map((post) => post.video[0]);
-  console.log("All Reels @#$12", video);
-
   return (
     <>
-      {isInitialLoading ? (
-        <>
-          <ShimmerPost />
-        </>
-      ) : (
-        <>
-          <div className="flex sm:items-center sm:justify-center sm:w-[990px]">
-            {AllPosts.length > 0 ? (
-              <div className="grid grid-cols-3 sm:w-[990px] gap-[4px]">
-                {AllPosts.map((reel, index) => (
-                  <div
-                    key={index}
-                    className="sm:w-[330px] sm:h-[400px] h-[280px] w-full relative overflow-hidden"
-                  >
-                    <button
-                      className="w-full h-full relative"
-                      onClick={() =>
-                        handleVideoClick(
-                          reel.reel_id,
-                          reel.video[0]?.reel_video
-                        )
-                      }
+      <div className="w-full sm:w-[1050px] mx-auto min-h-screen">
+        <div className="flex flex-col items-center w-full">
+          {isInitialLoading ? (
+            <div className="w-full transition-opacity duration-300">
+              <ShimmerPost />
+            </div>
+          ) : AllPosts.length > 0 ? (
+            <div className="w-full animate-in fade-in duration-500">
+              <div className="grid grid-cols-3 gap-0.5 sm:gap-1 w-full">
+                {AllPosts.map((reel, index) => {
+                  const isLastPost = index === AllPosts.length - 1;
+
+                  return (
+                    <div
+                      key={`${reel.reel_id}-${index}`}
+                      className="w-full aspect-[3/4] relative overflow-hidden bg-[var(--bg-secondary)]"
+                      ref={isLastPost ? lastPostRef : null}
                     >
-                      <video
-                        autoPlay
-                        loop
-                        muted
-                        className="sm:w-[330px] sm:h-[400px] h-[280px] w-full object-cover"
-                        src={reel.video[0]?.reel_video}
-                      />
+                      <button
+                        className="w-full h-full block relative"
+                        onClick={() =>
+                          handleVideoClick(
+                            reel.reel_id,
+                            reel.video[0]?.reel_video
+                          )
+                        }
+                      >
+                        <video
+                          autoPlay
+                          loop
+                          muted
+                          className="w-full h-full object-cover"
+                          src={reel.video[0]?.reel_video}
+                        />
 
-                      {/* Reel Icon Overlay */}
-                      <Image
-                        src="/assets/reel_icon.png"
-                        alt="reel_icon"
-                        height={24}
-                        width={24}
-                        className="absolute top-2 right-2 w-5 h-5 z-10"
-                      />
-
-                      {/* Eye icon */}
-                      <div className="flex gap-1 absolute bottom-2 left-2 place-items-center">
+                        {/* Reel Icon Overlay */}
                         <Image
-                          src="/assets/reel_eye.png"
-                          alt="reel eye"
+                          src="/assets/reel_icon.png"
+                          alt="reel_icon"
                           height={24}
                           width={24}
-                          className=" bottom-2 left-2 w-4 h-4 z-10"
+                          className="absolute top-2 right-2 w-5 h-5 z-20"
                         />
-                        <p className="text-xs text-[#FFFFFF] font-gilroy_regular font-medium text-opacity-70">
-                          {reel.total_view}
-                        </p>
-                      </div>
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ) : !isInitialLoading ? (
-              <div className="flex flex-col justify-center place-items-center sm:min-h-[300px] min-h-[150px] mx-auto">
-                <Image
-                  src={NoPostGif}
-                  alt="No posts available"
-                  className="w-20 h-20"
-                />
-                <span className="text-[#000000] opacity-50 font-gilroy_md">
-                  No Reels available
-                </span>
-              </div>
-            ) : (
-              <ShimmerPost />
-            )}
-          </div>
-        </>
-      )}
 
-      {isLoadingMore && pageNo > 1 && <ShimmerPost />}
+                        {/* Eye icon */}
+                        <div className="flex gap-1 absolute bottom-2 left-2 items-center z-20">
+                          <Image
+                            src="/assets/reel_eye.png"
+                            alt="reel eye"
+                            height={24}
+                            width={24}
+                            className="w-4 h-4"
+                          />
+                          <p className="text-xs text-white font-gilroy_regular font-medium">
+                            {reel.total_view}
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Load more shimmer */}
+              {isLoadingMore && (
+                <div className="w-full mt-2">
+                  <ShimmerPost />
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col justify-center items-center sm:min-h-[300px] min-h-[150px] mx-auto">
+              <Image
+                src={NoPostGif}
+                alt="No posts available"
+                className="w-20 h-20"
+              />
+              <span className="text-[var(--text-primary)] opacity-50 font-gilroy_md mt-2 ml-[25px]">
+                No Reels available
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
       {selectedVideo && (
         <ReelDetail
           videoSrc={selectedVideo.url}

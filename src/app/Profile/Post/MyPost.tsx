@@ -21,12 +21,11 @@ function SecondUserAllPost() {
 
   useEffect(() => {
     const fetchPosts = async () => {
-      if (!hasMore || isLoadingMore) return;
+      if (!hasMore || (isLoadingMore && pageNo !== 1)) return;
 
-      // ✅ Prevent duplicate page 1 fetch
       if (pageNo === 1) {
         if (hasFetchedPageOneRef.current) return;
-        hasFetchedPageOneRef.current = true; // mark early to block race condition
+        hasFetchedPageOneRef.current = true;
       }
 
       try {
@@ -84,17 +83,19 @@ function SecondUserAllPost() {
   const handleVideoClick = (postId: string, url: string) => {
     setSelectedVideo({ postId, url });
   };
+
   return (
     <>
-      {isInitialLoading ? (
-        <>
-          <ShimmerPost />
-        </>
-      ) : (
-        <>
-          <div className="flex sm:items-center sm:justify-center sm:w-[990px]">
-            {AllPosts.length > 0 ? (
-              <div className="grid grid-cols-3 sm:w-[990px] gap-[4px]">
+      <div className="w-full sm:w-[1050px] mx-auto min-h-screen">
+        {/* We keep the grid container always mounted to prevent layout jumps/zoom effects */}
+        <div className="flex flex-col items-center w-full">
+          {isInitialLoading ? (
+            <div className="w-full transition-opacity duration-300">
+              <ShimmerPost />
+            </div>
+          ) : AllPosts.length > 0 ? (
+            <div className="w-full animate-in fade-in duration-500">
+              <div className="grid grid-cols-3 gap-0.5 w-full">
                 {AllPosts.map((post, index) => {
                   const firstMedia = post.image?.[0];
                   if (!firstMedia) return null;
@@ -103,12 +104,12 @@ function SecondUserAllPost() {
 
                   return (
                     <div
-                      key={post.post_id}
-                      className="w-full aspect-square relative overflow-hidden"
+                      key={`${post.post_id}-${index}`}
+                      className="w-full aspect-square relative overflow-hidden bg-[var(--bg-secondary)]"
                       ref={isLastPost ? lastPostRef : null}
                     >
                       <button
-                        className="w-full h-full"
+                        className="w-full h-full block"
                         onClick={() => {
                           if (firstMedia.type === "video") {
                             handleVideoClick(post.post_id, firstMedia.url);
@@ -137,18 +138,18 @@ function SecondUserAllPost() {
                               alt="reel_icon"
                               height={28}
                               width={28}
-                              className="absolute top-2 right-2 w-5 h-5 z-50"
+                              className="absolute top-2 right-2 w-5 h-5 z-20"
                             />
 
-                            <div className="flex gap-1 place-items-center absolute bottom-2 left-2">
+                            <div className="flex gap-1 items-center absolute bottom-2 left-2 z-20">
                               <Image
                                 src="/assets/reel_eye.png"
                                 alt="reel eye"
                                 height={24}
                                 width={24}
-                                className=" bottom-2 left-2 w-4 h-4 z-10"
+                                className="w-4 h-4"
                               />
-                              <p className="text-xs text-[#FFFFFF] font-gilroy_regular font-medium text-opacity-70">
+                              <p className="text-xs text-white font-gilroy_regular font-medium">
                                 {post.total_view}
                               </p>
                             </div>
@@ -166,7 +167,7 @@ function SecondUserAllPost() {
                             alt="multiple_post"
                             height={16}
                             width={16}
-                            className="absolute top-2 right-2 w-4 h-4"
+                            className="absolute top-2 right-2 w-4 h-4 z-20"
                           />
                         )}
                       </button>
@@ -174,25 +175,29 @@ function SecondUserAllPost() {
                   );
                 })}
               </div>
-            ) : !isInitialLoading ? (
-              <div className="flex flex-col justify-center place-items-center sm:min-h-[300px] min-h-[150px] mx-auto">
-                <img
-                  src="/assets/NoPost.png"
-                  alt="No posts available"
-                  className="w-20 h-20"
-                />
-                <span className="text-[#000000] opacity-50 font-gilroy_md">
-                  No Post available
-                </span>
-              </div>
-            ) : (
-              <ShimmerPost />
-            )}
-          </div>
-        </>
-      )}
+              
+              {/* Load more shimmer appended to the bottom of the list */}
+              {isLoadingMore && (
+                <div className="w-full mt-2">
+                  <ShimmerPost />
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col justify-center items-center min-h-[300px] w-full">
+              <img
+                src="/assets/NoPost.png"
+                alt="No posts available"
+                className="w-20 h-20"
+              />
+              <span className="text-[var(--text-primary)] opacity-50 font-gilroy_md mt-2 ml-[25px] ">
+                No Post available
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
 
-      {isLoadingMore && pageNo > 1 && <ShimmerPost />}
       {selectedPost && (
         <PostDetail
           imageSrc={selectedPost.images[0]}
@@ -202,7 +207,6 @@ function SecondUserAllPost() {
         />
       )}
 
-      {/* Open Dialog for Selected Video */}
       {selectedVideo && (
         <ReelDetail
           videoSrc={selectedVideo.url}

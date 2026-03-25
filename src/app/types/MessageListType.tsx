@@ -6,6 +6,9 @@ export interface MessageListRes {
   }
 
 export interface MessageList {
+    from_user: any;
+    to_user: any;
+    created_at: string | number | Date;
     response_code: string;
     message:       string;
     chat:          Chat[];

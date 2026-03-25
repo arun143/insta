@@ -99,34 +99,14 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
     }
   };
 
-  // ====================================================
-  // if (selectedOption === "phone") {
-  //   if (!phoneNumber) {
-  //     toast.error("Please enter a valid phone number.");
-  //     return;
-  //   }
-
   // Extract country code and phone number correctly
   const countryCodeMatch = phoneNumber.match(/^(\d{0,15})$/);
   if (!countryCodeMatch) {
-    toast.error("Invalid phone number format.");
-    return;
+    // toast.error("Invalid phone number format.");
+    // return;
   }
 
   console.log("Code 1234", countryCodeMatch);
-
-  //   if (mobile.length < 10) {
-  //     toast.error("Invalid Phone Number");
-  //     console.log("Phone @@@@",countryCodeMatch[2])
-  //     return;
-  //   }
-
-  //   payload = { mobile: countryCodeMatch[2], country_code: country_code, platform_type:"Website",country:countryName }; // Assuming default country code
-  //   dispatch(setUserMobile({mobile,country_code}))
-  //   apiEndpoint = "/send_otp";
-  // }
-
-  // ======================================================
 
   console.log("My Profile 1111", formData);
 
@@ -154,33 +134,29 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
   console.log("Mobile Number @@@", user_profile);
 
   return (
-    <div>
+    <div className="max-h-[85vh] lg:max-h-[75vh] xl:max-h-[80vh] overflow-y-auto px-1 theme-scrollbar">
       {/* form data */}
       <form className="" onSubmit={handleSubmit}>
         <div className="space-y-3">
           {/* Fullname */}
           <div className="flex flex-col">
-            <label className="text-[#000000] font-gilroy_md text-sm">
+            <label className="text-[var(--text-primary)] font-gilroy_md text-sm">
               <TextTranslate text="Full Name" />
               <span className="text-red-600">*</span>
             </label>
             <div className="relative">
-              <div
-                className="absolute left-2 top-1/2 transform -translate-y-1/2 p-3 rounded-lg flex items-center justify-center bg-gradient-bg"
-                // style={{background:' linear-gradient(213deg, rgba(108, 71, 183, 0.1) -27.59%, rgba(52, 31, 96, 0.1) 105.15%)'}}
-              >
+              {/* <div className="absolute left-2 top-1/2 transform -translate-y-1/2 p-2 rounded-lg flex items-center justify-center bg-gradient-bg dark:bg-[var(--border-color)] h-[34px] w-[34px]">
                 <img
                   src="/assets/profile2.png"
                   alt="User"
-                  className="w-5 h-5"
+                  className="w-4 h-4 img-theme"
                 />
-                {/* <CiUser className='w-5 h-5 text-custom' /> */}
-              </div>
+              </div> */}
 
               {/* Input Field */}
               <input
                 type="text"
-                className="border border-custom border-opacity-10 rounded-lg w-full py-4 my-1 pl-16 placeholder:font-gilroy_regular placeholder:text-sm placeholder:text-[#000000] placeholder:opacity-50 bg-white focus:outline-none focus:ring-1 focus:ring-custom"
+                className="border border-[var(--border-colordark)] border-opacity-10 rounded-lg w-full h-[45px] my-1 px-3 placeholder:font-gilroy_regular placeholder:text-sm placeholder:text-[var(--text-primary)] placeholder:opacity-50 bg-[var(--modal-color)] focus:outline-none focus:ring-1 focus:ring-[#6C47B7]"
                 placeholder={translate("Enter Full Name")}
                 required
                 value={fullName}
@@ -200,26 +176,22 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
             </div>
           </div>
 
-          {/* Name */}
+          {/* Username */}
           <div className="flex flex-col relative">
-            <label className="text-[#000000] font-gilroy_md text-sm">
+            <label className="text-[var(--text-primary)] font-gilroy_md text-sm">
               <TextTranslate text="Username"/><span className="text-red-600 text-sm">*</span>
             </label>
             <div className="relative">
-              <div
-                className="absolute left-2 top-1/2 transform -translate-y-1/2 p-3 rounded-lg flex items-center justify-center bg-gradient-bg"
-                // style={{background:' linear-gradient(213deg, rgba(108, 71, 183, 0.1) -27.59%, rgba(52, 31, 96, 0.1) 105.15%)'}}
-              >
+              {/* <div className="absolute left-2 top-1/2 transform -translate-y-1/2 p-2 rounded-lg flex items-center justify-center bg-gradient-bg dark:bg-[var(--border-colordark)] h-[34px] w-[34px]">
                 <img
                   src="/assets/profile2.png"
                   alt="User"
-                  className="w-5 h-5"
+                  className="w-4 h-4 img-theme"
                 />
-                {/* <CiUser className='w-5 h-5 text-custom' /> */}
-              </div>
+              </div> */}
               <input
                 type="text"
-                className="border border-custom border-opacity-10 rounded-lg w-full py-4 my-1 pl-16 placeholder:font-gilroy_regular placeholder:text-sm placeholder:text-[#000000] placeholder:opacity-50 bg-white focus:outline-none focus:ring-1 focus:ring-custom"
+                className="border border-[var(--border-colordark)] border-opacity-10 rounded-lg w-full h-[45px] my-1 px-3  placeholder:font-gilroy_regular placeholder:text-sm placeholder:text-[var(--text-primary)] placeholder:opacity-50 bg-[var(--modal-color)] focus:outline-none focus:ring-1 focus:ring-[#6C47B7]"
                 placeholder={translate("Enter Username")}
                 required
                 value={formData.username}
@@ -236,42 +208,37 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
             {usernameVerified && (
               <img
                 src="/assets/Verified.png"
-                className="absolute right-3 2xl:top-10 top-10 w-6 h-6"
+                className="absolute right-3 top-[25px] transform translate-y-1/2 w-5 h-5"
                 alt="Verified"
               />
             )}
           </div>
-          <p className="text-sm text-red-500">{usernameStatus}</p>
+          {usernameStatus && <p className="text-[10px] text-red-500 mt-[-8px]">{usernameStatus}</p>}
 
           {/* Email */}
           <div className="flex flex-col">
-            <label className="text-[#000000] font-gilroy_md text-sm">
+            <label className="text-[var(--text-primary)] font-gilroy_md text-sm">
               <TextTranslate text="Email"/><span className="text-red-600">*</span>
             </label>
             <div className="relative">
-              <div
-                className="absolute left-2 top-1/2 transform -translate-y-1/2 p-3 rounded-lg flex items-center justify-center bg-gradient-bg"
-                // style={{background:' linear-gradient(213deg, rgba(108, 71, 183, 0.1) -27.59%, rgba(52, 31, 96, 0.1) 105.15%)'}}
-              >
-                <img src="/assets/sms.png" alt="User" className="w-5 h-5" />
-                {/* <AiOutlineMail className='w-5 h-5 text-custom' /> */}
-              </div>
+              {/* <div className="absolute left-2 top-1/2 transform -translate-y-1/2 p-2 rounded-lg flex items-center justify-center bg-gradient-bg dark:bg-[var(--border-colordark)] h-[34px] w-[34px]">
+                <img src="/assets/sms.png" alt="User" className="w-4 h-4 img-theme" />
+              </div> */}
 
               {/* Input Field */}
               <input
                 type="text"
-                className="border border-custom border-opacity-10 rounded-lg w-full py-4 my-1 pl-16 placeholder:font-gilroy_regular placeholder:text-sm placeholder:text-[#000000] placeholder:opacity-50 bg-white focus:outline-none focus:ring-1 focus:ring-custom"
+                className="border border-[var(--border-colordark)] border-opacity-10 rounded-lg w-full h-[45px] my-1 px-3 placeholder:font-gilroy_regular placeholder:text-sm placeholder:text-[var(--text-primary)] placeholder:opacity-50 bg-[var(--modal-color)] focus:outline-none focus:ring-1 focus:ring-[#6C47B7]"
                 placeholder={translate("Enter your Email")}
                 required
                 value={
                   !user_profile_data?.email
                     ? formData.email
-                    : user_profile_data?.email
+                    : user_profile_data?.emailborder-color
                 }
                 autoComplete="new-email"
                 autoCorrect="off"
                 spellCheck="false"
-                // value={formData.email}
                 disabled={!!user_profile_data?.email}
                 onChange={(e) => {
                   setFormData((prevData) => ({
@@ -283,7 +250,7 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
 
               {user_profile_data?.email && (
                 <img
-                  src="/assets/Verified.png" // Replace with your actual verified tick image
+                  src="/assets/Verified.png"
                   alt="Verified"
                   className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5"
                 />
@@ -291,177 +258,118 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
             </div>
           </div>
 
-          {/* Mobile Number */}
-          <div className="flex flex-col">
-            <label className="text-[#000000] font-gilroy_md text-sm">
-              <TextTranslate text="Mobile Number"/><span className="text-red-600">*</span>
-            </label>
-            <div className="relative border border-custom border-opacity-10 py-4 my-1 rounded-lg">
-              {/* Call Icon */}
-              <div
-                className="absolute left-2 top-1/2 transform -translate-y-1/2 p-3 rounded-lg flex items-center justify-center bg-gradient-bg"
-                // style={{
-                //   background:
-                //     "linear-gradient(213deg, rgba(108, 71, 183, 0.1) -27.59%, rgba(52, 31, 96, 0.1) 105.15%)",
-                // }}
-              >
-                <img
-                  src="/assets/call.png"
-                  alt="Call Icon"
-                  className="w-5 h-5"
-                />
-                {/* <PiPhoneLight className='w-5 h-5 text-custom' /> */}
-              </div>
+        {/* Mobile Number */}
+<div className="flex flex-col">
+  <label className="text-[var(--text-primary)] font-gilroy_md text-sm">
+    <TextTranslate text="Mobile Number"/><span className="text-red-600">*</span>
+  </label>
+  {/* Added bg-[var(--modal-color)] here */}
+  <div className="relative border border-[var(--border-colordark)] border-opacity-10 h-[45px] my-1 rounded-lg flex items-center bg-[var(--modal-color)]">
+    
+    <div className="w-full">
+      <PhoneInput
+        placeholder={translate("Enter phone number")}
+        country="in"
+        value={
+          !user_profile_data?.mobile
+            ? `${formData.country_code} ${formData.mobile}`
+            : `${user_profile_data.country_code} ${user_profile_data.mobile}`
+        }
+        onChange={(value, country: any) => {
+          setPhoneNumber(value);
+          setCountryName(country?.name);
+        }}
+        /* Updated styles to ensure transparency and proper alignment */
+        containerClass="!bg-transparent"
+        inputClass="!w-full !h-[45px] !bg-transparent !border-none !text-[var(--text-primary)] !font-gilroy_regular !text-sm !pl-[70px]"
+        buttonClass="!bg-transparent !border-none !pl-0.5"
+        dropdownClass="!bg-[var(--modal-color)] text-black"
+      />
+    </div>
 
-              {/* Input Field */}
-              {/* <input
-      type="text"
-      className="border border-custom border-opacity-10 rounded-lg w-full py-4 my-1 pl-16 pr-10 placeholder:font-gilroy_regular placeholder:text-sm placeholder:text-[#000000] placeholder:opacity-50 bg-white focus:outline-none focus:ring-1 focus:ring-custom"
-      placeholder="Enter Mobile Number"
-      required
-      value={!user_profile_data?.mobile ? formData.mobile : user_profile_data?.mobile}
-      disabled={!!user_profile_data?.mobile} 
-      autoComplete="new-mobile"
-      autoCorrect="off"
-      spellCheck="false"
-      onChange={(e) => {
-        setFormData((prevData) => ({
-          ...prevData,
-          mobile: e.target.value,
-        }));
+    {user_profile_data?.mobile && (
+      <img
+        src="/assets/Verified.png"
+        alt="Verified"
+        className="absolute right-3 w-5 h-5 z-10 "
+      />
+    )}
+  </div>
+</div>
+
+        {/* Birthdate */}
+<div className="flex flex-col">
+  <label className="text-[var(--text-primary)] font-gilroy_md text-sm ">
+    <TextTranslate text="Date of Birth"/>
+  </label>
+  <div className="relative">
+    {/* <div className="absolute left-2 top-1/2 z-10 transform -translate-y-1/2 p-2 rounded-lg flex items-center justify-center bg-gradient-bg dark:bg-[var(--border-colordark)] h-[34px] w-[34px]">
+      <img
+        src="/assets/calendar.png"
+        alt="Calendar Icon"
+        className="w-4 h-4 img-theme"
+      />
+    </div> */}
+
+    <DatePicker
+      selected={startDate}
+      onChange={(date) => {
+        if (date) {
+          setStartDate(date);
+          const formattedDate = date.toLocaleDateString("en-CA");
+          setFormData((prev) => ({
+            ...prev,
+            dob: formattedDate,
+          }));
+        }
       }}
-    /> */}
-              <div className="pl-16">
-                <PhoneInput
-                  placeholder={translate("Enter phone number")}
-                  country="in"
-                  value={
-                    !user_profile_data?.mobile
-                      ? `${formData.country_code} ${formData.mobile}`
-                      : `${user_profile_data.country_code} ${user_profile_data.mobile}`
-                  }
-                  onChange={(value, country: any) => {
-                    setPhoneNumber(value);
-                    setCountryName(country?.name);
-                  }}
-                  inputProps={{
-                    autoComplete: "new-mobile",
-                    autoCorrect: "off",
-                    spellCheck: "false",
-                  }}
-                />
-              </div>
+      maxDate={new Date()}
+      dateFormat="dd/MM/yyyy"
+      placeholderText={translate("Enter Date Of Birth")}
+      // Added !bg-[var(--modal-color)] and !text-[var(--text-primary)]
+      className="custom-datepicker-input border border-[var(--border-colordark)] border-opacity-10 rounded-lg w-full h-[45px] my-1 pl-14 !bg-[var(--modal-color)] !text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[#6C47B7]"
+      renderCustomHeader={({ date, changeYear, changeMonth }) => (
+        <div className="flex items-center justify-between px-4 py-2  rounded-t-md">
+         <div className="flex items-center justify-center space-x-2 w-full">
+            <select
+              value={date.getMonth()}
+              onChange={({ target: { value } }) => changeMonth(Number(value))}
+              className="bg-transparent text-black p-1 rounded cursor-pointer outline-none"
+            >
+              {Array.from({ length: 12 }, (_, i) => (
+                <option key={i} value={i} className="bg-[#1a1a1a] text-white">
+                  {new Date(0, i).toLocaleString("default", { month: "long" })}
+                </option>
+              ))}
+            </select>
 
-              {/* Verified Tick Icon (Shown if mobile number is available) */}
-              {user_profile_data?.mobile && (
-                <img
-                  src="/assets/Verified.png" // Replace with your actual verified tick image
-                  alt="Verified"
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5"
-                />
-              )}
-            </div>
+            <select
+              value={date.getFullYear()}
+              onChange={({ target: { value } }) => changeYear(Number(value))}
+              className="bg-transparent text-black p-1 rounded cursor-pointer outline-none"
+            >
+              {Array.from({ length: 100 }, (_, i) => {
+                const year = new Date().getFullYear() - i;
+                return (
+                  <option key={year} value={year} className="bg-[#1a1a1a] text-white">
+                    {year}
+                  </option>
+                );
+              })}
+            </select>
           </div>
-
-          {/* Birthdate */}
-          <div className="flex flex-col">
-            <label className="text-[#000000] font-gilroy_md text-sm ">
-              <TextTranslate text="Date of Birth"/>
-            </label>
-            <div className="relative">
-              {/* Calendar Icon */}
-              <div
-                className="absolute left-2 top-1/2 z-10 transform -translate-y-1/2 p-3 rounded-lg flex items-center justify-center bg-gradient-bg"
-                // style={{ background: "linear-gradient(213deg, rgba(108, 71, 183, 0.1) -27.59%, rgba(52, 31, 96, 0.1) 105.15%)",}}
-              >
-                <img
-                  src="/assets/calendar.png"
-                  alt="Calendar Icon"
-                  className="w-5 h-5"
-                />
-                {/* <PiCalendarDotsLight className='w-5 h-5 text-custom'/> */}
-              </div>
-
-              {/* Hidden Input Field for DatePicker */}
-
-              <DatePicker
-                selected={startDate}
-                onChange={(date) => {
-                  if (date) {
-                    setStartDate(date);
-
-                    // Format date correctly
-                    const formattedDate = date.toLocaleDateString("en-CA"); // YYYY-MM-DD format
-                    setFormData((prev) => ({
-                      ...prev,
-                      dob: formattedDate,
-                    }));
-                    console.log("Selected Date:", formattedDate);
-                  }
-                }}
-                maxDate={new Date()}
-                dateFormat="dd/MM/yyyy"
-                placeholderText={translate("Enter Date Of Birth")}
-                className="custom-datepicker-input border border-custom border-opacity-10 rounded-lg w-full py-3 my-1 bg-white focus:outline-none focus:ring-1 focus:ring-custom"
-                // Show month and year picker in header
-                renderCustomHeader={({ date, changeYear, changeMonth }) => (
-                  <div className="flex items-center justify-between px-4 py-2  text-black rounded-t-md">
-                    <div className="flex items-center space-x-2">
-                      {/* Month Selector */}
-                      <select
-                        value={date.getMonth()}
-                        onChange={({ target: { value } }) =>
-                          changeMonth(Number(value))
-                        }
-                        className=" text-[#000000] p-1 rounded cursor-pointer"
-                      >
-                        {Array.from({ length: 12 }, (_, i) => (
-                          <option key={i} value={i}>
-                            {new Date(0, i).toLocaleString("default", {
-                              month: "long",
-                            })}
-                          </option>
-                        ))}
-                      </select>
-
-                      {/* Year Selector */}
-                      <select
-                        value={date.getFullYear()}
-                        onChange={({ target: { value } }) =>
-                          changeYear(Number(value))
-                        }
-                        className=" text-[#000000] p-1 rounded cursor-pointer"
-                      >
-                        {Array.from({ length: 100 }, (_, i) => {
-                          const year = new Date().getFullYear() - i;
-                          return (
-                            <option key={year} value={year}>
-                              {year}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    </div>
-
-                    {/* <button
-            onClick={increaseMonth}
-            disabled={nextMonthButtonDisabled}
-            className="text-black text-lg"
-          >
-            {">"}
-          </button> */}
-                  </div>
-                )}
-              />
-            </div>
-          </div>
+        </div>
+      )}
+    />
+  </div>
+</div>
 
           {/* Gender Selection */}
-          <div>
-            <label className="text-[#000000] font-gilroy_md text-sm">
+          <div className="pb-2">
+            <label className="text-[var(--text-primary)] font-gilroy_md text-sm">
               <TextTranslate text="Gender"/>
             </label>
-            <div className="flex space-x-6">
+            <div className="flex space-x-6 mt-1">
               {["Male", "Female"].map((option) => (
                 <label
                   key={option}
@@ -472,7 +380,7 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
                     name="gender"
                     value={option}
                     checked={formData.gender === option}
-                    className="custom-radio"
+                    className="custom-radio w-4 h-4"
                     onChange={(e) => {
                       setFormData((prevData) => ({
                         ...prevData,
@@ -480,31 +388,28 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
                       }));
                     }}
                   />
-                  <span className="text-gray-700">{option}</span>
+                  <span className="text-[var(--text-secondary)] text-sm">{option}</span>
                 </label>
               ))}
             </div>
           </div>
         </div>
-      </form>
 
-      {/* SignUp Button */}
-      <div className="flex justify-center">
-        <button
-          className="py-3 mt-5 rounded-md text-white font-semibold font-sans hover:opacity-90 w-[50%] bg-gradient-custom"
-          // style={{ background: "linear-gradient(213deg, #6C47B7 -27.59%, #341F60 105.15%)" }}
-          onClick={handleSubmit}
-          type="button"
-        >
-          {loading ? (
-            <ClipLoader loading={loading} size={15} color="#FFFFFF" />
-          ) : (
-            <>
-            <TextTranslate text="Next"/>
-            </>
-          )}
-        </button>
-      </div>
+        {/* SignUp Button */}
+        <div className="flex justify-center">
+          <button
+            className="py-3 mt-4 rounded-full text-white font-semibold font-sans hover:opacity-90 w-full bg-[#341F60] transition-all"
+            onClick={handleSubmit}
+            type="button"
+          >
+            {loading ? (
+              <ClipLoader loading={loading} size={15} color="#FFFFFF" />
+            ) : (
+              <TextTranslate text="Next"/>
+            )}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

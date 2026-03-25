@@ -1,25 +1,30 @@
 import { createSlice,PayloadAction } from "@reduxjs/toolkit";
 
-interface ModalState 
-{
-    AddPostModal:boolean;
-    ShareStory:boolean;
-    Story:boolean;
-    AddStory:boolean;
-    ViewStory:boolean;
-    ViewOtherUsersStory:boolean;
-    DeleteMyStory:boolean;
-    DeleteMyStoryConfirmation:boolean;
-    TagPeople:boolean; 
-    TaggedPeopleList:boolean;
-    PostTagPeople:boolean;
-    ShareReel:boolean;
-    SharePost:boolean;
-    ReelReportText:boolean;
-    OpenVideoFromChat:boolean;
-    OpenImageFromChat:boolean;
-    DeletePost:boolean;
-    Language:boolean;
+interface ModalState {
+    AddPostModal: boolean;
+    ShareStory: boolean;
+    Story: boolean;
+    AddStory: boolean;
+    ViewStory: boolean;
+    ViewOtherUsersStory: boolean;
+    DeleteMyStory: boolean;
+    DeleteMyStoryConfirmation: boolean;
+    TagPeople: boolean; 
+    TaggedPeopleList: boolean;
+    PostTagPeople: boolean;
+    ShareReel: boolean;
+    SharePost: boolean;
+    ReelReportText: boolean;
+    OpenVideoFromChat: boolean;
+    OpenImageFromChat: boolean;
+    DeletePost: boolean;
+    Language: boolean;
+    ReelReportSuccess: boolean;
+    BlockConfirmation: boolean;
+    UserAccountSwitcher: boolean;
+    ChatPopup: boolean;
+    UnblockConfirmation: boolean;
+    PostReportSuccess: boolean;
 }
 
 const initialState: ModalState = {
@@ -41,6 +46,13 @@ const initialState: ModalState = {
     OpenImageFromChat:false,
     DeletePost:false,
     Language:false,
+    ReelReportSuccess: false, // Add this
+    BlockConfirmation: false,  // Add this
+    UserAccountSwitcher:false,
+    ChatPopup:false,
+    UnblockConfirmation:false,
+    PostReportSuccess: false,
+  
 }
 
 const modalSlice = createSlice({

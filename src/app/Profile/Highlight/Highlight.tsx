@@ -42,21 +42,21 @@ function Highlight() {
         else if (window.innerWidth <= 1380) newSlidesToShow = 7;
         else newSlidesToShow = 8;
   
-        setSlidesToShow(Math.min(newSlidesToShow, users.length + 1)); // +1 for "Your Story"
+        setSlidesToShow(Math.min(newSlidesToShow, (story_highlight?.length || 0) + 1)); 
       };
   
       handleResize();
       window.addEventListener("resize", handleResize);
       return () => window.removeEventListener("resize", handleResize);
-    }, [users]);
+    }, [story_highlight]);
   
     useEffect(() => {
-      if (currentSlide >= users.length - slidesToShow) {
+      if (currentSlide >= (story_highlight?.length || 0) - slidesToShow) {
         setIsAutoplaying(false);
       } else {
         setIsAutoplaying(true);
       }
-    }, [currentSlide, slidesToShow]);
+    }, [currentSlide, slidesToShow, story_highlight]);
 
     const settings = {
         dots: false,
@@ -66,7 +66,7 @@ function Highlight() {
         autoplaySpeed: 3000,
         slidesToShow: slidesToShow,
         slidesToScroll: 1,
-        variableWidth: true, // Ensures left alignment
+        variableWidth: true, 
         beforeChange: (_oldIndex: number, newIndex: number) => setCurrentSlide(newIndex),
         responsive: [
           { breakpoint: 1024, settings: { slidesToShow: slidesToShow } },
@@ -75,21 +75,32 @@ function Highlight() {
           { breakpoint: 400, settings: { slidesToShow: slidesToShow } },
         ],
       };
+
   return (
        <>
-       <div className="slider-container w-[750px]">
+       <div className="slider-container w-full sm:w-[750px] transition-colors duration-300">
             <Slider ref={(slider) => (sliderRef.current = slider)} {...settings} className="py-4">
-             
-
               {story_highlight?.map((story, index) => (
                 <div className="mx-2 w-[90px]" key={index}>
                   <div className="flex items-center justify-center w-full">
-                    <button className="relative w-20 h-20 flex">
-                      <img src="/assets/highlight_border.png" alt="Dotted border" className="absolute inset-0 w-full h-full" />
-                      <img src={story.url} alt="User" className="absolute inset-0 rounded-full m-auto h-[68px] w-[68px]" />
+                    <button className="relative w-20 h-20 flex group">
+                      {/* Using img-theme to handle asset inversion if needed, and border-color var */}
+                      <img 
+                        src="/assets/highlight_border.png" 
+                        alt="Dotted border" 
+                        className="absolute inset-0 w-full h-full img-theme opacity-60 group-hover:opacity-100 transition-opacity" 
+                      />
+                      <img 
+                        src={story.url} 
+                        alt="User" 
+                        className="absolute inset-0 rounded-full m-auto h-[68px] w-[68px] object-cover border border-[var(--bg-primary)]" 
+                      />
                     </button>
                   </div>
-                  <p className="text-center font-gilroy_md text-[#3A3333] text-xs pt-2">{story.title}</p>
+                  {/* Updated text color to theme primary */}
+                  <p className="text-center font-gilroy_md text-[var(--text-primary)] text-xs pt-2 truncate px-1">
+                    {story.title}
+                  </p>
                 </div>
               ))}
             </Slider>

@@ -28,7 +28,9 @@ function ShareReel() {
       </button>
 
       {isShareReelModalVisible && 
-      <ShareReelUsersList />}
+      <ShareReelUsersList reelId={""} onShareSuccess={function (): void {
+        throw new Error("Function not implemented.");
+      } } />}
     </>
   );
 }

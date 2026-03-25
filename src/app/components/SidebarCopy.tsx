@@ -116,7 +116,7 @@ const Sidebar = () => {
   ];
 
   return (
-    <div className={`hidden md:flex fixed min-h-screen rounded-2xl shadow-lg flex-col justify-between transition-all duration-300 bg-white ${hideOptionNames ? "xl:w-[90px]" : "xl:w-[300px]"} md:w-[80px] xl:pr-3`}>
+    <div className={`hidden md:flex fixed min-h-screen rounded-[10px] shadow-lg flex-col justify-between transition-all duration-300 bg-white ${hideOptionNames ? "xl:w-[90px]" : "xl:w-[300px]"} md:w-[80px] xl:pr-3`}>
       <div className="flex flex-col gap-8">
         {/* Logo */}
         <div className="flex pt-8 gap-3 px-6">
@@ -178,7 +178,7 @@ const Sidebar = () => {
       {/* Footer Profile */}
       {!hideOptionNames && (
         <div className="px-2 pr-0">
-          <div className="flex justify-between items-center xl:rounded-2xl rounded-full w-full xl:px-4 md:px-2 md:py-2 md:my-4 bg-transparent xl:bg-gradient-bg">
+          <div className="flex justify-between items-center xl:rounded-[10px] rounded-full w-full xl:px-4 md:px-2 md:py-2 md:my-4 bg-transparent xl:bg-gradient-bg">
             <div className="flex gap-2 items-center">
               <div className="rounded-full w-10 h-10">
                 {isLoading ? (

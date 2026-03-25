@@ -25,6 +25,8 @@ import { getUserNotificationCount } from "./api/UserNotificationReadCount";
 import { getAllHashtag } from './api/getTrendingHashtag'
 import { getAllLanguage } from './api/useFetchLanguageList';
 import { languageTextApi } from "./api/useFetchDefaultLanguageTextList";
+import  tagUserSlice from './Slice/tagUsersSlice'
+
 
 // All Slice Files
 import mobileSlice from './Slice/MobileNumber'
@@ -56,67 +58,78 @@ import notificationSlice from './Slice/notificationMessage'
 import LanguageTextListSlice from './Slice/LanguageTextListSlice'
 import followStatsSlice from './Slice/MyFollowingSlice'
 
-export const store = configureStore ({
-    reducer:{
+export const store = configureStore({
+    reducer: {
         // All slice
-        mobile:mobileSlice,
-        email:emailSlice,
-        profile:profileSlice,
-        seconduserfirstpost:setFirstPostImage,
-        seconduserreelpost:setFirstReelThumbnail,
+        mobile: mobileSlice,
+        email: emailSlice,
+        profile: profileSlice,
+        seconduserfirstpost: setFirstPostImage,
+        seconduserreelpost: setFirstReelThumbnail,
         userid: userIdSlice,
-        myUserid:myUserSlice,
-        usernameProfile:usernameProfileSlice,
-        chat:chatSlice,
-        message:messageSlice,
-        chatUser:chatUserSlice,
-        sendMessage:SendMessageSlice,
-        firstUser:firstUserSlice,
-        file:fileSlice,
-        newUserId:newUserSlice,
-        modals:modalSlice,
-        currentStory:currentStorySlice,
-        taggedPost:taggedPostSlice,
-        ReelId:ReelIdSlice,
-        PostId:PostIdSlice,
-        SelectedReelId:SelectedReelIdSlice,
-        SelectedPostId:SelectedPostIdSlice,
-        UserId:UserIdSlice,
-        HashtagId:hashtagIdSlice,
-        hideOption:hideOptionSlice,
-        count:notificationSlice,
-        language:LanguageTextListSlice,
-        following:followStatsSlice,
+        myUserid: myUserSlice,
+        usernameProfile: usernameProfileSlice,
+        chat: chatSlice,
+        message: messageSlice,
+        chatUser: chatUserSlice,
+        sendMessage: SendMessageSlice,
+        firstUser: firstUserSlice,
+        file: fileSlice,
+        newUserId: newUserSlice,
+        modals: modalSlice,
+        currentStory: currentStorySlice,
+        taggedPost: taggedPostSlice,
+        ReelId: ReelIdSlice,
+        PostId: PostIdSlice,
+        SelectedReelId: SelectedReelIdSlice,
+        SelectedPostId: SelectedPostIdSlice,
+        UserId: UserIdSlice,
+        HashtagId: hashtagIdSlice,
+        hideOption: hideOptionSlice,
+        count: notificationSlice,
+        language: LanguageTextListSlice,
+        following: followStatsSlice,
+        tagUsers: tagUserSlice,
+
 
         // All API methods
         [sendOtp.reducerPath]: sendOtp.reducer,
-        [sendEmailOtp.reducerPath]:sendEmailOtp.reducer,
+        [sendEmailOtp.reducerPath]: sendEmailOtp.reducer,
         [getAllPostReel.reducerPath]: getAllPostReel.reducer,
         [getAllStory.reducerPath]: getAllStory.reducer,
         [getAllUsers.reducerPath]: getAllUsers.reducer,
-        [getUserProfileDetails.reducerPath]:getUserProfileDetails.reducer,
-        [getMyAllPost.reducerPath]:getMyAllPost.reducer,
-        [getMyAllReels.reducerPath]:getMyAllReels.reducer,
-        [getMyAllTagPost.reducerPath]:getMyAllTagPost.reducer,
-        [getMyStoryHighlight.reducerPath]:getMyStoryHighlight.reducer,
-        [getMyAllFollowing.reducerPath]:getMyAllFollowing.reducer,
-        [getMyAllFollowers.reducerPath]:getMyAllFollowers.reducer,
-        [getBlockedUserList.reducerPath]:getBlockedUserList.reducer,
-        [getBookmarkPostList.reducerPath]:getBookmarkPostList.reducer,
-        [userChatList.reducerPath]:userChatList.reducer,
-        [getAllOnlineUser.reducerPath]:getAllOnlineUser.reducer,
-        [getPolicy.reducerPath]:getPolicy.reducer,
-        [deleteAccount.reducerPath]:deleteAccount.reducer,
-        [getHashtagList.reducerPath]:getHashtagList.reducer,
-        [getUserNotification.reducerPath]:getUserNotification.reducer,
-        [getUserNotificationCount.reducerPath]:getUserNotificationCount.reducer,
-        [getAllHashtag.reducerPath]:getAllHashtag.reducer,
-        [getAllLanguage.reducerPath]:getAllLanguage.reducer,
-        [languageTextApi.reducerPath]:languageTextApi.reducer,
+        [getUserProfileDetails.reducerPath]: getUserProfileDetails.reducer,
+        [getMyAllPost.reducerPath]: getMyAllPost.reducer,
+        [getMyAllReels.reducerPath]: getMyAllReels.reducer,
+        [getMyAllTagPost.reducerPath]: getMyAllTagPost.reducer,
+        [getMyStoryHighlight.reducerPath]: getMyStoryHighlight.reducer,
+        [getMyAllFollowing.reducerPath]: getMyAllFollowing.reducer,
+        [getMyAllFollowers.reducerPath]: getMyAllFollowers.reducer,
+        [getBlockedUserList.reducerPath]: getBlockedUserList.reducer,
+        [getBookmarkPostList.reducerPath]: getBookmarkPostList.reducer,
+        [userChatList.reducerPath]: userChatList.reducer,
+        [getAllOnlineUser.reducerPath]: getAllOnlineUser.reducer,
+        [getPolicy.reducerPath]: getPolicy.reducer,
+        [deleteAccount.reducerPath]: deleteAccount.reducer,
+        [getHashtagList.reducerPath]: getHashtagList.reducer,
+        [getUserNotification.reducerPath]: getUserNotification.reducer,
+        [getUserNotificationCount.reducerPath]: getUserNotificationCount.reducer,
+        [getAllHashtag.reducerPath]: getAllHashtag.reducer,
+        [getAllLanguage.reducerPath]: getAllLanguage.reducer,
+        [languageTextApi.reducerPath]: languageTextApi.reducer,
     },
 
     middleware: (getDefaultMiddleware) =>
-        getDefaultMiddleware()
+        getDefaultMiddleware({
+            serializableCheck: {
+                // Ignore these action types
+                ignoredActions: ['file/setFile'],
+                // Ignore these field paths in all actions
+                ignoredActionPaths: ['payload'],
+                // Ignore these paths in the state
+                ignoredPaths: ['file.selectedFile'],
+            },
+        })
         .concat(sendOtp.middleware)
         .concat(sendEmailOtp.middleware)
         .concat(getAllPostReel.middleware)
@@ -141,6 +154,7 @@ export const store = configureStore ({
         .concat(getAllHashtag.middleware)
         .concat(getAllLanguage.middleware)
         .concat(languageTextApi.middleware)
+        
 })
 
 export type RootState = ReturnType<typeof store.getState>;

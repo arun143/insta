@@ -36,11 +36,7 @@ function OtpForm() {
     } else {
       setMobileEmail(email);
     }
-  });
-
-  console.log("Mobile", mobile);
-  console.log("country code 1111", country_code);
-  console.log("Email", email);
+  }, [email, mobile, country_code]);
 
   const handleChange = (index: number, value: string) => {
     if (/^\d?$/.test(value)) {
@@ -98,20 +94,15 @@ function OtpForm() {
       ) {
         router.push("/Signup");
       } else {
-        // router.push("/Home");
         window.location.replace("/Home")
         toast.success(response?.message);
       }
-
-      //route for signup/signin
     } catch (error: any) {
       toast.error(error?.data?.message || "Failed to send OTP.");
       console.error("OTP Sending Error:", error);
-    } finally {
     }
   };
 
-  // To handle Resend OTP
   useEffect(() => {
     if (timeLeft === 0) {
       setResendAvailable(true);
@@ -129,28 +120,21 @@ function OtpForm() {
     if (resendAvailable) {
       setResendAvailable(false);
       setTimeLeft(120);
-      // Call the API to resend OTP here
       try {
         if (email === "") {
-          const response = await sendOTP({
+          await sendOTP({
             mobile: mobile,
             country_code: country_code,
           });
           toast.success("OTP Resent Successfully!");
         } else {
-          const response = await sendEmailOTP({ email: email });
+          await sendEmailOTP({ email: email });
           toast.success("OTP Resent Successfully");
         }
-      } catch (error: any) {
-        // Handle resend error if needed
-      } finally {
-        // loading(false)
-      }
-      console.log("Resending OTP...");
+      } catch (error: any) {}
     }
   };
 
-  // Format timeLeft in MM:SS format
   const formatTime = (time: number) => {
     const minutes = Math.floor(time / 60);
     const seconds = time % 60;
@@ -159,7 +143,6 @@ function OtpForm() {
       .padStart(2, "0")}`;
   };
 
-  // **Trigger verification automatically when all 4 digits are entered**
   useEffect(() => {
     if (otp.every((digit) => digit !== "")) {
       handleCheckOTP();
@@ -167,63 +150,55 @@ function OtpForm() {
   }, [otp]);
 
   return (
-    <div>
+    <div className="bg-[var(--bg-primary)] min-h-screen overflow-x-hidden">
       <div className="h-screen flex flex-col items-center justify-center px-4 relative">
-        {/* Logo & Title (Fixed to Top Right) */}
-        <div className="absolute sm:right-0 sm:top-8 top-6 right-8 2xl:right-12 md:top-16 md:right-0 flex gap-3">
-        <Image src={Logo} alt="logo" width={55} height={40} />
-        <Image src={snapta} alt="snapta" className="h-auto py-2" width={120} height={40} />
-        </div>
-
-        {/* Ziogram */}
-        {/* <div className="absolute sm:right-0 sm:top-8 top-6 right-8 2xl:right-12 md:top-16 md:right-0 flex gap-3">
-          <img
-            src="/assets/ZioGramLogo.png"
-            alt="logo"
-            width={55}
-            height={40}
-            className="w-[120px]"
-          />
-          <Image src={snapta} alt="snapta" className="h-auto py-2" width={120} height={40} />
-        </div> */}
+        {/* Logo & Title - Responsive Positioning */}
+        {/* <div className="w-full flex flex-col items-center justify-center -mb-4">
+  <Image 
+    src={snapta} 
+    alt="snapta" 
+    className="h-auto img-theme transition-all duration-300" 
+    width={180} // Increased size to match reference
+    height={50} 
+    priority 
+  />
+</div> */}
 
         {/* Form Container */}
-        <div className="flex justify-center sm:py-32 py-20 sm:px-4">
-          <div className="flex flex-col justify-center relative bg-white opacity-100 shadow-[9.3px_10.46px_64.96px_0px_rgba(0,0,0,0.2)] sm:py-16 sm:px-20 py-6 px-6 rounded-2xl h-fit max-w-lg 2xl:max-w-3xl">
-            {/* Top Left Ellipse */}
+        <div className="flex justify-center w-full px-2 sm:px-4">
+          <div className="flex flex-col justify-center relative w-full   sm:py-12 sm:px-12 py-10 px-6 rounded-[24px] h-fit">
+            
+            {/* Background Decorations - Hidden on small mobile to avoid overflow */}
             <Image
               src="/assets/LeftUpperCircle.png"
               alt="gradient"
               width={200}
               height={200}
-              className="absolute left-[-60px] top-[-80px] -z-20"
+              className="absolute left-[-40px] top-[-60px] sm:left-[-60px] sm:top-[-80px] -z-10 opacity-40 dark:opacity-10 pointer-events-none"
             />
-
-            {/* Top Right Ellipse */}
             <Image
               src="/assets/TopRight.png"
               alt="gradient"
               width={250}
               height={200}
-              className="absolute sm:right-[-200px] sm:top-[-70px] right-[-100px] top-[-80px] -z-20"
+              className="absolute right-[-60px] top-[-60px] sm:right-[-100px] sm:top-[-80px] -z-10 opacity-40 dark:opacity-10 pointer-events-none"
             />
 
-            {/* Sign in Text */}
-            <h2 className=" font-poppins font-bold text-center pb-4">
+            {/* Text Content */}
+            <h2 className="font-gilroy_semibold font-bold text-center pb-4 text-[16px] sm:text-[18px] text-[var(--text-primary)]">
               <TextTranslate text="Enter otp sent to your registered number"/>
-              
             </h2>
-            <div className="space-y-2 py-2">
-              <p className="text-[#3A3A3A] text-sm text-center font-poppins ">
+            <div className="space-y-1 py-2 text-center">
+              <p className="text-[var(--text-secondary)] text-[13px] sm:text-sm font-gilroy_md">
                 <TextTranslate text="4 digit OTP has been sent to"/>
-                
               </p>
-              <h2 className="text-[#3A3333] font-bold font-poppins text-sm text-center">
+              <h2 className="text-[var(--text-primary)] font-bold font-gilroy_semibold text-[14px] sm:text-base">
                 {mobileEmail}
               </h2>
             </div>
 
-            <div className="flex md:gap-4 gap-5 py-3 justify-center">
+            {/* OTP Input Fields - Responsive sizing */}
+            <div className="flex gap-3 sm:gap-4 py-6 justify-center">
               {otp.map((value, index) => (
                 <input
                   key={index}
@@ -232,76 +207,71 @@ function OtpForm() {
                   value={value}
                   maxLength={1}
                   disabled={loading}
-                  className={`border border-[#D0D0D0] rounded-md w-14 h-14 text-center text-lg font-normal focus:outline-none focus:ring-1 focus:ring-[#452B7A] ${
-                    loading ? "bg-gray-100 cursor-not-allowed" : ""
+                  className={`border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] bg-[var(--modal-color)] text-[var(--text-primary)] rounded-xl w-12 h-12 sm:w-14 sm:h-14 text-center text-xl font-bold font-gilroy_md focus:border-[#6C47B7] focus:ring-1 focus:ring-[#6C47B7] outline-none transition-all ${
+                    loading ? "opacity-70 cursor-not-allowed" : ""
                   }`}
                   onChange={(e) => {
                     if (!loading) handleChange(index, e.target.value);
                   }}
                   onKeyDown={(e) => {
-                    if (loading) {
-                      e.preventDefault(); // Prevent all key actions including backspace
-                      return;
-                    }
-                    handleBackspace(index, e);
+                    if (!loading) handleBackspace(index, e);
                   }}
                 />
               ))}
             </div>
 
-            <button
-              className={`font-poppins pl-48 text-[#452B7A] font-medium text-sm ${
-                timeLeft > 0 ? "text-[#717171]" : "text-[#452B7A]"
-              }`}
-              onClick={handleResendOTP}
-              disabled={timeLeft > 0}
-            >
-              <TextTranslate text="Resend OTP"/>
-              
-            </button>
+            {/* Resend Logic - Updated with brand colors #6C47B7 */}
+            <div className="flex flex-col items-center gap-1 mt-2">
+                <button
+                className={`font-gilroy_md font-bold text-[13px] sm:text-sm transition-colors ${
+                    timeLeft > 0 ? "text-[var(--text-secondary)] opacity-50 cursor-not-allowed" : "text-[#6C47B7] hover:text-[#341F60]"
+                }`}
+                onClick={handleResendOTP}
+                disabled={timeLeft > 0}
+                >
+                <TextTranslate text="Resend OTP"/>
+                </button>
 
-            <p
-              className={`${
-                timeLeft > 0 ? "text-[#452B7A]" : "text-[#717171]"
-              } font-poppins text-sm justify-center flex py-4`}
-            >
-              <TextTranslate text="Resend OTP"/> in {formatTime(timeLeft)}
-            </p>
+                <p className="text-[var(--text-secondary)] font-gilroy_md text-[12px] sm:text-sm">
+                 <span className="opacity-70"><TextTranslate text="Resend OTP in"/></span> <span className="text-[#6C47B7] font-bold">{formatTime(timeLeft)}</span>
+                </p>
+            </div>
 
-            <div className="flex justify-center">
-              <button className="py-2 mt-4 rounded-lg text-white font-semibold font-poppins w-[70%] bg-gradient-custom">
-                {/* //  style={{ background: "linear-gradient(213deg, #6C47B7 -27.59%, #341F60 105.15%)" }}> */}
+            {/* Submit Button - Updated with brand color #6C47B7 */}
+            <div className="flex justify-center mt-8">
+              <button 
+                onClick={handleCheckOTP}
+                disabled={loading}
+                className="py-2.5 lg:py-3 rounded-xl text-white font-bold w-full bg-[#6C47B7] hover:bg-[#341F60] transition-all active:scale-95 shadow-lg flex items-center justify-center"
+              >
                 {loading ? (
-                  <ClipLoader color="#FFFFFF" size={15} loading={loading} />
+                  <ClipLoader color="#FFFFFF" size={20} />
                 ) : (
-                  <button
-                    className="text-[#FFFFFF] font-gilroy_md"
-                    onClick={handleCheckOTP}
-                  >
+                  <span className="text-[#FFFFFF]">
                     <TextTranslate text="Next"/>
-                  </button>
+                  </span>
                 )}
               </button>
             </div>
 
-            {/* Bottom Left Ellipse */}
+            {/* Decoration */}
             <Image
               src="/assets/BottomLeft.png"
               alt="gradient"
               width={230}
               height={200}
-              className="absolute sm:left-[-80px] sm:bottom-[-170px] bottom-[-140px] left-[-80px] -z-20 "
+              className="absolute left-[-60px] bottom-[-100px] sm:left-[-80px] sm:bottom-[-150px] -z-10 opacity-40 dark:opacity-10 pointer-events-none"
             />
           </div>
         </div>
 
-        {/* Bottom Image */}
+        {/* Bottom Decoration Image */}
         <Image
           src="/assets/Group.png"
           alt="gradient"
           width={500}
           height={500}
-          className="fixed right-0 bottom-0 sm:w-[150px] xl:w-[100px] 2xl:w-[150px] sm:block hidden opacity-30"
+          className="fixed right-0 bottom-0 sm:w-[120px] lg:w-[150px] opacity-20 sm:block hidden pointer-events-none"
         />
       </div>
     </div>

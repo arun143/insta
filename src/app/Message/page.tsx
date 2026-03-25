@@ -1,5 +1,5 @@
 "use client";
-import React,{useEffect} from "react";
+import React, { useEffect } from "react";
 import Sidebar from "../components/Sidebar";
 import MessageSection from "./MessageSection";
 import { useAppSelector } from "../hooks/hooks";
@@ -7,6 +7,7 @@ import axios from 'axios'
 import { useRouter } from "next/navigation";
 import Cookies from 'js-cookie'
 import { useSearchParams } from "next/navigation";
+import UnblockPopup from "./UnblockPopup";
 
 function Message() {
   const hideOptionNames = useAppSelector(
@@ -15,33 +16,33 @@ function Message() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  
-  // Dynamically calculate left padding
-  const leftPadding = hideOptionNames ? "pl-[90px]" : "xl:pl-[300px]";
+  // Dynamically calculate left padding to prevent sidebar overlap
+  const leftPadding = hideOptionNames ? "pl-[72px]" : "md:pl-[72px] xl:pl-[80px]";
 
-  return (
-    <div className="md:flex">
+return (
+  <>
+    <div className="flex w-full h-screen overflow-hidden">
       {/* Sidebar */}
-      <div className="left-0">
+      <div className="flex-shrink-0">
         <Sidebar />
       </div>
 
       {/* Right Section */}
       <div
-        className={`min-h-screen w-full bg-[#F6F9FB] ${leftPadding}`}
+        className={`h-full w-full bg-[#F6F9FB] ${leftPadding} transition-all duration-300`}
       >
-        <div className="w-full lg:px-6">
-          {/* Only center content on large screens and above */}
-          <div className="w-full lg:max-w-[80%] lg:mx-auto">
+        <div className="w-full h-full">
+          <div className="w-full h-full">
             <MessageSection />
           </div>
         </div>
       </div>
     </div>
-  );
+
+    {/* ✅ ADD HERE (VERY IMPORTANT) */}
+    <UnblockPopup />
+  </>
+);
 }
 
 export default Message;
-
-
-

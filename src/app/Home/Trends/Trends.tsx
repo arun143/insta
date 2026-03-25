@@ -22,38 +22,39 @@ function Trends() {
 
   return (
     <div
-      className="rounded-2xl px-6 mx-2 sm:mx-0 py-2"
-      style={{ boxShadow: '0px 1.22px 14.55px 0px rgba(0, 0, 0, 0.06)' }}
-    >
-      <h2 className="font-gilroy_bold text-lg font-bold text-[#000000]"><TextTranslate text='Trends for you'/></h2>
-      <div className="pt-2">
+      className="rounded-[10px] px-5 mx-2 sm:mx-0 py-4 bg-[var(--bg-primary)] dark:border  dark:border-[color-mix(in_srgb,var(--border-color),white_07%)] transition-colors duration-200"
+      style={{
+        boxShadow: "0px 4px 20px 0px rgba(0, 0, 0, 0.08), 0px 0px 10px 0px rgba(255, 255, 255, 0.02)"
+      }} >
+      <h2 className="font-gilroy_bold text-lg font-bold text-[var(--text-primary)]">
+        <TextTranslate text='Trends for you' />
+      </h2>
+      <div className="pt-0">
 
         {isLoading ? (
-          // 🔄 Shimmer Placeholder
+          // 🔄 Shimmer Placeholder updated for theme
           Array.from({ length: 4 }).map((_, idx) => (
-            <div key={idx} className="flex gap-3 py-2 animate-pulse">
-              <div className="w-4 h-4 bg-gray-300 rounded-full" />
-              <div className="flex flex-col gap-1">
-                <div className="w-40 h-2 bg-gray-300 rounded" />
-                <div className="w-24 h-2 bg-gray-200 rounded" />
+            <div key={idx} className="flex gap-3 py-3 animate-pulse">
+              <div className="flex flex-col gap-2">
+                <div className="w-32 h-3 bg-[var(--border-color)] rounded opacity-20" />
+                <div className="w-20 h-2 bg-[var(--border-color)] rounded opacity-10" />
               </div>
             </div>
           ))
         ) : (
           trends1?.slice(0, 4).map((trend) => (
-            <div key={trend.id} className="flex gap-3 py-1">
-              <div className="content-center">
-              </div>
-              <div className="cursor-pointer" onClick={() => handleHashtagRoute(trend.id, trend.text)}>
-                {/* <div className='flex gap-1 place-items-center'>
-                <img src="/assets/hashtag.png" className="w-4 h-4" alt="hashtag icon" />
-
-                </div> */}
-                <button className="text-custom font-medium text-base font-gilroy_regular cursor-pointer">
+            <div key={trend.id} className="flex flex-col py-2 group">
+              <div
+                className="cursor-pointer flex flex-col"
+                onClick={() => handleHashtagRoute(trend.id, trend.text)}
+              >
+                <button className="text-[var(--text-primary)] font-medium text-[15px] font-gilroy_semibold text-left group-hover:underline underline-offset-2">
                   #{trend.text}
                 </button>
-                
-                <p className="text-[#747474] font-gilroy_md text-sm px-2.5">{trend.total_hashtag_count} Posts</p>
+
+                <p className="text-[var(--text-secondary)] font-gilroy_md text-xs ">
+                  {trend.total_hashtag_count} <TextTranslate text="Posts" />
+                </p>
               </div>
             </div>
           ))

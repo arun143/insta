@@ -19,6 +19,7 @@ import { setUserId } from "@/app/store/Slice/SetUserIdForChatOpen";
 import { useGetAllUsersQuery } from "@/app/store/api/AllUsersList";
 import TextTranslate from "@/app/utils/TextTranslate";
 import { useTranslateText } from "@/app/hooks/useTranslate";
+import { X } from "lucide-react";
 
 function SharePostUsersList({
   onShareSuccess,
@@ -51,7 +52,7 @@ function SharePostUsersList({
     // Cookies.set("user_id", userId);
     dispatch(setUserId(userId));
     router.push("/Profile");
-    dispatch(hideModal("SharePost"))
+    dispatch(hideModal("SharePost"));
   };
 
   function onClose() {
@@ -87,7 +88,7 @@ function SharePostUsersList({
 
   if (!isSharePostOpen) return null;
 
-  const users: User[] = Array.isArray(UsersData?.tag_users)
+  const users: any[] = Array.isArray(UsersData?.tag_users)
     ? UsersData?.tag_users
     : [];
   const filteredUsers = useMemo(() => {
@@ -100,165 +101,113 @@ function SharePostUsersList({
     );
   }, [users, searchTerm]);
 
-  const userId = UsersData?.tag_users.map((user) => (user?.user_id))
-  console.log("Users Id @#415",userId)
+  const userId = UsersData?.tag_users?.map((user: any) => user?.user_id);
+  console.log("Users Id @#415", userId);
 
   return (
     <>
-
       {isSharePostOpen && (
-        <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm z-[50]">
-          <div className="relative bg-white py-6 rounded-xl shadow-lg w-96 text-center">
-            <button
-              className="absolute text-sm top-2 right-2 text-[#1B191F] rounded-full px-3 py-1"
-              onClick={onClose}
-            >
-              ✕
-            </button>
-            <div className="items-center place-items-center justify-center mb-4">
-              <p className=" font-semibold text-base text-center font-gilroy_semibold text-[#000000]">
-                <TextTranslate text="Share Post"/>
-              </p>
-              {/* <img src="/assets/AddPost_BottomVector.png" className="w-20" /> */}
-              <img src="/assets/AddPost_BottomVector.png" className="w-20" />
+        <div className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-[9999] p-4">
+          <div className="relative bg-[var(--modal-color)] rounded-3xl shadow-2xl w-full max-w-[420px] md:max-w-[500px] overflow-hidden pb-6 animate-in fade-in zoom-in duration-200 flex flex-col max-h-[65vh] text-center border border-[var(--border-color)]">
+            <div className="relative flex items-center justify-center px-4 py-4 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] ">
+              <button onClick={onClose} className="absolute left-6 text-[var(--text-primary)] hover:text-[var(--text-primary)] transition-colors">
+                <X size={24} />
+              </button>
+              <h2 className="text-[var(--text-primary)] font-semibold text-[16px] translate-y-0.5">
+                <TextTranslate text="Share Post" />
+              </h2>
             </div>
 
-            <div className="flex flex-col mt-4 px-4">
-              <div className="relative ">
-                <div className="absolute left-2 top-1/2 transform -translate-y-1/2 p-2 flex items-center">
+            <div className="flex flex-col  px-4 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]">
+              <div className="relative">
+
+                <div className="absolute left-0 top-1/2 transform -translate-y-1/2 p-2 flex items-center">
+                  <span className="text-[var(--text-primary)] font-bold text-[15px] mr-2">To:</span>
+
                   <img
                     src="/assets/follower_search.png"
                     alt="Search"
-                    className="w-5 h-5"
+                    className="w-4 h-4 opacity-50 img-theme"
                   />
                 </div>
 
                 <input
                   type="text"
-                  className="border border-gray-500 bg-[#000000] bg-opacity-[4%] border-opacity-[2%] rounded-lg w-full py-2 my-1 pl-12 placeholder:text-sm placeholder:text-[#A4A4A4]  focus:outline-none focus:ring-1 focus:ring-gray-600"
+                  className="bg-transparent  rounded-xl w-full py-2.5 pl-14 placeholder:text-sm placeholder:text-[var(--text-secondary)] text-[var(--text-primary)] focus:outline-none "
                   placeholder={translate("Search Here")}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
             </div>
-            {/* Search field */}
+
             {isLoading ? (
-              <>
+              <div className="flex justify-center items-center py-20 flex-1">
                 <ClipLoader
                   loading={isLoading}
-                  size={10}
-                  color="#452B7A"
-                  data-testid="loader"
+                  size={25}
+                  color="var(--text-primary)"
                 />
-              </>
+              </div>
             ) : (
-              <>
+              <div className="flex-1 overflow-y-auto theme-scrollbar min-h-[300px] ">
                 {UsersData?.tag_users?.length > 0 ? (
-                  <>
-                    <div className="mt-4 px-4 max-h-[300px] overflow-y-auto">
-                      {searchTerm ? (
-                        filteredUsers.length > 0 ? (
-                          filteredUsers.map((user) => (
-                            <div
-                              key={user.user_id}
-                              className="p-2 flex items-center justify-between cursor-pointer hover:bg-gray-100 rounded-md"
-                            >
-                              <div className="flex">
-                                <img
-                                  src={
-                                    user.profile_pic ||
-                                    "/assets/default_user.png"
-                                  }
-                                  alt={user.first_name}
-                                  className="w-10 h-10 rounded-full mr-3"
-                                />
-                                <div className="flex flex-col">
-                                  <button
-                                    onClick={() =>
-                                      handleUsernameClick(user?.follow_user_id)
-                                    }
-                                  >
-                                    <p className="text-left font-gilroy_semibold text-[#000000] text-sm font-semibold">
-                                      {user.first_name} {user.last_name}
-                                    </p>
-                                    <p className="text-[#747474] font-gilroy_md text-sm text-left">
-                                      {user.username}
-                                    </p>
-                                  </button>
-                                </div>
-                              </div>
+                  <div className="flex flex-col">
+                    {(searchTerm ? filteredUsers : users).length > 0 ? (
+                      (searchTerm ? filteredUsers : users).map((user) => (
+                        <div
+                          key={user.user_id}
+                          className="flex items-center justify-between px-4 py-3 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] group transition-colors"
+                        >
+                          <div className="flex items-center gap-3">
+                            <img
+                              src={user.profile_pic || "/assets/default_user.png"}
+                              alt={user.first_name}
+                              className="w-12 h-12 rounded-full object-cover border border-[var(--border-color)]"
+                            />
+                            <div className="flex flex-col text-left">
                               <button
-                                className="rounded-xl border border-borderCustom bg-gradient-custom text-white font-gilroy_md text-xs px-4 py-2 hover:opacity-90"
-                                onClick={() => handleSharePost(user?.user_id)}
+                                onClick={() => handleUsernameClick(user?.user_id || user?.follow_user_id)}
+                                className="text-left"
                               >
-                                <TextTranslate text="Send"/>
-                                
+                                <p className="font-gilroy_semibold text-[var(--text-primary)] text-[14px] font-bold">
+                                  {user.first_name} {user.last_name}
+                                </p>
+                                <p className="text-[var(--text-secondary)] font-gilroy_md text-[13px]">
+                                  @{user.username}
+                                </p>
                               </button>
                             </div>
-                          ))
-                        ) : (
-                          <p className="text-gray-500 text-center">
-                           <TextTranslate text="No users found"/> 
-                          </p>
-                        )
-                      ) : (
-                        UsersData?.tag_users.map((following) => (
-                          <div
-                            key={following.user_id}
-                            className="flex justify-between items-center py-2 px-2"
-                          >
-                            <div className="flex gap-3">
-                              <img
-                                src={following?.profile_pic}
-                                alt="Profile Image"
-                                className="profileimageborderocolor h-12 w-12 object-cover rounded-full"
-                              />
-                              <div className="py-1">
-                                <button
-                                  onClick={() =>
-                                    handleUsernameClick(following?.user_id)
-                                  }
-                                >
-                                  <p className="font-gilroy_semibold text-[#000000] text-sm font-semibold text-left">
-                                    {following?.first_name}{" "}
-                                    {following?.last_name}
-                                  </p>
-                                  <p className="text-[#747474] text-left font-gilroy_md text-sm">
-                                    {following?.username}
-                                  </p>
-                                </button>
-                              </div>
-                            </div>
-                            <button
-                              className="rounded-xl border border-borderCustom bg-gradient-custom text-white font-gilroy_md text-xs px-4 py-2 hover:opacity-90"
-                              onClick={() =>
-                                handleSharePost(following?.user_id)
-                              }
-                            >
-                              <TextTranslate text="Send"/>
-                              
-                            </button>
                           </div>
-                        ))
-                      )}
-                    </div>
-                  </>
+                          <button
+                            className="rounded-xl border border-transparent bg-gradient-custom text-white font-gilroy_semibold text-[13px] px-5 py-1.5 hover:opacity-90 active:scale-95 transition-all"
+                            onClick={() => handleSharePost(user?.user_id)}
+                          >
+                            <TextTranslate text="Send" />
+                          </button>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="py-20 text-center">
+                        <p className="text-[var(--text-secondary)] font-gilroy_md text-[14px]">
+                          <TextTranslate text="No users found" />
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 ) : (
-                  <>
-                    <div className="flex flex-col justify-center items-center py-28">
-                      <Image
-                        src={NoPostGif}
-                        alt="No posts available"
-                        className="w-20 h-20"
-                      />
-                      <span className="text-[#000000] opacity-[59%] font-gilroy_md text-base">
-                        <TextTranslate text="No users found"/>
-                      </span>
-                    </div>
-                  </>
+                  <div className="flex flex-col justify-center items-center py-20 gap-3">
+                    <Image
+                      src={NoPostGif}
+                      alt="No users found"
+                      className="w-16 h-16 opacity-40 grayscale"
+                    />
+                    <span className="text-[var(--text-secondary)] font-gilroy_md text-[14px]">
+                      <TextTranslate text="No users found" />
+                    </span>
+                  </div>
                 )}
-              </>
+              </div>
             )}
           </div>
         </div>

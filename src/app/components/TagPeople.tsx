@@ -1,8 +1,10 @@
-import React, { useState, useMemo } from "react";
+"use client";
+import React, { useState, useMemo, useEffect } from "react";
 import { useGetAllUsersQuery } from "../store/api/AllUsersList";
 import Cookies from "js-cookie";
 import { useGetMyAllFollowingQuery } from "../store/api/GetMyFollowing";
 import TextTranslate from "../utils/TextTranslate";
+import { X } from "lucide-react";
 
 interface User {
   to_user: string;
@@ -21,7 +23,7 @@ const TagPeople: React.FC<TagPeopleProps> = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   const token = Cookies.get("Snapta_auth_token");
-  const { data, isLoading } = useGetAllUsersQuery({ token: token || "" });
+  const { isLoading } = useGetAllUsersQuery({ token: token || "" });
   const { data: MyFollowingData } = useGetMyAllFollowingQuery({
     token: token || "",
   });
@@ -33,7 +35,7 @@ const TagPeople: React.FC<TagPeopleProps> = ({ isOpen, onClose }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedUsers, setSelectedUsers] = useState<User[]>([]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     const storedUsers = localStorage.getItem("selectedUsers");
     if (storedUsers) {
       const selectedIds = JSON.parse(storedUsers) as string[];
@@ -42,13 +44,10 @@ const TagPeople: React.FC<TagPeopleProps> = ({ isOpen, onClose }) => {
       );
       setSelectedUsers(selected);
     }
-  }, [allUsers]);
+  }, [allUsers, isOpen]);
 
   const isUserSelected = (userId: string) => {
-    const stored = localStorage.getItem("selectedUsers");
-    if (!stored) return false;
-    const storedIds = JSON.parse(stored) as string[];
-    return storedIds.includes(userId);
+    return selectedUsers.some((u) => u.to_user === userId);
   };
 
   const displayedUsers = useMemo(() => {
@@ -62,129 +61,118 @@ const TagPeople: React.FC<TagPeopleProps> = ({ isOpen, onClose }) => {
     );
   }, [allUsers, searchTerm]);
 
-  // ✅ Select/deselect user
-
   const handleSelectUser = (user: User) => {
     const updatedUsers = [...selectedUsers, user];
     setSelectedUsers(updatedUsers);
-    localStorage.setItem(
-      "selectedUsers",
-      JSON.stringify(updatedUsers.map((u) => u.to_user))
-    );
   };
 
   const handleRemoveUser = (userId: string) => {
     const updated = selectedUsers.filter((user) => user.to_user !== userId);
     setSelectedUsers(updated);
-    localStorage.setItem(
-      "selectedUsers",
-      JSON.stringify(updated.map((u) => u.to_user))
-    );
   };
 
   const handleAddUsers = () => {
     const selectedUserIds = selectedUsers.map((user) => user.to_user);
     localStorage.setItem("selectedUsers", JSON.stringify(selectedUserIds));
     onClose();
-    window.dispatchEvent(new Event("storage")); // Trigger manual update
+    window.dispatchEvent(new Event("storage"));
   };
 
-  console.log("Selected User Details @#12", selectedUsers);
-
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-30 backdrop-blur-sm z-50">
-      <div className="bg-white p-6 rounded-2xl shadow-xl sm:w-[450px] w-[300px] h-[640px] flex flex-col relative">
-        {/* Close Button */}
+    <div className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-[250] p-4">
+      {/* Container: Matches BlockContacts/ChatPopup sizing exactly */}
+      <div className="bg-[var(--modal-color)] rounded-3xl shadow-2xl w-full max-w-[420px] md:max-w-[550px] overflow-hidden pb-6 animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh]">
         
-
         {/* Header */}
-        <div className="flex flex-col items-center">
-          <p className="font-medium text-sm text-center font-gilroy_semibold text-[#000000]">
-            Tag Profile
-          </p>
-          <img src="/assets/BottomStroke.png" className="w-16 mt-1" />
+        <div className="relative flex items-center justify-center px-4 py-4 border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
+          <button
+            onClick={onClose}
+            className="absolute left-6 text-[var(--text-primary)]/80 hover:text-[var(--text-primary)] transition-colors"
+          >
+            <X size={24} />
+          </button>
+          <h2 className="text-[var(--text-primary)] font-gilroy_semibold font-bold text-[17px] translate-y-0.5">
+            <TextTranslate text="Tag Profile" />
+          </h2>
         </div>
 
-        {/* Search */}
-        <div className="mt-4">
-          <div className="relative">
-            <div className="absolute left-2 top-1/2 transform -translate-y-1/2 p-2 flex items-center">
-              <img
-                src="/assets/tag_search.png"
-                alt="Search"
-                className="w-5 h-5"
-              />
-            </div>
-            <input
-              type="text"
-              className="border border-gray-500 bg-[#00000005] border-opacity-10 rounded-lg w-full py-2 pl-12 placeholder:text-sm placeholder:text-[#0000004F] bg-white focus:outline-none focus:ring-1 focus:ring-gray-600"
-              placeholder="Search for a User"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
+        {/* Search Input Section */}
+        <div className="flex items-center px-6 py-2 mb-2 border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
+          <img
+            src="/assets/follower_search.png"
+            alt="Search"
+            className="w-4 h-4 mr-3 opacity-50 brightness-0 dark:invert   "
+          />
+          <input
+            type="text"
+            placeholder="Search for a User..."
+            className="bg-transparent border-none outline-none text-[var(--text-primary)] text-[14px] w-full py-1 placeholder:text-[var(--text-primary)]/30 font-gilroy_md"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
 
-        {/* User List */}
-        <div className="mt-4 flex-grow overflow-y-auto">
+        {/* User List Area: Adjusted height and scrollbar to match ref */}
+        <div className="max-h-[400px] overflow-y-auto theme-scrollbar">
           {isLoading ? (
-            <p className="text-gray-500 text-center">Loading...</p>
+            <div className="py-10 text-center text-[var(--text-secondary)] font-gilroy_md text-[14px]">
+              <TextTranslate text="Loading..." />
+            </div>
           ) : displayedUsers.length > 0 ? (
-            displayedUsers.map((user) => (
-              <div
-                key={user.to_user}
-                className="flex justify-between items-center py-2 border-b border-gray-200"
-              >
-                <div className="flex gap-3">
-                  <img
-                    src={user?.profile_pic}
-                    alt={"Profile Image"}
-                    className="profileimageborderocolor h-12 w-12 object-cover rounded-full"
-                  />
-                  <div className="py-1">
-                    <button>
-                      <p className="font-gilroy_semibold text-[#000000] text-sm font-semibold text-left">
-                        {user?.first_name} {user?.last_name}
-                      </p>
-                      <p className="text-[#747474] text-left font-gilroy_md text-sm">
-                        {user?.username}
-                      </p>
+            <div className="flex flex-col">
+              {displayedUsers.map((user) => {
+                const selected = isUserSelected(user.to_user);
+                return (
+                  <div
+                    key={user.to_user}
+                    className="flex items-center justify-between px-6 py-3  hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] group "
+                  >
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={user.profile_pic || "/assets/default_user.png"}
+                        className="w-12 h-12 rounded-full object-cover border border-[var(--border-color)]"
+                        alt="profile"
+                      />
+                      <div className="flex flex-col">
+                        <span className="text-[var(--text-primary)] font-gilroy_semibold font-bold text-[14px]">
+                          {user.first_name} {user.last_name || ""}
+                        </span>
+                        <span className="text-[var(--text-secondary)] font-gilroy_md text-[13px]">
+                          {user.username}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Button with exact hover effect: border transitions to solid background */}
+                    <button
+                      onClick={() =>
+                        selected
+                          ? handleRemoveUser(user.to_user)
+                          : handleSelectUser(user)
+                      }
+                      className="px-5 py-1.5 rounded-xl cursor-pointer  active:scale-95 border-[0.5px] border-[var(--text-primary)] bg-transparent text-[var(--text-primary)] group-hover:bg-[var(--text-primary)] group-hover:text-[var(--bg-primary)] font-gilroy_semibold text-[13px]"
+                    >
+                      <TextTranslate text={selected ? "Remove" : "Add"} />
                     </button>
                   </div>
-                </div>
-
-                <button
-                  onClick={() =>
-                  isUserSelected(user.to_user)  
-                      ? handleRemoveUser(user.to_user)
-                      : handleSelectUser(user)
-                  }
-                  className={`rounded-xl font-gilroy_md text-xs w-[70px] p-2
-              ${
-                isUserSelected(user.to_user)
-                  ? "border border-custom text-[#452B7A]"
-                  : "bg-borderCustom text-[#FFFFFF]"
-              }`}
-                >
-                  {isUserSelected(user.to_user)
-                    ? "Remove"
-                    : "Add"}
-                </button>
-              </div>
-            ))
+                );
+              })}
+            </div>
           ) : (
-            <p className="text-gray-500 text-center"><TextTranslate text="No users found"/></p>
+            <div className="py-20 text-center text-[var(--text-secondary)] font-gilroy_md text-[14px]">
+              <TextTranslate text="No users found" />
+            </div>
           )}
         </div>
 
-        {/* Fixed Submit Button */}
-        <div className="pt-4 flex justify-center">
+        {/* Footer Close Button: Styled as "Done" button from ref */}
+        <div className="px-6 mt-2 -mb-3">
           <button
             onClick={handleAddUsers}
-            className="py-3 rounded-2xl text-[#FFFFFF] w-[60%] text-sm font-gilroy_md hover:opacity-90 bg-gradient-custom"
+            className="w-full py-2.5 bg-[#341F60] hover:bg-[#6C47B7] text-white font-gilroy_semibold font-bold rounded-xl text-[15px] active:scale-[0.98] transition-all"
             type="button"
           >
-            Submit
+            <TextTranslate text="Submit" />
           </button>
         </div>
       </div>

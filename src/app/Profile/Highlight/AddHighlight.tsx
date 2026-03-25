@@ -49,7 +49,7 @@ function AddHighlight({onClose})
     
     return(
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-[49%] backdrop-blur-sm z-50">
-            <div className="bg-white sm:p-8 p-2 rounded-2xl shadow-xl sm:w-[450px] w-[350px] relative">
+            <div className="bg-white sm:p-8 p-2 rounded-[10px] shadow-xl sm:w-[450px] w-[350px] relative">
     <button onClick={onClose} className="absolute top-2 right-2 text-[#000000] rounded-full p-2 hover:text-gray-800 transition">
       ✕
     </button>
@@ -65,7 +65,7 @@ function AddHighlight({onClose})
 
         {/* Next button */}
         <div className="flex justify-center pt-6">
-        <button className="rounded-2xl text-[#FFFFFF] text-sm font-gilroy_md hover:opacity-90 w-[50%] py-3 items-center flex justify-center "
+        <button className="rounded-[10px] text-[#FFFFFF] text-sm font-gilroy_md hover:opacity-90 w-[50%] py-3 items-center flex justify-center "
           style={{ background: "linear-gradient(213deg, #6C47B7 -27.59%, #341F60 105.15%)" }} type="submit" onClick={() => setOpenStories(true)}>
             Next
           </button>
@@ -75,7 +75,7 @@ function AddHighlight({onClose})
     {/* Show all the stories */}
     {openStories && (
         <div className="fixed inset-0 flex items-center justify-center bg-[#000000] bg-opacity-[49%] backdrop-blur-sm z-50">
-            <div className="bg-white sm:p-8 p-2 rounded-2xl shadow-xl sm:w-[450px] w-[350px] relative">
+            <div className="bg-white sm:p-8 p-2 rounded-[10px] shadow-xl sm:w-[450px] w-[350px] relative">
                 <button onClick={onClose} className="absolute top-2 right-2 text-[#000000] rounded-full p-2 hover:text-gray-800 transition">
                      ✕
                 </button>
@@ -94,7 +94,7 @@ function AddHighlight({onClose})
 
                 {/* Next button */}
                 <div className="flex justify-center pt-6">
-                    <button className="rounded-2xl text-[#FFFFFF] text-sm font-gilroy_md hover:opacity-90 w-[50%] py-3 items-center flex justify-center "
+                    <button className="rounded-[10px] text-[#FFFFFF] text-sm font-gilroy_md hover:opacity-90 w-[50%] py-3 items-center flex justify-center "
                      style={{ background: "linear-gradient(213deg, #6C47B7 -27.59%, #341F60 105.15%)" }} type="submit" onClick={() => setSelectCover(true)}>
                          Next
                     </button>
@@ -105,7 +105,7 @@ function AddHighlight({onClose})
 
     {selectCover && (
         <div className="fixed inset-0 flex items-center justify-center bg-[#000000] bg-opacity-[49%] backdrop-blur-sm z-50">
-        <div className="bg-white sm:p-8 p-2 rounded-2xl shadow-xl sm:w-[450px] w-[350px] relative">
+        <div className="bg-white sm:p-8 p-2 rounded-[10px] shadow-xl sm:w-[450px] w-[350px] relative">
             <button onClick={onClose} className="absolute top-2 right-2 text-[#000000] rounded-full p-2 hover:text-gray-800 transition">
                  ✕
             </button>

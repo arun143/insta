@@ -12,19 +12,30 @@ import axios from 'axios'
 
 function page() {
   const hideOptionNames = useAppSelector((state) => state.hideOption.hideOptionNames)
+  
   return (
     <>
-
-      <div className='md:flex'>
-        <div className='left-0'>
+      <div className='flex bg-[var(--bg-primary)] min-h-screen overflow-x-hidden'>
+        {/* Sidebar Container */}
+        <div className='shrink-0'>
           <Sidebar />
         </div>
 
-        {/* Right Section with Full Height & Background Color */}
-        <div className={`min-h-screen w-full sm:place-items-center  lg:flex lg:flex-col gap-8 bg-[#F6F9FB] pt-12 sm:pt-0 ${hideOptionNames ? "" : "sm:pl-[300px]"}`}>
-          <div className='lg:mx-4 md:mx-4 sm:mx-4 mx-0 overflow-hidden'>
-            {/* <Post /> */}
-            <Profile />
+        {/* Right Section: Responsive padding and centering */}
+        {/* Right Section: Responsive padding and centering */}
+        <div
+          className={`flex-1 flex flex-col items-center w-full bg-[var(--bg-primary)] transition-all duration-300 ${
+            hideOptionNames ?  "" : "sm:pl-[86px]"
+          }`}
+        >
+          {/* Main Content Wrapper: Standardized to 990px to match Profile component internal grid */}
+          <div className="w-full max-w-[1200px] px-0 md:px-4 flex flex-col items-center">
+            
+            {/* Profile Content Container: Removed overflow-hidden to prevent cutting edge tags */}
+            <div className="w-full">
+              <Profile />
+            </div>
+            
           </div>
         </div>
       </div>

@@ -1,3 +1,4 @@
+"use client";
 import React, { useRef, useState, useCallback, useEffect } from "react";
 import Image from "next/image";
 import useApiPost from "@/app/hooks/postData";
@@ -17,16 +18,15 @@ function SecondUserTaggedPost() {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const hasFetchedPageOneRef = useRef(false);
-  const userId = useAppSelector((state) => state.userid.userId)
+  const userId = useAppSelector((state) => state.userid.userId);
 
   useEffect(() => {
     const fetchPosts = async () => {
-      if (!userId || !hasMore || isLoadingMore) return;
+      if (!userId || !hasMore || (isLoadingMore && pageNo !== 1)) return;
 
-      // ✅ Prevent duplicate page 1 fetch
       if (pageNo === 1) {
         if (hasFetchedPageOneRef.current) return;
-        hasFetchedPageOneRef.current = true; // mark early to block race condition
+        hasFetchedPageOneRef.current = true;
       }
 
       try {
@@ -39,7 +39,7 @@ function SecondUserTaggedPost() {
 
         const newPosts: Post[] = response?.post || [];
 
-        setAllPosts((prevPosts) => [...prevPosts, ...newPosts]);
+        setAllPosts((prevPosts) => (pageNo === 1 ? newPosts : [...prevPosts, ...newPosts]));
         setHasMore(newPosts.length > 0);
       } catch (error) {
         console.error("Error fetching paginated posts:", error);
@@ -51,6 +51,15 @@ function SecondUserTaggedPost() {
 
     fetchPosts();
   }, [pageNo, userId]);
+
+  // Reset logic for new user selection
+  useEffect(() => {
+    setPageNo(1);
+    setAllPosts([]);
+    setHasMore(true);
+    setIsInitialLoading(true);
+    hasFetchedPageOneRef.current = false;
+  }, [userId]);
 
   const observer = useRef<IntersectionObserver | null>(null);
   const lastPostRef = useCallback(
@@ -73,6 +82,7 @@ function SecondUserTaggedPost() {
     postId: string;
     images: string[];
   } | null>(null);
+
   const handleImageClick = (postId: string, images: { url: string }[]) => {
     const imageUrls = images.map((img) => img.url);
     setSelectedPost({ postId, images: imageUrls });
@@ -82,20 +92,22 @@ function SecondUserTaggedPost() {
     postId: string;
     url: string;
   } | null>(null);
+
   const handleVideoClick = (postId: string, url: string) => {
     setSelectedVideo({ postId, url });
   };
+
   return (
     <>
-      {isInitialLoading ? (
-        <>
-          <ShimmerPost />
-        </>
-      ) : (
-        <>
-          <div className="flex sm:items-center sm:justify-center sm:w-[990px]">
-            {AllPosts.length > 0 ? (
-              <div className="grid grid-cols-3 sm:w-[990px] gap-[4px]">
+      <div className="w-full sm:w-[1050px] mx-auto min-h-screen">
+        <div className="flex flex-col items-center w-full">
+          {isInitialLoading ? (
+            <div className="w-full transition-opacity duration-300">
+              <ShimmerPost />
+            </div>
+          ) : AllPosts.length > 0 ? (
+            <div className="w-full animate-in fade-in duration-500">
+              <div className="grid grid-cols-3 gap-0.5 sm:gap-1 w-full">
                 {AllPosts.map((post, index) => {
                   const firstMedia = post.image?.[0];
                   if (!firstMedia) return null;
@@ -104,19 +116,19 @@ function SecondUserTaggedPost() {
 
                   return (
                     <div
-                      key={post.post_id}
-                      className="w-full aspect-square relative overflow-hidden"
+                      key={`${post.post_id}-${index}`}
+                      className="w-full aspect-square relative overflow-hidden bg-[var(--bg-secondary)]"
                       ref={isLastPost ? lastPostRef : null}
                     >
                       <button
-                        className="w-full h-full"
+                        className="w-full h-full block"
                         onClick={() => {
                           if (firstMedia.type === "video") {
                             handleVideoClick(post.post_id, firstMedia.url);
                           } else {
                             handleImageClick(
                               post.post_id,
-                              post.image.map((i:any) => ({
+                              post.image.map((i: any) => ({
                                 url: i.url,
                                 type: i.type,
                               }))
@@ -136,20 +148,20 @@ function SecondUserTaggedPost() {
                             <Image
                               src="/assets/reel_icon.png"
                               alt="reel_icon"
-                              height={24}
-                              width={24}
-                              className="absolute top-2 right-2 w-5 h-5 z-50"
+                              height={28}
+                              width={28}
+                              className="absolute top-2 right-2 w-5 h-5 z-20"
                             />
 
-                            <div className="flex gap-1 place-items-center absolute bottom-2 left-2">
+                            <div className="flex gap-1 items-center absolute bottom-2 left-2 z-20">
                               <Image
                                 src="/assets/reel_eye.png"
                                 alt="reel eye"
                                 height={24}
                                 width={24}
-                                className=" bottom-2 left-2 w-4 h-4 z-10"
+                                className="w-4 h-4"
                               />
-                              <p className="text-xs text-[#FFFFFF] font-gilroy_regular font-medium text-opacity-70">
+                              <p className="text-xs text-white font-gilroy_regular font-medium">
                                 {post.total_view}
                               </p>
                             </div>
@@ -167,7 +179,7 @@ function SecondUserTaggedPost() {
                             alt="multiple_post"
                             height={16}
                             width={16}
-                            className="absolute top-2 right-2 w-4 h-4"
+                            className="absolute top-2 right-2 w-4 h-4 z-20"
                           />
                         )}
                       </button>
@@ -175,25 +187,28 @@ function SecondUserTaggedPost() {
                   );
                 })}
               </div>
-            ) : !isInitialLoading ? (
-              <div className="flex flex-col justify-center items-center min-h-[300px]">
-                <Image
-                  src={NoPostGif}
-                  alt="No posts available"
-                  className="w-20 h-20"
-                />
-                <span className="text-[#000000] opacity-50 font-gilroy_md">
-                  No Tagged Post
-                </span>
-              </div>
-            ) : (
-              <ShimmerPost />
-            )}
-          </div>
-        </>
-      )}
 
-      {isLoadingMore && pageNo > 1 && <ShimmerPost />}
+              {isLoadingMore && (
+                <div className="w-full mt-2">
+                  <ShimmerPost />
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col justify-center items-center min-h-[400px] w-full">
+              <Image
+                src={NoPostGif}
+                alt="No posts available"
+                className="w-20 h-20 img-theme"
+              />
+              <span className="text-[var(--text-primary)] opacity-50 font-gilroy_md mt-4 ml-5">
+                No Tagged Post
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
       {selectedPost && (
         <PostDetail
           imageSrc={selectedPost.images[0]}
@@ -203,7 +218,6 @@ function SecondUserTaggedPost() {
         />
       )}
 
-      {/* Open Dialog for Selected Video */}
       {selectedVideo && (
         <ReelDetail
           videoSrc={selectedVideo.url}

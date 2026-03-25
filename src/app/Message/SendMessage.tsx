@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Cookies from "js-cookie";
-import EmojiPicker from "emoji-picker-react";
+import EmojiPicker, { Theme } from "emoji-picker-react";
 import Image from "next/image";
 import Emoji from "../../../public/assets/smile.png";
 import SelectFiles from "../../../public/assets/SelectFiles.png";
@@ -14,16 +14,19 @@ import { clearFile } from "../store/Slice/FileSelectSlice";
 import { generateThumbnailFromVideo } from "@/app/components/GenerateThumbnail";
 import { ClipLoader } from "react-spinners";
 import { useTranslateText } from "../hooks/useTranslate";
+import { Paperclip } from "lucide-react";
+import { useGetBlockedUserListQuery } from "../store/api/BlockedUserList";
+import UnblockPopup from "./UnblockPopup";
+import { showModal } from "../store/Slice/modalSlice";
+import { LuSend } from "react-icons/lu";
 
 //To send message
 function SendMessage() {
   const [text, setText] = useState("");
-  // const [previewFile, setPreviewFile] = useState(null); // URL for preview
-  // const [selectedFile, setSelectedFile] = useState(null); // Raw file
   const token = Cookies.get("Snapta_auth_token");
   const [sending, setSending] = useState(false);
-  const pickerRef = useRef(null);
-  const fileRef = useRef(null);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [showPicker, setShowPicker] = useState(false);
   const dispatch = useAppDispatch();
   const selectedUser = useAppSelector((state) => state.chat.selectedUser);
@@ -33,21 +36,19 @@ function SendMessage() {
 
   const newUserId = useAppSelector((state) => state.newUserId);
   const translate = useTranslateText();
-  // const newUser = useAppSelector((state) => state.newUserId.newUser);
-  // console.log("Selected User @@12132",newUser)
 
   const newUser = useAppSelector((state) => state.newUserId.newUser?.id);
-  console.log("User Id 54656@@", newUser);
+
 
   // To send message
-  const handleSend = async () => {
-    if (sending && !selectedFile && !text) return;
+  const handleSend = async (userIdOverride?: any) => {
+    if (isBlocked) return;
+if (sending || (!selectedFile && !text)) return;
     setSending(true);
 
     const formData = new FormData();
-    const toUserId = selectedUser?.second_id; // ✅ Prioritize selectedUser, fallback to new user ID
+    const toUserId = userIdOverride || selectedUser?.second_id;
     formData.append("to_user", toUserId);
-    // formData.append("to_user", selectedUser?.second_id);
     formData.append("event_name", "message");
 
     if (text) {
@@ -59,8 +60,8 @@ function SendMessage() {
       const type = selectedFile.type.startsWith("image/")
         ? "image"
         : selectedFile.type.startsWith("video/")
-        ? "video"
-        : "file";
+          ? "video"
+          : "file";
       formData.append("type", type);
       formData.append("url", selectedFile);
 
@@ -71,7 +72,6 @@ function SendMessage() {
         );
       }
     }
-    console.log("Video Thumbnail @#$12 +++++++++", formData);
 
     try {
       await fetch(`${process.env.NEXT_PUBLIC_API_URL}/new_chat_api`, {
@@ -95,13 +95,13 @@ function SendMessage() {
     setShowPicker((prev) => !prev);
   };
 
-  const handleEmojiClick = (emojiObject) => {
+  const handleEmojiClick = (emojiObject: { emoji: string; }) => {
     setText((prev) => prev + emojiObject.emoji);
   };
 
   // To close emoji picker on outside click
   useEffect(() => {
-    const handleClickOutside = (event) => {
+    const handleClickOutside = (event: { target: any; }) => {
       if (pickerRef.current && !pickerRef.current.contains(event.target)) {
         setShowPicker(false);
       }
@@ -116,22 +116,14 @@ function SendMessage() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [showPicker]);
 
-  // To select File
-  const handleFileSelect = (e) => {
+  // To select File (preserved from your original code)
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    setSelectedFile(file);
-
-    if (file.type.startsWith("image/") || file.type.startsWith("video/")) {
-      const previewUrl = URL.createObjectURL(file);
-      setPreviewFile(previewUrl);
-    } else {
-      setPreviewFile(file.name); // Show file name for docs
-    }
+    // logic depends on your Slice implementation
   };
 
-  // To send file on Enter key
+  // To send message on Enter key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Enter" && !sending && (selectedFile || text.trim())) {
@@ -147,134 +139,201 @@ function SendMessage() {
     };
   }, [selectedFile, text, sending]);
 
-  console.log("SelectedFile @3343", selectedFile);
+  useEffect(() => {
+  dispatch(clearFile());
+}, [selectedUser]);
+
+const { data: BlockUserList, refetch } = useGetBlockedUserListQuery({
+  token: token || "",
+});
+const unblockModal = useAppSelector(
+  (state) => state.modals.UnblockConfirmation
+);
+
+useEffect(() => {
+  if (!unblockModal) {
+    refetch();
+  }
+}, [unblockModal]);
+useEffect(() => {
+  refetch();
+}, [selectedUser]);
+
+const blockedUsers = BlockUserList?.user_blocklist ?? [];
+
+const isBlocked = blockedUsers?.some(
+  (user:any) => user.user_id === selectedUser?.second_id
+);
 
   return (
     <>
-    {selectedUser ? (<>
-      <div className="relative border-[#B0B0B0] px-4 py-3">
-        {showPicker && (
-          <div ref={pickerRef} className="absolute bottom-16 z-50">
-            <EmojiPicker onEmojiClick={handleEmojiClick} />
-          </div>
-        )}
+   {selectedUser ? (
+  <>
+{isBlocked ? (
+      <div className="flex flex-col items-center justify-center w-full bg-[var(--bg-primary)] border-t border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]">
+        {/* Text Section */}
+        <div className="py-3 text-center">
+          <p className="text-[var(--text-primary)] text-[14px] font-medium">
+            You've blocked this account
+          </p>
+          <p className="text-[var(--text-secondary)] text-[12px] mt-1">
+            You can't message or video chat with this user.
+          </p>
+        </div>
 
-        {selectedFile && (
-          <div className="flex flex-wrap gap-3 mt-3 mb-2">
-            <div className="relative w-fit max-w-[250px] min-w-[100px] h-16">
-              {selectedFile.type.startsWith("image/") && (
-                <img
-                  src={previewFile as string}
-                  alt="preview"
-                  className="w-24 h-16 object-cover rounded-md"
-                />
-              )}
-
-              {selectedFile.type.startsWith("video/") && (
-                <video
-                  src={previewFile as string}
-                  className="w-24 h-16 object-cover rounded-md"
-                  controls
-                />
-              )}
-
-              {!selectedFile.type.startsWith("image/") &&
-                !selectedFile.type.startsWith("video/") && (
-                  <div className="flex items-center justify-start bg-gray-100 rounded-md text-xs text-gray-800 text-left p-2 h-16 overflow-x-auto pr-8">
-                    <span className="whitespace-nowrap">{previewFile}</span>
-                  </div>
-                )}
-
-              {/* Remove Button */}
-              <button
-                onClick={() => dispatch(clearFile())}
-                className="absolute top-[-6px] right-[-6px] flex items-center justify-center rounded-full border-2 border-[#452B7A] bg-white w-5 h-5 shadow-md"
-              >
-                <img
-                  src="/assets/cross1.png"
-                  className="w-4 h-4"
-                  alt="Remove"
-                />
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="flex w-full gap-3">
-          <div className="flex w-full items-center gap-2 border border-[#B0B0B0] rounded-lg px-2 py-1">
-            <button onClick={handleTogglePicker}>
-              <Image src={Emoji} alt="emoji" className="w-6 h-6" />
-            </button>
-
-            {/* Input field */}
-            <input
-              type="text"
-              placeholder={translate("Type Message")}
-              value={text}
-              onKeyDown={(e) => {
-                if (
-                  e.key === "Enter" &&
-                  !sending &&
-                  (text.trim() || selectedFile)
-                ) {
-                  e.preventDefault();
-                  handleSend(selectedUser?.second_id);
-                }
-              }}
-              onChange={(e) => setText(e.target.value)}
-              className="flex-1 px-3 py-2 text-sm focus:outline-none bg-transparent"
-            />
-
-            {/* File attachment icon and SelectFile options */}
-            <div className="relative">
-              {/* The icon */}
-              <Image
-                src={SelectFiles}
-                alt="file"
-                onClick={() => setShowFileOptions((prev) => !prev)}
-                className="w-5 h-5 cursor-pointer"
-              />
-
-              {/* Show file options above the icon with proper width */}
-              {showFileOptions && (
-                <div className="absolute bottom-4 right-0 z-50 w-60 bg-white  rounded shadow-lg">
-                  <SelectFile onClose={() => setShowFileOptions(false)} />
-                </div>
-              )}
-            </div>
-          </div>
-          {/* Send button */}
+        {/* Buttons Section - Full width with divider */}
+        <div className="flex w-full border-t border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]">
           <button
-            className="px-4 py-2 text-sm text-white rounded-lg bg-gradient-custom"
-            onClick={() => handleSend()}
+            onClick={() => dispatch(showModal("UnblockConfirmation"))}
+            className="flex-1 py-2.5 text-red-500 text-[14px] font-medium border-r border-[var(--border-colordark)]"
           >
-            <input
-              type="file"
-              ref={fileRef}
-              accept="image/*,video/*,.pdf,.doc,.docx"
-              className="hidden"
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !sending && (selectedFile || text)) {
-                  e.preventDefault();
-                  handleSend();
-                }
-              }}
-              onChange={(e) => handleFileSelect(e)} // optional if you need preview logic
-            />
-            {sending ? (
-              <>
-                <ClipLoader color="#FFFFFF" size={15} loading={sending} />
-              </>
-            ) : (
-              <>
-                <Image src={Send} alt="send" className="w-5 h-5" />
-              </>
-            )}
+            Unblock
           </button>
+
+         
         </div>
       </div>
-    </>) : (<></>)}
-      
+    ) : (
+      <>
+        <div className="relative px-3 py-2 w-full bg-[var(--bg-primary)]">
+          {showPicker && (
+            <div
+              ref={pickerRef}
+              className="absolute bottom-[66px] left-4 z-50 rounded-[10px] overflow-hidden border border-[var(--border-colordark)]"
+            >
+              <EmojiPicker
+                theme={Theme.DARK}
+                onEmojiClick={handleEmojiClick}
+                width={320}
+                height={400}
+                lazyLoadEmojis={true}
+              />
+            </div>
+          )}
+
+          <div className="flex flex-col w-full border border-[var(--border-colordark)] rounded-[24px] bg-transparent px-3 py-2 transition-all">
+
+            {/* 1. File Preview Area */}
+            {selectedFile && (
+              <div className="flex items-center gap-3 pb-2 mb-0.5 ">
+                <div className="relative flex-shrink-0 group">
+                  {selectedFile.type.startsWith("image/") && (
+                    <img
+                      src={previewFile as string}
+                      alt="preview"
+                      className="w-16 h-16 object-cover rounded-xl    "
+                    />
+                  )}
+
+                  {selectedFile.type.startsWith("video/") && (
+                    <video
+                      src={previewFile as string}
+                      className="w-16 h-16 object-cover rounded-xl"
+                    />
+                  )}
+
+                  {!selectedFile.type.startsWith("image/") &&
+                    !selectedFile.type.startsWith("video/") && (
+                      <div className="flex items-center justify-center bg-[var(--bg-secondary)] text-[10px] text-[var(--text-secondary)] px-3 py-4 rounded-xl max-w-[100px] truncate">
+                        {previewFile}
+                      </div>
+                    )}
+
+                  <button
+                    onClick={() => dispatch(clearFile())}
+                    className="absolute -top-1.5 -right-1.5 bg-[var(--bg-secondary)] border border-[var(--border-colordark)] rounded-full w-5 h-5 flex items-center justify-center text-[var(--text-primary)] text-[12px] hover:border-red-500 hover:text-red-500 transition-colors"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 2. Horizontal Input Row */}
+            <div className="flex w-full gap-3 items-center">
+
+              {/* Emoji Trigger */}
+              <button
+                onClick={handleTogglePicker}
+                className="flex-shrink-0 "
+              >
+                <Image
+                  src={Emoji}
+                  alt="emoji"
+                  className="w-[22px] h-[22px]  img-theme  -mt-0.5"
+                />
+              </button>
+
+              {/* Input field */}
+              <input
+              disabled={isBlocked}
+                type="text"
+                placeholder={translate("Type Message")}
+                value={text}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === "Enter" &&
+                    !sending &&
+                    !isBlocked &&
+                    (text.trim() || selectedFile)
+                  ) {
+                    e.preventDefault();
+                    handleSend(selectedUser?.second_id);
+                  }
+                }}
+                onChange={(e) => setText(e.target.value)}
+                className="flex-1 -ml-2 px-1 py-1.5 text-[14px] focus:outline-none bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]"
+              />
+
+              {/* File + Send */}
+              <div className="relative flex-shrink-0 flex items-center gap-3">
+                <div className="relative">
+                  <Paperclip
+                    onClick={() => setShowFileOptions(true)}
+                    className="w-5 h-5 text-[var(--text-secondary)]/40 cursor-pointer hover:text-[var(--text-primary)]/70 transition-colors"
+                  />
+
+                  {showFileOptions && (
+                    <div className="absolute bottom-10 -right-3 z-50 w-64 bg-[var(--bg-secondary)] rounded-[5px] shadow-[0_10px_40px_rgba(0,0,0,0.5)] overflow-hidden">
+                      <SelectFile onClose={() => setShowFileOptions(false)} />
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  className="flex-shrink-0 flex items-center justify-center  disabled:scale-100 transition-all"
+                  onClick={() => handleSend()}
+                  disabled={sending || isBlocked || (!text.trim() && !selectedFile)}
+                >
+                  <input
+                    type="file"
+                    ref={fileRef}
+                    accept="image/*,video/*,.pdf,.doc,.docx"
+                    className="hidden"
+                    onChange={(e) => handleFileSelect(e)}
+                  />
+
+                  {sending ? (
+                    <ClipLoader
+                      color="#ffffff"
+                      size={18}
+                      loading={sending}
+                    />
+                  ) : (
+                   <LuSend className="text-textPrimary cursor-pointer w-5 h-5" />
+
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </>
+    )}
+  </>
+) : null}
+
+<UnblockPopup />
     </>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 import React, { useState, useMemo } from "react";
-import { useGetMyAllFollowingQuery } from "../../store/api/GetMyFollowing";
 import Cookies from "js-cookie";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -8,246 +7,212 @@ import NoPostGif from "../../../../public/assets/NoPost.png";
 import { hideModal } from "@/app/store/Slice/modalSlice";
 import { useAppDispatch, useAppSelector } from "@/app/hooks/hooks";
 import useApiPost from "@/app/hooks/postData";
-import Dialog from "@mui/material/Dialog";
-import DialogContent from "@mui/material/DialogContent";
 import { User } from "../../types/SearchUserType";
 import toast from "react-hot-toast";
 import { setUserId } from "@/app/store/Slice/SetUserIdForChatOpen";
 import { useGetAllUsersQuery } from "@/app/store/api/AllUsersList";
 import TextTranslate from "@/app/utils/TextTranslate";
 import { useTranslateText } from "@/app/hooks/useTranslate";
+import { X, Check } from "lucide-react"; // Added Check for a better selection UI
+import { IoCloseOutline } from "react-icons/io5";
 
 function ShareStoryUsersList() {
   const [searchTerm, setSearchTerm] = useState("");
+  // Updated to an array for multiple selection
+  const [selectedUsers, setSelectedUsers] = useState<any[]>([]);
+  
   const token = Cookies.get("Snapta_auth_token");
   const {
     data: UsersData,
-    refetch,
     isLoading,
-  } = useGetAllUsersQuery({ token: token || "" }); //All User data
+  } = useGetAllUsersQuery({ token: token || "" });
 
-  console.log("Following @#23", UsersData);
   const router = useRouter();
-  const [selectedUserId, setSelectedUserId] = useState("");
   const dispatch = useAppDispatch();
   const isShareStoryOpen = useAppSelector((state) => state.modals.ShareStory);
+  const currentStory = useAppSelector((state) => state.currentStory.currentStory);
   const translate = useTranslateText();
+  const { postData, loading: shareLoading } = useApiPost();
+
+  if (!isShareStoryOpen) return null;
+
+  const handleClose = () => {
+    dispatch(hideModal("ShareStory"));
+    setSearchTerm("");
+    setSelectedUsers([]);
+  };
 
   const handleUsernameClick = (userId: string) => {
-    setSelectedUserId(userId);
-    // Cookies.set("user_id", userId);
     dispatch(setUserId(userId));
-    dispatch(hideModal("ShareStory"));
+    handleClose();
     router.push("/Profile");
     dispatch(hideModal("ViewOtherUsersStory"));
   };
 
-  function onClose() {
-    dispatch(hideModal("ShareStory"));
-  }
-
-  // To share story
-  const { postData, loading, error } = useApiPost();
-  const currentStory = useAppSelector(
-    (state) => state.currentStory.currentStory
-  );
-  console.log("Current Story @12", currentStory);
-  const handleShareStory = (toUser: any) => {
-    try {
-      const response = postData("/new_chat_api", {
-        to_user: toUser,
-        type: "story",
-        event_name: "message",
-        story_id: currentStory?.story_id,
-      });
-      toast.success("Story Shared Successfully!");
-      onClose();
-    } catch (error) {
-    } finally {
+  // Toggle selection logic
+  const toggleUserSelection = (user: any) => {
+    const isSelected = selectedUsers.some((u) => u.user_id === user.user_id);
+    if (isSelected) {
+      setSelectedUsers(selectedUsers.filter((u) => u.user_id !== user.user_id));
+    } else {
+      setSelectedUsers([...selectedUsers, user]);
     }
   };
 
-  const shareStory = useAppSelector((state) => state.modals.ShareStory);
-  console.log("Share story @@12", shareStory);
-  const TYPE = currentStory?.type;
-  console.log("Type @12345", TYPE);
-  if (!isShareStoryOpen) return null;
+  const handleShareStory = async () => {
+    if (selectedUsers.length === 0) return;
+    
+    try {
+      // Loop through all selected users to share the story
+      const sharePromises = selectedUsers.map((user) => 
+        postData("/new_chat_api", {
+          to_user: user.user_id,
+          type: "story",
+          event_name: "message",
+          story_id: currentStory?.story_id,
+        })
+      );
 
-  const users: User[] = Array.isArray(UsersData?.tag_users)
-    ? UsersData?.tag_users
-    : [];
+      await Promise.all(sharePromises);
+      toast.success(`Story Shared with ${selectedUsers.length} user(s)!`);
+      handleClose();
+    } catch (error) {
+      toast.error("Failed to share story");
+    }
+  };
+
+  const users: User[] = Array.isArray(UsersData?.tag_users) ? UsersData?.tag_users : [];
+  
   const filteredUsers = useMemo(() => {
     return users.filter(
       (user) =>
-        (user?.first_name + " " + user?.last_name || "")
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
+        (user?.first_name + " " + user?.last_name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
         user?.username?.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [users, searchTerm]);
 
   return (
-    <>
-      <Dialog open={isShareStoryOpen} onClose={onClose}>
-        <DialogContent>
-          <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black bg-opacity-50">
-            <div className="relative bg-white py-6 rounded-xl shadow-lg w-96 text-center">
-              <button
-                className="absolute text-sm top-2 right-2 text-[#1B191F] rounded-full px-3 py-1"
-                onClick={onClose}
-              >
-                ✕
-              </button>
-              <div className="items-center place-items-center justify-center mb-4">
-                <p className=" font-semibold text-base text-center font-gilroy_semibold text-[#000000]">
-                  <TextTranslate text="Share Story" />
-                </p>
-                {/* <img src="/assets/AddPost_BottomVector.png" className="w-20" /> */}
-                <img src="/assets/AddPost_BottomVector.png" className="w-20" />
-              </div>
-              {/* Search field */}
-              {UsersData?.tag_users.length > 0 ? (
-                <>
-                  {/* Search term */}
-                  <div className="flex flex-col mt-4 px-4">
-                    <div className="relative ">
-                      <div className="absolute left-2 top-1/2 transform -translate-y-1/2 p-2 flex items-center">
-                        <img
-                          src="/assets/follower_search.png"
-                          alt="Search"
-                          className="w-5 h-5"
-                        />
-                      </div>
+    <div className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-[200] p-4">
+      <div className="bg-[var(--modal-color)] rounded-3xl shadow-2xl w-full max-w-[420px] md:max-w-[550px] overflow-hidden pb-4 animate-in fade-in zoom-in duration-200">
+        
+        {/* Header */}
+        <div className="relative border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-colordark),white_10%)]  h-[54px] flex items-center justify-center">
+                      <button 
+                        onClick={handleClose}
+                        className="absolute left-4 text-[var(--text-primary)] hover:opacity-70"
+                      >
+                        <IoCloseOutline size={32} strokeWidth={1} />
+                      </button>
+                      
+                      <h2 className="text-[var(--text-primary)] font-semibold text-[17px] mt-1">
+                        <TextTranslate text="Share Story" />
+                      </h2>
+                    </div>
 
-                      <input
-                        type="text"
-                        className="border border-gray-500 bg-[#000000] bg-opacity-[4%] border-opacity-[2%] rounded-lg w-full py-2 my-1 pl-12 placeholder:text-sm placeholder:text-[#A4A4A4]  focus:outline-none focus:ring-1 focus:ring-gray-600"
-                        placeholder={translate("Search Here")}
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                      />
+        {/* Search Input Section */}
+        <div className="flex items-center px-4 py-2 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-colordark),white_07%)]">
+          <span className="text-[var(--text-primary)] font-bold text-[15px] mr-4">To:</span>
+          <div className="flex flex-1 items-center gap-2">
+             <img
+                src="/assets/follower_search.png"
+                alt="Search"
+                className="w-4 h-4 img-theme opacity-60"
+              />
+            <input 
+              type="text"
+              placeholder={translate("Search...")}
+              className="bg-transparent border-none outline-none text-[var(--text-primary)] text-[14px] w-full py-1 placeholder:text-[var(--text-primary)]/20"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {/* User List Area */}
+        <div className="max-h-[350px] overflow-y-auto scrollbar-hide">
+          <div className="px-4 py-2 pt-3">
+            <p className="text-[var(--text-primary)] font-medium text-[14px]">
+                <TextTranslate text="Suggested" />
+            </p>
+          </div>
+          
+          {filteredUsers.length > 0 ? (
+            filteredUsers.map((user: any) => {
+              const isSelected = selectedUsers.some((u) => u.user_id === user.user_id);
+              return (
+                <div 
+                  key={user.user_id}
+                  onClick={() => toggleUserSelection(user)}
+                  className="flex items-center justify-between px-4 py-2 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3">
+                    <img 
+                      src={user.profile_pic || "/assets/default_user.png"} 
+                      className="w-12 h-12 rounded-full object-cover border border-[var(--border-colordarkdark)]" 
+                      alt="profile" 
+                    />
+                    <div className="flex flex-col">
+                      <button 
+                          className="text-left"
+                          onClick={(e) => {
+                              e.stopPropagation();
+                              handleUsernameClick(user.user_id);
+                          }}
+                      >
+                          <span className="text-[var(--text-primary)] font-bold text-[14px] block">
+                              {user.first_name} {user.last_name}
+                          </span>
+                          <span className="text-[var(--text-secondary)] text-[13px] block">
+                              @{user.username}
+                          </span>
+                      </button>
                     </div>
                   </div>
-
-                  <div className="mt-4 px-4 max-h-[300px] overflow-y-auto">
-                    {searchTerm ? (
-                      // Searched users shown
-                      <div className="mt-4 max-h-48 overflow-y-auto">
-                        {isLoading ? (
-                          <p className="text-gray-500 text-center">
-                            Loading...
-                          </p>
-                        ) : filteredUsers.length > 0 ? (
-                          filteredUsers.map((user) => (
-                            <div
-                              // key={user.user_id}
-                              className="p-2 flex items-center justify-between cursor-pointer hover:bg-gray-100 rounded-md"
-                              onClick={() => {
-                                setSearchTerm(""); // Clear search after selecting a user
-                              }}
-                            >
-                              <div className="flex">
-                                <img
-                                  src={
-                                    user.profile_pic ||
-                                    "/assets/default_user.png"
-                                  }
-                                  alt={user.first_name}
-                                  className="w-10 h-10 rounded-full mr-3"
-                                />
-                                <div className="flex flex-col">
-                                  <button
-                                    onClick={() =>
-                                      handleUsernameClick(user?.user_id)
-                                    }
-                                  >
-                                    <p className="text-left font-gilroy_semibold text-[#000000] text-sm font-semibold">
-                                      {" "}
-                                      {user.first_name} {user.last_name}
-                                    </p>
-                                    <p className="text-[#747474] font-gilroy_md text-sm text-left">
-                                      {user.username}
-                                    </p>
-                                  </button>
-                                </div>
-                              </div>
-                              <button
-                                className=" rounded-xl border border-borderCustom bg-gradient-custom text-[#FFFFFF] font-gilroy_md text-xs hover:opacity-90 h-fit px-4 py-2"
-                                onClick={() => handleShareStory(user?.user_id)}
-                              >
-                                <TextTranslate text="Send" />
-                              </button>
-                            </div>
-                          ))
-                        ) : (
-                          // user not available
-                          <p className="text-gray-500 text-center">
-                            <TextTranslate text="No users found" />
-                          </p>
-                        )}
-                      </div>
-                    ) : (
-                      // All users shown
-                      <>
-                        {UsersData?.tag_users.map((following) => (
-                          <div className="flex justify-between items-center py-2 px-4">
-                            <div className="flex gap-3">
-                              <img
-                                src={following?.profile_pic}
-                                alt={"Profile Image"}
-                                className="profileimageborderocolor h-12 w-12 object-cover rounded-full"
-                                width={128}
-                                height={128}
-                              />
-
-                              <div className="py-1">
-                                <button
-                                  onClick={() =>
-                                    handleUsernameClick(following?.user_id)
-                                  }
-                                >
-                                  <p className="font-gilroy_semibold text-[#000000] text-sm font-semibold text-left">
-                                    {following?.first_name}{" "}
-                                    {following?.last_name}
-                                  </p>
-                                  <p className="text-[#747474] text-left font-gilroy_md text-sm">
-                                    {following?.username}
-                                  </p>
-                                </button>
-                              </div>
-                            </div>
-
-                            <button
-                              className=" rounded-xl border border-borderCustom bg-gradient-custom text-[#FFFFFF] font-gilroy_md text-xs hover:opacity-90 h-fit px-4 py-2"
-                              onClick={() =>
-                                handleShareStory(following?.user_id)
-                              }
-                            >
-                              <TextTranslate text="Send" />
-                            </button>
-                          </div>
-                        ))}
-                      </>
+                  
+                  {/* Selection Circle - Themed Toggle */}
+                  <div className={`w-6 h-6 rounded-full border flex items-center justify-center   ${
+                    isSelected 
+                    ? " border-[#341F60] dark:border-[var(--text-primary)] bg-[#341F60] dark:bg-[var(--text-primary)]" 
+                    : "border-[#341F60] dark:border-[var(--border-colordark)] group-hover:border-[#6C47B7] dark:group-hover:border-[var(--text-secondary)]"
+                  }`}>
+                    {isSelected && (
+                      <Check className="text-[var(--modal-color)]" size={14} />
                     )}
                   </div>
-                </>
-              ) : (
-                <div className="flex flex-col justify-center items-center py-28">
-                  <Image
-                    src={NoPostGif}
-                    alt="No posts available"
-                    className="w-20 h-20"
-                  />
-                  <span className="text-[#000000] opacity-[59%] font-gilroy_md text-base">
-                    <TextTranslate text="No users found" />
-                  </span>
                 </div>
-              )}
+              );
+            })
+          ) : (
+            <div className="py-12 flex flex-col items-center justify-center gap-2">
+                 <Image
+                    src={NoPostGif}
+                    alt="No users"
+                    className="w-16 h-16 opacity-20 img-theme"
+                  />
+                <p className="text-[var(--text-secondary)] text-[14px]">
+                    <TextTranslate text="No account found." />
+                </p>
             </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
+          )}
+        </div>
+
+        {/* Footer Action Button */}
+        <div className="px-4 mt-4">
+          <button 
+            onClick={handleShareStory}
+            disabled={selectedUsers.length === 0 || shareLoading}
+            className="w-full py-3 bg-[#341F60] hover:bg-[#6C47B7] disabled:opacity-35 disabled:cursor-not-allowed text-white font-bold rounded-xl text-[15px] active:scale-[0.98] shadow-lg flex justify-center items-center"
+          >
+            {shareLoading ? "..." : (
+              <span>
+                <TextTranslate text="Send" />
+                {selectedUsers.length > 0 && ` (${selectedUsers.length})`}
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

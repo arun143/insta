@@ -392,7 +392,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
     try {
       await postData("/like_post", { post_id: postId });
       toast.success("Liked!");
-    } catch (error) {}
+    } catch (error) { }
   };
 
   console.log("Comments @@@111", replies);
@@ -509,8 +509,8 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
 
   // For Share ==============
   const dispatch = useAppDispatch();
-  const handleShare = (postId: any, shareCount: any,postType:any) => {
-    dispatch(setPostId({ id: postId, share_count: shareCount,post_type:postType }));
+  const handleShare = (postId: any, shareCount: any, postType: any) => {
+    dispatch(setPostId({ id: postId, share_count: shareCount, post_type: postType }));
     dispatch(showModal("SharePost"));
   };
 
@@ -583,59 +583,62 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
 
   return (
     <>
-      <div className="fixed inset-0 bg-[#000000] bg-opacity-[49%] w-full overflow-y-auto  sm:my-0 sm:overflow-y-hidden backdrop-blur-sm flex justify-center items-center z-50">
-        <div className="relative bg-white rounded-lg lg:grid lg:grid-cols-2 lg:w-[60%] sm:w-[70%] w-[90%] h-fit overflow-y-auto sm:overflow-hidden">
+      <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 ">
+        {/* <div className="relative bg-[var(--modal-color)] rounded-lg sm:grid sm:grid-cols-2 w-[100%] sm:w-[60%] h-fit overflow-y-auto sm:overflow-hidden"> */}
+        <div className="relative bg-[var(--modal-color)] rounded-lg 
+  flex flex-col 
+  lg:grid lg:grid-cols-2
+  lg:w-[60%] sm:w-[70%] w-[90%] 
+  h-[95vh] lg:h-[90vh]
+  overflow-hidden">
           {/* Close Button */}
           <button
-            className="absolute top-2 right-2 sm:text-[#000000] text-[#000000] rounded-full px-3 py-1"
+            className="absolute top-2 right-2 sm:text-[var(--text-primary)] text-[var(--text-primary)] rounded-full px-3 py-1"
             onClick={onClose}
           >
             ✕
           </button>
 
           {/* Left Image  */}
-          <div className="relative h-[80vh] hidden w-full lg:flex justify-center items-center bg-[#000000]">
-            
-            {images.length > 1 && (
-              <button
-                onClick={handlePrev}
-                className="absolute left-4 z-10 bg-gray-800 bg-opacity-50 p-2 rounded-full text-white"
-              >
-                ❮
-              </button>
-            )}
+         <div className="relative flex h-[40%] lg:h-[90vh] w-full shrink-0 justify-center items-center bg-[var(--modal-color)]">
+  {images.length > 1 && (
+    <button
+      onClick={handlePrev}
+      className="absolute left-4 z-20 flex h-10 w-10 items-center justify-center p-0 rounded-full bg-white/20 text-white backdrop-blur-sm transition-all hover:bg-white/30 active:scale-90"
+    >
+      {/* Added pr-1 (padding-right) to visually center the left-pointing arrow */}
+      <span className="text-xl leading-none select-none flex items-center justify-center pr-1 pb-1">
+        &#10094;
+      </span>
+    </button>
+  )}
 
-            {/* Image Display */}
-            <div className="h-[80vh] w-full flex justify-center items-center bg-[#000000]">
-              <img
-                src={images[currentIndex]}
-                alt={`Slide ${currentIndex + 1}`}
-                className="w-full h-[80vh] object-contain rounded-lg"
-              />
-            </div>
+  <img
+    src={images[currentIndex]}
+    alt={`Slide ${currentIndex + 1}`}
+    className="w-full h-full object-contain"
+  />
 
-            <button
-            className="absolute top-5 right-5 text-[#FFFFFF] sm:hidden rounded-full px-3 py-1"
-            onClick={onClose}
-          >
-            ✕
-          </button>
-
-            {/* Next Button */}
-            {images.length > 1 && (
-              <button
-                onClick={handleNext}
-                className="absolute right-4 z-10 bg-gray-800 bg-opacity-50 p-2 rounded-full text-white"
-              >
-                ❯
-              </button>
-            )}
-          </div>
+  {images.length > 1 && (
+    <button
+      onClick={handleNext}
+      className="absolute right-4 z-20 flex h-10 w-10 items-center justify-center p-0 rounded-full bg-white/20 text-white backdrop-blur-sm transition-all hover:bg-white/30 active:scale-90"
+    >
+      {/* Added pl-1 (padding-left) to visually center the right-pointing arrow */}
+      <span className="text-xl leading-none select-none flex items-center justify-center pl-1 pb-1">
+        &#10095;
+      </span>
+    </button>
+  )}
+</div>
 
           {/* Right Section (Comments) */}
-          {/* <div className="bg-[#FFFFFF] border border-[#DBDBDB] shadow-[0px_2px_10px_0px_#0000001F] flex flex-col"> */}
-          <div className="bg-[#FFFFFF] border border-[#DBDBDB] shadow-[0px_2px_10px_0px_#0000001F] flex flex-col h-[80vh]">
-            {/* <div className="bg-[#FFFFFF] border border-[#DBDBDB] shadow-[0px_2px_10px_0px_#0000001F] flex flex-col h-full sm:h-[90vh]"> */}
+          {/* <div className="bg-[var(--modal-color)]border border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] shadow-[0px_2px_10px_0px_#0000001F] flex flex-col"> */}
+          <div className="bg-[var(--modal-color)] 
+border-t lg:border-t-0 lg:border-l border-[var(--border-color)] 
+flex flex-col 
+h-[60%] lg:h-[90vh] 
+overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] shadow-[0px_2px_10px_0px_#0000001F] flex flex-col h-full sm:h-[90vh]"> */}
 
             {/* Profile Header */}
             <div className="flex items-center pt-5 pb-1 px-4">
@@ -668,7 +671,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                     <img
                       src={postDetails?.profile_pic}
                       alt="User"
-                      className="absolute inset-0 rounded-full m-auto h-[50px] w-[50px]"
+                      className="absolute inset-0 rounded-full m-auto h-[50px] w-[50px]   "
                     />
                   </>
                 )}
@@ -684,12 +687,12 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                 ) : (
                   <>
                     <h2
-                      className="font-gilroy_semibold text-[#000000] font-semibold text-base cursor-pointer"
+                      className="font-gilroy_semibold text-[var(--text-primary)] font-semibold text-base cursor-pointer"
                       onClick={() => handleUsernameClick(postDetails?.user_id)}
                     >
                       {postDetails?.username}
                     </h2>
-                    <p className="font-gilroy_md text-sm text-[#3A3A3A]">
+                    <p className="font-gilroy_md text-sm text-[var(--text-primary)]">
                       {postDetails?.location}
                     </p>
                   </>
@@ -709,18 +712,18 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                 </>
               ) : (
                 <>
-                  <p className="font-gilroy_regular text-sm text-[#000000]">
+                  <p className="font-gilroy_regular text-sm text-[var(--text-primary)]">
                     {postDetails?.text}
                   </p>
-                  <p className="text-[#B0B0B0] font-poppins text-xs pt-3">
+                  <p className="text-[var(--text-secondary)] font-poppins text-xs pt-1">
                     {formatDateTime(postDetails?.created_at)}
                   </p>
                 </>
               )}
             </div>
 
-            <div className="px-4 text-[#f0f0f0] pt-1.5">
-              <hr></hr>
+            <div className=" text-[#f0f0f0] pt-1.5">
+              <hr className=" border-[var(--border-color)]   dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] "></hr>
             </div>
 
             {/* Scrollable Comments Section */}
@@ -730,7 +733,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
               onScroll={handleScroll}
             >
               {comments?.map((comment) => (
-                <div key={comment?.comment_id} className="py-4 border-b">
+                <div key={comment?.comment_id} className="py-4 ">
                   {/* Comment */}
                   <div className="flex">
                     {/* Profile Image */}
@@ -738,7 +741,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                       <img
                         src={comment?.profile_pic}
                         alt="profile"
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover   "
                       />
                     </div>
 
@@ -748,7 +751,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                         {/* Username & Comment */}
                         <div className="flex-1 min-w-0">
                           <h2
-                            className="font-gilroy_regular font-semibold text-sm text-[#000000] cursor-pointer"
+                            className="font-gilroy_regular font-semibold text-sm text-[var(--text-primary)] cursor-pointer"
                             onClick={() =>
                               handleUsernameClick(postDetails?.user_id)
                             }
@@ -773,10 +776,11 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                                   ? "/assets/filled_heart.png"
                                   : "/assets/heart1.png"
                               }
-                              className="w-[16px] h-[16px]"
+                              className={`w-[16px] h-[16px] ${!comment.is_like ? "img-theme" : ""
+                                }`}
                             />
                           </button>
-                          <span className="text-xs text-[#000000] opacity-50">
+                          <span className="text-xs text-[var(--text-primary)] opacity-50">
                             {comment.total_like_count}
                           </span>
                         </div>
@@ -801,7 +805,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                         >
                           <img
                             src="/assets/comment_report.png"
-                            className="w-3 h-3"
+                            className="w-3 h-3   "
                           />
                         </button> */}
                       </div>
@@ -809,7 +813,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                       {/* Replies Toggle */}
                       {comment?.total_comment_count > 0 && (
                         <div className="pt-2 px-4 flex items-center">
-                          <hr className=" border-gray-300 w-[40]" />
+                          <hr className=" border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] w-[40]" />
                           <button
                             className="text-xs text-[#656565] px-2"
                             onClick={() =>
@@ -820,13 +824,13 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                               ? "Hide Replies"
                               : `View Replies (${comment.total_comment_count})`}
                           </button>
-                          <hr className=" border-gray-300 w-[40]" />
+                          <hr className=" border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] w-[40]" />
                         </div>
                       )}
 
                       {/* Replies Section */}
                       {showReplies[comment?.comment_id] && (
-                        <div className="mt-2 border-gray-300 pl-5">
+                        <div className="mt-2 border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] pl-5">
                           {replies[comment?.comment_id]?.map((reply) => (
                             <div
                               key={reply?.comment_id}
@@ -837,7 +841,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                                 <img
                                   src={reply?.profile_pic}
                                   alt="profile"
-                                  className="w-full h-full object-cover"
+                                  className="w-full h-full object-cover   "
                                 />
                               </div>
                               {/* Comment Content */}
@@ -846,7 +850,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                                 <div className="flex justify-between items-start">
                                   <div>
                                     <h2
-                                      className="font-semibold text-sm text-[#000000] font-gilroy_regular cursor-pointer"
+                                      className="font-semibold text-sm text-[var(--text-primary)] font-gilroy_regular cursor-pointer"
                                       onClick={() =>
                                         handleUsernameClick(
                                           postDetails?.user_id
@@ -855,7 +859,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                                     >
                                       {reply?.username}
                                     </h2>
-                                    <p className="text-xs text-[#000000] overflow-x-hidden text-wrap break-words w-[340]">
+                                    <p className="text-xs text-[var(--text-primary)] overflow-x-hidden text-wrap break-words w-[340]">
                                       {reply?.text}
                                     </p>
                                   </div>
@@ -875,10 +879,11 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                                             ? "/assets/filled_heart.png"
                                             : "/assets/heart1.png"
                                         }
-                                        className="w-[16px] h-[16px]"
+                                        className={`w-[16px] h-[16px] ${!reply.is_like ? "img-theme" : ""
+                                          }`}
                                       />
                                     </button>
-                                    <span className="text-xs text-[#000000] opacity-50">
+                                    <span className="text-xs text-[var(--text-primary)] opacity-50">
                                       {reply.total_like_count}
                                     </span>
                                   </div>
@@ -908,7 +913,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                                   >
                                     <img
                                       src="/assets/comment_report.png"
-                                      className="w-3 h-3"
+                                      className="w-3 h-3   "
                                     />
                                   </button>
                                 </div>
@@ -919,7 +924,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                                     key={`toggle-${reply?.post_sub_comment_id}`}
                                     className="pt-2 px-4 flex items-center"
                                   >
-                                    <hr className="border-gray-300 w-[40]" />
+                                    <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] w-[40]" />
                                     <button
                                       className="text-xs text-[#656565] px-2"
                                       onClick={() =>
@@ -935,7 +940,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                                         ? "Hide Replies"
                                         : `View Replies (${reply.total_reply_count})`}
                                     </button>
-                                    <hr className="border-gray-300 w-[40]" />
+                                    <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] w-[40]" />
                                   </div>
                                 )}
 
@@ -952,7 +957,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                                       <img
                                         src={subReply?.profile_pic}
                                         alt="profile"
-                                        className="w-full h-full object-cover"
+                                        className="w-full h-full object-cover   "
                                       />
                                     </div>
                                     {/* Comment Content */}
@@ -960,7 +965,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                                       <div className="flex justify-between items-start">
                                         <div>
                                           <h2
-                                            className="font-semibold text-sm text-[#000000] cursor-pointer"
+                                            className="font-semibold text-sm text-[var(--text-primary)] cursor-pointer"
                                             onClick={() =>
                                               handleUsernameClick(
                                                 subReply?.user_id
@@ -969,7 +974,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                                           >
                                             {subReply?.username}
                                           </h2>
-                                          <p className="text-xs text-[#000000] w-[280] break-words">
+                                          <p className="text-xs text-[var(--text-primary)] w-[280] break-words">
                                             {subReply?.text}
                                           </p>
                                         </div>
@@ -990,10 +995,11 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                                                   ? "/assets/filled_heart.png"
                                                   : "/assets/heart1.png"
                                               }
-                                              className="w-[16px] h-[16px]"
+                                              className={`w-[16px] h-[16px] ${!subReply.is_like ? "img-theme" : ""
+                                                }`}
                                             />
                                           </button>
-                                          <span className="text-xs text-[#000000] opacity-50">
+                                          <span className="text-xs text-[var(--text-primary)] opacity-50">
                                             {" "}
                                             {subReply?.total_like_count}
                                           </span>
@@ -1011,7 +1017,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                                         >
                                           <img
                                             src="/assets/comment_report.png"
-                                            className="w-3 h-3"
+                                            className="w-3 h-3   "
                                           />
                                         </button>
                                       </div>
@@ -1031,7 +1037,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
             </div>
 
             {/* Bottom Section (Emojis, Like/Comment/Share, Comment Input) */}
-            <div className="flex flex-col bg-white shadow-[0px_-4px_13.3px_0px_#0000000A]">
+            <div className="flex flex-col bg-[var(--modal-color)] shadow-[0px_-4px_13.3px_0px_#0000000A]">
               {/* Like, Comment, Send Buttons */}
               <div className="flex justify-between px-5 py-3">
                 <div className="flex gap-4">
@@ -1045,10 +1051,11 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                             ? "/assets/filled_heart.png"
                             : "/assets/heart1.png"
                         }
-                        className="w-[24px] h-[24px]"
+                        className={`w-[24px] h-[24px] ${localPostDetails?.is_liked === "1" ? "" : "img-theme"
+                          }`}
                       />
                     </button>
-                    <p className="font-gilroy_md text-[#3A3333]">
+                    <p className="font-gilroy_md text-[var(--text-primary)">
                       {localPostDetails?.total_like}
                     </p>
                   </div>
@@ -1056,10 +1063,10 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                     <button>
                       <img
                         src="/assets/comment1.png"
-                        className="w-[20px] h-[20px]"
+                        className="w-[20px] h-[20px]  img-theme "
                       />
                     </button>
-                    <p className="font-gilroy_md text-[#3A3333] ">
+                    <p className="font-gilroy_md text-[var(--text-primary) ">
                       {localPostDetails?.total_comment}
                     </p>
                   </div>
@@ -1075,10 +1082,10 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                     >
                       <img
                         src="/assets/send1.png"
-                        className="w-[20px] h-[20px]"
+                        className="w-[20px] h-[20px]  img-theme "
                       />
                     </button>
-                    <p className="font-gilroy_md text-[#3A3333]">
+                    <p className="font-gilroy_md text-[var(--text-primary)">
                       {localPostDetails?.total_share}
                     </p>
                   </div>
@@ -1097,31 +1104,31 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                         ? "/assets/filled_save.png"
                         : "/assets/savepost1.png"
                     }
-                    className="w-5 h-5"
+                    className="w-5 h-5  img-theme  "
                   />
                 </button>
               </div>
 
               {/* Write a Comment */}
-              <div className="border-t px-5 py-2 flex items-center">
+              <div className="border-t border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] px-5 py-2 flex items-center">
                 <button onClick={handleTogglePicker} type="button">
                   {" "}
                   <img
                     src="/assets/smile.png"
                     alt="emoji"
-                    className="w-6 h-6"
+                    className="w-6 h-6 img-theme -mt-1  "
                   />
                 </button>
                 {/* Emoji Picker */}
                 {showPicker && (
-                  <div ref={pickerRef} className="absolute bottom-12 z-50">
+                  <div ref={pickerRef} className="absolute bottom-14 z-50">
                     <EmojiPicker onEmojiClick={handleEmojiClick} />
                   </div>
                 )}
                 <input
                   type="text"
                   placeholder={translate("Write a comment")}
-                  className="flex-1 px-3 py-2 text-sm  rounded-lg focus:outline-none"
+                  className="flex-1 px-3 py-2 -ml-0.5 text-sm  rounded-lg focus:outline-none bg-[var(--modal-color)] text-[var(--text-primary)]"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => {
@@ -1132,15 +1139,16 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
                   }}
                 />
                 <button
-                  className="w-[80] py-2 text-sm text-white rounded-lg bg-gradient-custom"
+                  className="w-[60px] py-1.5 text-sm text-white rounded-[10px] bg-gradient-custom"
                   onClick={handleAddComment}
                 >
+                  {" "}
                   {sending ? (
                     <>
                       <ClipLoader loading={sending} size={10} color="#FFFFFF" />
                     </>
                   ) : (
-                    <><TextTranslate text="Send"/></>
+                    <><TextTranslate text="Send" /></>
                   )}
                 </button>
               </div>

@@ -4,13 +4,13 @@ import useApiPost from "../hooks/postData";
 import useIntersection from "../hooks/useIntersection";
 import toast from "react-hot-toast";
 import Cookies from "js-cookie";
-import { useRouter } from "next/navigation";
-import ReelComment from "../Explore/Reel_Comment";
+import { usePathname, useRouter } from "next/navigation";
+import ReelComment from "../Explore/Reel_CommentR";
 import ShareReel from "./ShareReel";
 import ReportReel from "./ReportReel";
 import Shimmer from "./Shimmer";
 import { useAppDispatch, useAppSelector } from "../hooks/hooks";
-import { setReelId } from "../store/Slice/ReelIdSlice";
+import { setMenuType, setReelId } from "../store/Slice/ReelIdSlice";
 import Image from "next/image";
 import { showModal } from "../store/Slice/modalSlice";
 import ShareReelUsersList from "./ShareReelUsersList";
@@ -20,7 +20,20 @@ import formatTimeSimple from "../components/formatUTCTime";
 import formatDateTime from "../components/formatDateMonthTime";
 import { setUserId } from "../store/Slice/SetUserIdForChatOpen";
 import TextTranslate from "../utils/TextTranslate";
-
+import ReelMessageOverlay from "./ReelMessageOverlay";
+import {
+  FiHeart,
+  FiMessageCircle,
+  FiBookmark,
+  FiMoreHorizontal,
+} from "react-icons/fi";
+import { IoIosArrowDown, IoIosArrowUp } from "react-icons/io";
+import { LuSend } from "react-icons/lu";
+import MoreMenu from "./MoreMenu";
+import ReportSuccessModal from "./ReportSuccessModal";
+import BlockModal from "./BlockModal";
+import { useParams } from "next/navigation";
+import { store } from "../store/store";
 type ReelType = {
   post_id: string;
   post_videos: { url: string }[];
@@ -49,7 +62,19 @@ export default function Reels() {
   const [isPlaying, setIsPlaying] = useState(true);
   const [initialReelLoaded, setInitialReelLoaded] = useState(false);
   const observerRef = useRef(null);
+  // Inside Reels function
+  const [showMessageOverlay, setShowMessageOverlay] = useState(true); // Set true to test
+  const [isOverlayExpanded, setIsOverlayExpanded] = useState(false);
+  const pathname = usePathname();
+  const menuRef = useRef<HTMLDivElement>(null);
 
+  const params = useParams(); // Add this
+  const urlReelId = params?.id as string; // Add this - this gets the ID from URL
+
+  const handleExpandChat = () => {
+    // Redirect to the specific chat/message route
+    router.push("/Messages");
+  };
   const [selectedVideo, setSelectedVideo] = useState<{
     postId: string;
     url: string;
@@ -58,37 +83,52 @@ export default function Reels() {
     [key: string]: boolean;
   }>({});
 
-  // const videoRefs = useIntersection((index) => {
-  //   setCurrentIndex(index);
-  //   dispatch(
-  //     setReelId({
-  //       id: reels[index]?.post_id,
-  //       share_count: reels[index]?.total_share,
-  //     })
-  //   );
-  //   const reelId = reels[index]?.post_id
-  //   if(reelId) {
-  //   postData("/view_reel",{reel_id:reelId})
-
-  //   }
-  // });
-
   const viewedReels = useRef(new Set());
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMoreMenuOpenIndex(null);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
 
   const videoRefs = useIntersection((index) => {
     const reelId = reels[index]?.post_id;
 
-    setCurrentIndex(index);
+    // Only update if index actually changed
+    if (index !== currentIndex) {
+      setCurrentIndex(index);
+      sessionStorage.setItem("reelIndex", index.toString());
+    }
+
+    if (reelId) {
+      // Update URL without reloading and without adding to history
+      const currentPath = window.location.pathname;
+      if (!currentPath.includes(reelId)) {
+        window.history.replaceState({}, '', `/Reels/${reelId}`);
+      }
+      sessionStorage.setItem("lastReelId", reelId);
+    }
 
     if (reelId) {
       dispatch(
         setReelId({
           id: reelId,
           share_count: reels[index]?.total_share,
+          username: reels[index]?.username,
+          profile_pic: reels[index]?.profile_pic,
+          user_id: reels[index]?.user_id,
         })
       );
 
-      // ✅ Call view_reel only if not already viewed
+      // Call view_reel only if not already viewed
       if (!viewedReels.current.has(reelId)) {
         viewedReels.current.add(reelId);
         postData("/view_reel", { reel_id: reelId }).catch((err) =>
@@ -98,14 +138,53 @@ export default function Reels() {
     }
   });
 
+  // Scroll to the correct reel when reels are loaded
+  useEffect(() => {
+    if (reels.length > 0 && urlReelId) {
+      // Find the index of the reel that matches the URL
+      const index = reels.findIndex(reel => reel.post_id === urlReelId);
+      if (index !== -1 && index !== currentIndex) {
+        setCurrentIndex(index);
+
+        // Scroll to that reel after a brief delay to ensure DOM is ready
+        setTimeout(() => {
+          const reelElements = document.querySelectorAll("[data-reel]");
+          if (reelElements[index]) {
+            reelElements[index].scrollIntoView({ behavior: "auto" });
+          }
+        }, 100);
+      }
+    }
+  }, [reels, urlReelId]);
+
+  useEffect(() => {
+    const savedIndex = sessionStorage.getItem("reelIndex");
+
+    if (savedIndex) {
+      setCurrentIndex(Number(savedIndex));
+    }
+  }, []);
+  useEffect(() => {
+    const savedIndex = sessionStorage.getItem("reelIndex");
+
+    if (savedIndex && reels.length > Number(savedIndex)) {
+      const reelElements = document.querySelectorAll("[data-reel]");
+      const target = reelElements[Number(savedIndex)];
+
+      if (target) {
+        target.scrollIntoView({ behavior: "auto" });
+      }
+    }
+  }, [reels]);
+
   const incrementShareCount = (postId: string) => {
     setReels((prevReels) =>
       prevReels.map((reel) =>
         reel.post_id === postId
           ? {
-              ...reel,
-              total_share: Number(reel.total_share) + 1,
-            }
+            ...reel,
+            total_share: Number(reel.total_share) + 1,
+          }
           : reel
       )
     );
@@ -116,22 +195,99 @@ export default function Reels() {
       prevReels.map((reel) =>
         reel.post_id === reelId
           ? {
-              ...reel,
-              total_comments: Number(reel.total_comments) + 1,
-            }
+            ...reel,
+            total_comments: Number(reel.total_comments) + 1,
+          }
           : reel
       )
     );
   };
 
-  const dispatch = useAppDispatch();
-  const router = useRouter();
-  const MyId = Cookies.get("USERID");
-  const reelShare = useAppSelector((state) => state.ReelId.share_count);
-  console.log("Share count @#1", reelShare);
-  const selectedReelId = useAppSelector((state) => state.SelectedReelId.id);
+// Update shadow color when current reel changes
+useEffect(() => {
+  const video = videoRefs.current[currentIndex];
+  if (video) {
+    detectVideoColor(video);
+  }
+}, [currentIndex]);
 
-  const [isVolumeOn, setIsVolumeOn] = useState(false);
+const dispatch = useAppDispatch();
+const router = useRouter();
+const MyId = Cookies.get("USERID");
+const reelShare = useAppSelector((state) => state.ReelId.share_count);
+console.log("Share count @#1", reelShare);
+const selectedReelId = useAppSelector((state) => state.SelectedReelId.id);
+const [shadowColor, setShadowColor] = useState("rgba(255,255,255,0.35)");
+const [isVolumeOn, setIsVolumeOn] = useState(false);
+
+const [isDarkTheme, setIsDarkTheme] = useState(false);
+
+useEffect(() => {
+  const checkTheme = () => {
+    setIsDarkTheme(document.documentElement.classList.contains("dark"));
+  };
+
+  checkTheme();
+
+  const observer = new MutationObserver(checkTheme);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+
+  return () => observer.disconnect();
+}, []);
+
+const detectVideoColor = (video: HTMLVideoElement) => {
+  try {
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+
+    canvas.width = 50;
+    canvas.height = 50;
+
+    ctx?.drawImage(video, 0, 0, 50, 50);
+
+    const data = ctx?.getImageData(0, 0, 50, 50).data;
+
+    let r = 0,
+      g = 0,
+      b = 0;
+
+    for (let i = 0; i < data!.length; i += 4) {
+      r += data![i];
+      g += data![i + 1];
+      b += data![i + 2];
+    }
+
+    r = r / (data!.length / 4);
+    g = g / (data!.length / 4);
+    b = b / (data!.length / 4);
+
+    if (isDarkTheme) {
+      // brighter glow for dark mode
+      setShadowColor(
+        `rgba(${Math.min(r + 40, 255)},${Math.min(g + 40, 255)},${Math.min(b + 40, 255)},0.5)`
+      );
+    } else {
+      // use reel color glow for light mode too
+      setShadowColor(
+        `rgba(${r},${g},${b},0.45)`
+      );
+    }
+  } catch (e) {
+    console.warn(
+      "Cannot detect video color due to cross-origin restrictions",
+      e
+    );
+
+    setShadowColor(
+      isDarkTheme
+        ? "rgba(255,255,255,0.25)"
+        : "rgba(0,0,0,0.35)"
+    );
+  }
+};
 
   useEffect(() => {
     videoRefs.current.forEach((video, index) => {
@@ -149,30 +305,84 @@ export default function Reels() {
   }, [currentIndex, isVolumeOn]);
 
   // fetch initial Reel when open from message
+  // fetch initial Reel when open from URL or message
   useEffect(() => {
     const fetchInitialReel = async () => {
-      if (selectedReelId) {
+      // Priority: 1. URL param, 2. selectedReelId from Redux
+      const idToFetch = urlReelId || selectedReelId;
+
+      if (idToFetch) {
         try {
           setLoading(true);
           const response = await postData("/get_user_post_details", {
-            post_id: selectedReelId,
+            post_id: idToFetch,
           });
           const reel = response?.post_details;
           if (reel) {
             setReels([reel]);
+
+            // Also update Redux with this reel's data
+            dispatch(
+              setReelId({
+                id: reel.post_id,
+                share_count: reel.total_share,
+                username: reel.username,
+                profile_pic: reel.profile_pic,
+                user_id: reel.user_id,
+              })
+            );
+
+            // Find the index of this reel (should be 0 since it's the first)
+            setCurrentIndex(0);
           }
         } catch (error) {
           toast.error("Failed to load the selected reel");
         } finally {
           setLoading(false);
+          setInitialReelLoaded(true); // Move this inside finally
         }
+      } else {
+        // If no ID in URL, just mark as loaded to fetch paginated reels
+        setInitialReelLoaded(true);
       }
-      setInitialReelLoaded(true);
     };
 
     fetchInitialReel();
-  }, [selectedReelId]);
+  }, [urlReelId, selectedReelId]);
+  const reduxReelId = useAppSelector((state) => state.ReelId.id);
+  // Use URL param first, fallback to Redux
+  const effectiveReelId = urlReelId || reduxReelId;
+  const scrollToReel = (direction: "up" | "down") => {
+    const nextIndex =
+      direction === "down" ? currentIndex + 1 : currentIndex - 1;
 
+    const reel = document.querySelectorAll("[data-reel]");
+    if (reel[nextIndex]) {
+      reel[nextIndex].scrollIntoView({ behavior: "smooth" });
+
+      // Also update URL when scrolling via buttons
+      const nextReelId = reels[nextIndex]?.post_id;
+      if (nextReelId) {
+        window.history.replaceState({}, '', `/Reels/${nextReelId}`);
+      }
+    }
+  };
+  // Sync URL with current reel when component mounts or reels change
+
+  useEffect(() => {
+    if (reels[currentIndex]) {
+      const reel = reels[currentIndex];
+      window.history.replaceState({}, '', `/Reels/${reel.post_id}`);
+
+      dispatch(setReelId({
+        id: reel.post_id,
+        share_count: Number(reel.total_share),
+        username: reel.username,
+        profile_pic: reel.profile_pic,
+        user_id: reel.user_id,
+      }));
+    }
+  }, [currentIndex, dispatch]);
   // 2. Fetch paginated reels
   const fetchReels = useCallback(async () => {
     if (!hasMore || loading || !initialReelLoaded) return;
@@ -186,10 +396,11 @@ export default function Reels() {
 
       let newReels = response?.rescent_post || [];
 
+
       // Remove duplicate of selected reel
-      if (selectedReelId) {
-        newReels = newReels.filter((r) => r.post_id !== selectedReelId);
-      }
+      // Remove reels that are already in state
+      const prevIds = new Set(reels.map(r => r.post_id));
+      newReels = newReels.filter((r: { post_id: any }) => !prevIds.has(r.post_id));
 
       if (newReels.length === 0) {
         setHasMore(false);
@@ -212,36 +423,37 @@ export default function Reels() {
   }, [initialReelLoaded]);
 
   useEffect(() => {
-    if (!observerRef.current) return;
-
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting) {
+        if (entries[0].isIntersecting && hasMore && !loading) {
           fetchReels();
         }
       },
-      { threshold: 1 }
+      {
+        threshold: 0.5,
+      }
     );
 
-    observer.observe(observerRef.current);
+    const current = observerRef.current;
+
+    if (current) observer.observe(current);
 
     return () => {
-      if (observerRef.current) observer.unobserve(observerRef.current);
+      if (current) observer.unobserve(current);
     };
-  }, [fetchReels]);
-
+  }, [fetchReels, hasMore, loading]);
   const handleLikeReel = async (reelId: string) => {
     setReels((prev) =>
       prev.map((r) =>
         r.post_id === reelId
           ? {
-              ...r,
-              is_likes: r.is_likes === "1" ? "0" : "1",
-              total_likes:
-                r.is_likes === "1"
-                  ? String(Number(r.total_likes) - 1)
-                  : String(Number(r.total_likes) + 1),
-            }
+            ...r,
+            is_likes: r.is_likes === "1" ? "0" : "1",
+            total_likes:
+              r.is_likes === "1"
+                ? String(Number(r.total_likes) - 1)
+                : String(Number(r.total_likes) + 1),
+          }
           : r
       )
     );
@@ -254,9 +466,9 @@ export default function Reels() {
       prev.map((r) =>
         r.post_id === reelId
           ? {
-              ...r,
-              bookmark: r.bookmark === "1" ? "0" : "1",
-            }
+            ...r,
+            bookmark: r.bookmark === "1" ? "0" : "1",
+          }
           : r
       )
     );
@@ -291,27 +503,34 @@ export default function Reels() {
     router.push("/Profile");
   };
   const currentReelId = useAppSelector((state) => state.ReelId.id);
+  console.log("ffffffffffffffffff", currentReelId);
+
 
   console.log("Current Reel Index @#1", currentIndex);
 
-  const openShareReelModal = () => {
+  const openShareReelModal = (reel: ReelType) => {
+    setShareReelId(reel.post_id);
     dispatch(showModal("ShareReel"));
   };
-  const isShareReelModalVisible = useAppSelector(
-    (state) => state.modals.ShareReel
-  );
-
   console.log("Selected Reel Id @#12", reels);
   console.log("selectedFile @45145");
 
   // ✅ This full-screen wrapper handles the scroll
+  const [moreMenuOpenIndex, setMoreMenuOpenIndex] = useState<number | null>(null);
+  const [commentMenuOpenIndex, setCommentMenuOpenIndex] = useState<number | null>(null);
+  const [shareReelId, setShareReelId] = useState<string | null>(null);
+  const modals = useAppSelector((state) => state.modals);
 
   return (
     <>
-    {loading ? (<><div className="h-screen flex items-center justify-center">
-    <Shimmer />
-  </div></>) : reels.length > 0 ? (<><div className="h-screen w-full overflow-y-scroll scrollbar-hide snap-y snap-mandatory bg-[#F6F9FB]">
-            <style jsx global>{`
+      {loading && reels.length === 0 ? (
+        <>
+          <div className="h-screen flex items-center justify-center">
+            <Shimmer />
+          </div>
+        </>
+      ) : reels.length > 0 ? (<>
+        <div className="h-[100dvh] w-full overflow-y-scroll overflow-x-visible scrollbar-hide snap-y snap-mandatory  bg-[var(--bg-primary)] flex justify-center relative"><style jsx global>{`
               .scrollbar-hide::-webkit-scrollbar {
                 display: none;
               }
@@ -320,246 +539,492 @@ export default function Reels() {
                 scrollbar-width: none;
               }
             `}</style>
-            <div className="max-w-xl mx-auto space-y-4 px-4">
-              {reels.map((reel, index) => (
+          <div className="w-full max-w-6xl mx-auto flex flex-col items-center gap-0 md:gap-20 md:py-20 overflow-visible relative">
+            {reels.map((reel, index) => (
+              <div
+                key={`${reel.post_id}-${index}`}
+                data-reel
+                ref={index === reels.length - 1 ? observerRef : null}
+                className="relative h-[100dvh] w-full snap-center flex justify-center xl:justify-center md:justify-start items-center md:pl-8 lg:pl-20 md:w-[850px] lg:w-[980px]"  >  {/* Reel Video Container */}
                 <div
-                  key={reel.post_id}
-                  className="relative h-[80vh] snap-center flex justify-center items-center px-4"
+                  className="relative h-[100dvh] md:h-[97vh] w-full max-w-[500px] lg:max-w-[520px] rounded-none md:rounded-xl overflow-hidden md:overflow-visible z-10"
+
                 >
-                  {/* Reel Video */}
+                  {/* Glow background for desktop */}
+                  {/* Glow background for desktop with smooth transition */}
                   <div
-                    className={`relative h-full max-w-[500px] w-full rounded-xl overflow-hidden bg-black`}
-                  >
-                    <video
-                      ref={(el) => (videoRefs.current[index] = el)}
-                      data-index={index}
-                      src={reel.post_videos[0]?.url}
-                      className="w-full h-full object-cover"
-                      loop
-                      muted={Muted}
-                      playsInline
-                      autoPlay
+                    className="hidden xl:block absolute -inset-10 rounded-3xl blur-3xl opacity-60 dark:opacity-30 -z-10 transition-all duration-500"
+                    style={{ background: shadowColor }}
+                  />
+                  <video
+
+                    onLoadedData={(e) => detectVideoColor(e.currentTarget)}
+                    ref={(el) => (videoRefs.current[index] = el)}
+                    data-index={index}
+                    src={reel.post_videos[0]?.url}
+                    className="w-full h-full object-cover rounded-[5px] relative z-10"
+                    loop
+                    muted={Muted}
+                    playsInline
+                    autoPlay
+                    onClick={() => {
+                      const video = videoRefs.current[index];
+                      if (video?.paused) {
+                        video.play();
+                        setIsPlaying(true);
+                      } else {
+                        video.pause();
+                        setIsPlaying(false);
+                      }
+                    }}
+                  />
+                  {!isPlaying && (
+                    <div
+                      className="absolute inset-0 flex flex-col items-center justify-center gap-3 cursor-pointer z-20"
                       onClick={() => {
                         const video = videoRefs.current[index];
-                        if (video?.paused) {
+                        if (video) {
                           video.play();
                           setIsPlaying(true);
-                        } else {
-                          video.pause();
-                          setIsPlaying(false);
                         }
                       }}
-                    />
+                    >
+                      {/* Mute button above play */}
+                      <button
+                        className="bg-black/40 backdrop-blur-md rounded-full p-2 md:hidden"
+                        onClick={(e) => {
+                          e.stopPropagation();
 
-                    {!isPlaying && (
-                      <div
-                        className="absolute inset-0 flex items-center justify-center cursor-pointer"
-                        onClick={() => {
                           const video = videoRefs.current[index];
-                          if (video?.paused) {
-                            video.play();
-                            setIsPlaying(true);
-                          } else {
+
+                          if (video) {
+                            video.muted = !isVolumeOn;
+
+                            // keep video paused
                             video.pause();
-                            setIsPlaying(false);
+                            setIsPlaying(true); // hide pause overlay
                           }
+
+                          setIsVolumeOn((prev) => !prev);
                         }}
                       >
-                        <Image
-                          src="/assets/play.png"
-                          alt="play"
-                          width={60}
-                          height={60}
-                          className="bg-[#000000] bg-opacity-[30%] rounded-full p-4"
-                        />
-                      </div>
-                    )}
-
-                    {/* Bottom-left content */}
-                    {reel.post_id === currentReelId && (
-                      <div className="absolute bottom-0 left-0 px-4 pb-6 text-white w-[90%]">
-                        {/* Profile and caption */}
-                        <div className="flex items-center gap-2 mb-2">
-                          <img
-                            src={reel.profile_pic}
-                            alt="Profile"
-                            className="w-10 h-10 rounded-full object-cover"
-                          />
-                          <span
-                            onClick={() => handleUsernameClick(reel.user_id)}
-                            className="font-bold cursor-pointer"
-                          >
-                            {reel.username}
-                          </span>
-                          {reel.user_id !== MyId && (
-                            <button
-                              className={`ml-2 text-xs border px-4 py-1 rounded-lg ${
-                                reel.is_follow === "0"
-                                  ? "bg-[#452B7A] border-[#452B7A]"
-                                  : "bg-transparent"
-                              }`}
-                              onClick={() => handleFollow(reel.user_id)}
-                            >
-                              {reel.is_follow === "0" ? "Follow" : "Following"}
-                            </button>
-                          )}
-                        </div>
-
-                        {/* Caption */}
-                        <div className="text-xs text-white pointer-events-auto">
-                          <p
-                            className={`leading-tight ${
-                              expandedCaptions[currentReelId]
-                                ? ""
-                                : "line-clamp-1"
-                            } transition-all duration-200`}
-                            style={{
-                              display: "-webkit-box",
-                              WebkitBoxOrient: "vertical",
-                              overflow: "hidden",
-                            }}
-                          >
-                            {reel.text}
-                          </p>
-                          {reel.text?.length > 100 && (
-                            <button
-                              className="text-[#ABABAB] font-medium mt-1"
-                              onClick={() => toggleCaption(currentReelId)}
-                            >
-                              {expandedCaptions[currentReelId]
-                                ? "less"
-                                : "more"}
-                            </button>
-                          )}
-                        </div>
-
-                        {/* Date and Time */}
-                        <p className="text-[10px] font-gilroy_regular pt-1">
-                          {formatDateTime(reel.created_at)}
-                        </p>
-
-                        {/* Mute Button =============== */}
-                        <button
-                          className="absolute bottom-2 sm:-right-10 -right-7 bg-[#000000] bg-opacity-[22%] backdrop-blur-md rounded-full p-2"
-                          onClick={() => setIsVolumeOn((prev) => !prev)}
-                        >
-                          <img
-                            src={
-                              isVolumeOn
-                                ? "/assets/unmuted.png"
-                                : "/assets/muted.png"
-                            }
-                            alt="mute_unmute"
-                            width={15}
-                            height={15}
-                          />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Buttons Outside the Reel (Right Side) */}
-                  {reel.post_id === currentReelId && (
-                    <div className="absolute sm:right-0 right-5 md:right-6 lg:-right-3 sm:bottom-1 bottom-10 flex flex-col items-center gap-4 ">
-                      <button onClick={() => handleLikeReel(reel.post_id)}>
                         <img
-                          src={
-                            reel.is_likes === "1"
-                              ? "/assets/filled_heart.png"
-                              : "/assets/reel_heart.png"
-                          }
-                          alt="like"
-                          className="w-7 h-7 sm:bg-transparent bg-[#000000] p-1 sm:p-0 bg-opacity-[20%] rounded-full sm:rounded-none"
+                          src={isVolumeOn ? "/assets/unmuted.png" : "/assets/muted.png"}
+                          alt="mute"
+                          width={16}
+                          height={16}
+                          className="invert img-theme "
                         />
-                        <p className="text-xs text-black">{reel.total_likes}</p>
                       </button>
 
-                      <button
-                        onClick={() =>
-                          setSelectedVideo({
-                            postId: reel.post_id,
-                            url: reel.post_videos[0]?.url,
-                          })
-                        }
-                      >
-                        <img
-                          src="/assets/reel_comment.png"
-                          alt="comment"
-                          className="w-7 h-7 p-1 sm:p-0 bg-[#000000] bg-opacity-[20%] sm:bg-opacity-0 rounded-full sm:rounded-none sm:bg-transparent"
-                        />
-                        <p className="text-xs text-black">
-                          {reel.total_comments}
-                        </p>
-                      </button>
+                      {/* Play button */}
+                      <Image
+                        src="/assets/play.png"
+                        alt="play"
+                        width={60}
+                        height={60}
+                        className="bg-black/40 bg-opacity-[30%] rounded-full p-4"
+                      />
 
-                      <div className="flex flex-col items-center">
-                        <button
-                          className="rounded-full "
-                          onClick={openShareReelModal}
-                        >
-                          <img
-                            src="/assets/reel_share.png"
-                            alt="like"
-                            width={10}
-                            height={10}
-                            className="w-7 h-7 sm:bg-transparent bg-[#000000] p-1 sm:p-0 bg-opacity-[20%] rounded-full sm:rounded-none"
-                          />
-                        </button>
-                        <p className="text-xs text-black">{reel.total_share}</p>
-                      </div>
-
-                      <button
-                        onClick={() =>
-                          handleSaveReel(reel.post_id, reel.post_type)
-                        }
-                      >
-                        <img
-                          src={
-                            reel.bookmark === "1"
-                              ? "/assets/reel_filled_bookmark.png"
-                              : "/assets/reel_bookmark.png"
-                          }
-                          alt="bookmark"
-                          className="w-7 h-7 sm:bg-transparent bg-[#000000] p-1 sm:p-0 bg-opacity-[20%] rounded-full sm:rounded-none"
-                        />
-                      </button>
-                      <ReportReel />
                     </div>
                   )}
+
+                  {/* Mute Button */}
+                  <button
+                    className="absolute right-4 bottom-24 md:bottom-6 bg-black/40 backdrop-blur-md rounded-full p-2 z-20 hidden md:block"
+                    onClick={() => setIsVolumeOn((prev) => !prev)}
+                  >
+                    <img
+                      src={isVolumeOn ? "/assets/unmuted.png" : "/assets/muted.png"}
+                      alt="mute_unmute"
+                      width={15}
+                      height={15}
+                      className="invert img-theme"
+                    />
+                  </button>
+
+                  {/* LEFT SIDE CONTENT - Inside video for mobile, outside for desktop */}
+                  {index === currentIndex && (
+                    <>
+                      {/* Helper to highlight hashtags */}
+                      {(() => {
+                        const renderCaption = (text: string, hashtagColor: string) => {
+                          if (!text) return null;
+                          return text.split(/(\s+)/).map((part, i) => {
+                            if (part.startsWith("#")) {
+                              return <span key={i} style={{ color: hashtagColor }}>{part}</span>;
+                            }
+                            return part;
+                          });
+                        };
+
+                        return (
+                          <>
+                            {/* Mobile: Inside video at bottom */}
+                            <div className="absolute bottom-20 left-3 right-20 text-white block xl:hidden z-20">
+                              <div className="flex items-center gap-2 mb-2">
+                                <img
+                                  src={reel.profile_pic}
+                                  alt="Profile"
+                                  className="w-9 h-9 rounded-full object-cover border border-white/20"
+                                />
+                                <span
+                                  onClick={() => handleUsernameClick(reel.user_id)}
+                                  className="font-bold text-xs cursor-pointer hover:underline"
+                                >
+                                  {reel.username}
+                                </span>
+                                <span className="text-[#6B7280] text-xs">•</span>
+                                {reel.user_id !== MyId && (
+                                  <button
+                                    className="text-[#0095F6] text-xs font-bold hover:text-white transition"
+                                    onClick={() => handleFollow(reel.user_id)}
+                                  >
+                                    {reel.is_follow === "0" ? "Follow" : "Following"}
+                                  </button>
+                                )}
+                              </div>
+
+                              <div className="text-xs text-white pointer-events-auto leading-snug pr-2">
+                                <div
+                                  className={`${expandedCaptions[reel.post_id] ? "" : "line-clamp-2"} cursor-pointer`}
+                                  onClick={() => reel.text?.length > 60 && toggleCaption(reel.post_id)}
+                                >
+                                  <p>{renderCaption(reel.text, "#6B7280")}</p>
+                                </div>
+                                {reel.text?.length > 60 && (
+                                  <button
+                                    className="text-[var(--text-secondary)] font-semibold mt-1 text-xs"
+                                    onClick={() => toggleCaption(reel.post_id)}
+                                  >
+                                    {expandedCaptions[reel.post_id] ? "less" : "more"}
+                                  </button>
+                                )}
+                              </div>
+
+                              <p className="text-[8px] text-white font-medium mt-1 uppercase tracking-wider">
+                                {formatDateTime(reel.created_at)}
+                              </p>
+                            </div>
+
+                            {/* Desktop: Outside video bottom-left */}
+                            <div className="absolute left-[-260px] bottom-0 px-4 pb-2 text-[var(--text-primary)] w-[260px] hidden xl:flex flex-col items-start animate-fade-in z-20">
+                              <div className="flex items-center gap-2 mb-2">
+                                <img
+                                  src={reel.profile_pic}
+                                  alt="Profile"
+                                  className="w-9 h-9 rounded-full object-cover border border-[var(--border-color)]"
+                                />
+                                <span
+                                  onClick={() => handleUsernameClick(reel.user_id)}
+                                  className="font-bold text-sm cursor-pointer hover:underline"
+                                >
+                                  {reel.username}
+                                </span>
+                                <span className="text-[var(--text-secondary)]">•</span>
+                                {reel.user_id !== MyId && (
+                                  <button
+                                    className="text-blue-600 text-sm font-medium hover:text-[var(--text-primary)] transition"
+                                    onClick={() => handleFollow(reel.user_id)}
+                                  >
+                                    {reel.is_follow === "0" ? "Follow" : "Following"}
+                                  </button>
+                                )}
+                              </div>
+
+                              <div className="text-[14px] text-[var(--text-primary)] pointer-events-auto leading-snug">
+                                <div
+                                  className={`${expandedCaptions[reel.post_id] ? "" : "line-clamp-2"} cursor-pointer`}
+                                  onClick={() => reel.text?.length > 80 && toggleCaption(reel.post_id)}
+                                >
+                                  <p>{renderCaption(reel.text, "var(--text-secondary)")}</p>
+                                </div>
+                                {reel.text?.length > 80 && (
+                                  <button 
+                                    className="text-[var(--text-secondary)] font-semibold mt-1"
+                                    onClick={() => toggleCaption(reel.post_id)}
+                                  >
+                                    {expandedCaptions[reel.post_id] ? "less" : "more"}
+                                  </button>
+                                )}
+                              </div>
+
+                              <p className="text-[10px] text-[var(--text-secondary)] font-medium mt-2 uppercase tracking-wider">
+                                {formatDateTime(reel.created_at)}
+                              </p>
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </>
+                  )}
+
+                  {/* ACTION BUTTONS - Inside video for mobile, outside for desktop */}
+                  {index === currentIndex && (
+                    <>
+                      {/* Mobile: Inside video right side - Hardcoded white for visibility on video */}
+                      <div className="absolute right-3 bottom-20 flex flex-col items-center gap-2 md:hidden z-20">
+                        {/* Like Button */}
+                        <div className="group relative flex flex-col items-center">
+                          <button
+                            onClick={() => handleLikeReel(reel.post_id)}
+                            className="p-1 text-white hover:opacity-70 transition-transform active:scale-125"
+                          >
+                            {reel.is_likes === "1"
+                              ? <FiHeart size={24} fill="#FF3040" color="#FF3040" />
+                              : <FiHeart size={24} />}
+                          </button>
+                          <p className="text-[10px] font-semibold text-white -mt-1">{reel.total_likes}</p>
+                        </div>
+
+                        {/* Comment Button */}
+                        <div className="group relative flex flex-col items-center">
+                          <button
+                            onClick={() => {
+                              setCommentMenuOpenIndex(commentMenuOpenIndex === index ? null : index);
+                            }}
+                            className="p-1 text-white hover:opacity-70 transition"
+                          >
+                            <FiMessageCircle size={24} />
+                          </button>
+
+                          <p className="text-[10px] font-semibold text-white -mt-1">
+                            {reel.total_comments}
+                          </p>
+
+                          {commentMenuOpenIndex === index && (
+                            <div className="absolute left-full ml-3 top-0 z-[9999] lg:right-full lg:left-auto lg:mr-3">
+                              <ReelComment
+                                videoSrc={reel.post_videos[0]?.url}
+                                postId={reel.post_id}
+                                onClose={() => setCommentMenuOpenIndex(null)}
+                                onCommentSuccess={() =>
+                                  currentReelId && incrementCommentCount(currentReelId)
+                                }
+                                isMuted={false}
+                                onMuteToggle={() => { }}
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Share Button */}
+                        <div className="group relative flex flex-col items-center">
+                          <button
+                            onClick={() => openShareReelModal(reel)}
+                            className="p-1 text-white hover:opacity-70 transition"
+                          >
+                            <LuSend size={24} />
+                          </button>
+                          <p className="text-[10px] font-semibold text-white -mt-1">{reel.total_share}</p>
+                        </div>
+
+                        {/* Save Button */}
+                        <div className="group relative flex flex-col items-center">
+                          <button
+                            onClick={() => handleSaveReel(reel.post_id, reel.post_type)}
+                            className="p-1 text-white hover:opacity-70 transition"
+                          >
+                            {reel.bookmark === "1" ? <FiBookmark size={24} fill="white" /> : <FiBookmark size={24} />}
+                          </button>
+                        </div>
+
+                        {/* More Button */}
+                        <div className="group relative flex flex-col items-center mb-2">
+                          <button
+                            className="p-2 text-white hover:opacity-70 transition"
+                            onClick={() => {
+                              dispatch(setMenuType("more"));
+                              setMoreMenuOpenIndex(moreMenuOpenIndex === index ? null : index);
+                            }}
+                          >
+                            <FiMoreHorizontal size={26} />
+                          </button>
+
+                          {moreMenuOpenIndex === index && (
+                            <div className="absolute right-full  -top-2 -translate-y-1/2 z-[9999]">
+                              <MoreMenu onClose={() => setMoreMenuOpenIndex(null)} />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* User Profile Thumbnail */}
+                        <div className="rounded-[3px] overflow-hidden w-7 h-7 border border-white/20 mt-4 hover:scale-110 transition cursor-pointer">
+                          <img
+                            src={reel.profile_pic}
+                            className="w-full h-full object-cover cursor-pointer"
+                            alt="user"
+                            onClick={() => handleUsernameClick(reel.user_id)}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Desktop: Outside video bottom-right - Using themed variables */}
+                      <div className="absolute right-[-70px] bottom-0 hidden md:flex flex-col items-center gap-2 z-20">
+                        {/* Like Button */}
+                        <div className="group relative flex flex-col items-center">
+                          <button
+                            onClick={() => handleLikeReel(reel.post_id)}
+                            className="p-2 text-[var(--text-primary)] hover:opacity-70 transition-transform active:scale-125"
+                          >
+                            {reel.is_likes === "1"
+                              ? <FiHeart size={26} fill="#FF3040" color="#FF3040" />
+                              : <FiHeart size={26} />}
+                          </button>
+
+                          <div className="absolute left-[35px] top-[40px] -translate-y-1/2 hidden group-hover:block bg-[var(--bg-secondary)] text-[var(--text-primary)] text-[12px] font-normal py-0.5 px-2 border border-[var(--border-color)]/80 rounded-[2px] shadow-xl whitespace-nowrap z-50 pointer-events-none">
+                            Like
+                          </div>
+
+                          <p className="text-xs font-semibold text-[var(--text-primary)]">{reel.total_likes}</p>
+                        </div>
+
+                        {/* Comment Button */}
+                        <div className="group relative flex flex-col items-center">
+                          <button
+                            onClick={() => {
+                              setCommentMenuOpenIndex(commentMenuOpenIndex === index ? null : index);
+                            }}
+                            className="p-2 text-[var(--text-primary)] hover:opacity-70 transition"
+                          >
+                            <FiMessageCircle size={26} />
+                          </button>
+                          <div
+                            className={`absolute left-[35px] top-[40px] -translate-y-1/2 
+            ${commentMenuOpenIndex === index ? "hidden" : "hidden group-hover:block"} 
+            bg-[var(--bg-secondary)] text-[var(--text-primary)] text-[12px] font-normal py-0.5 px-2 border border-[var(--border-color)]/80 
+            rounded-[2px] shadow-xl whitespace-nowrap z-50 pointer-events-none`}
+                          > Comment
+                          </div>
+                          <p className="text-xs font-semibold text-[var(--text-primary)]">{reel.total_comments}</p>
+                          {commentMenuOpenIndex === index && (
+                            <div className="absolute left-full ml-3 top-0 z-[9999] lg:right-full lg:left-auto lg:mr-3">
+                              <ReelComment
+                                videoSrc={reel.post_videos[0]?.url}
+                                postId={reel.post_id}
+                                onClose={() => setCommentMenuOpenIndex(null)}
+                                onCommentSuccess={() => currentReelId && incrementCommentCount(currentReelId)}
+                                isMuted={false}
+                                onMuteToggle={() => { }}
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Share Button */}
+                        <div className="group relative flex flex-col items-center">
+                          <button
+                            onClick={() => openShareReelModal(reel)}
+                            className="p-2 text-[var(--text-primary)] hover:opacity-70 transition"
+                          >
+                            <LuSend size={26} />
+                          </button>
+                          <div className="absolute left-[35px] top-[40px] -translate-y-1/2 hidden group-hover:block bg-[var(--bg-secondary)] text-[var(--text-primary)] text-[12px] font-normal py-0.5 px-2 border border-[var(--border-color)]/80 rounded-[2px] shadow-xl whitespace-nowrap z-50 pointer-events-none">
+                            Share
+                          </div>
+                          <p className="text-xs font-semibold text-[var(--text-primary)]">{reel.total_share}</p>
+                        </div>
+
+                        {/* Save Button */}
+                        <div className="group relative flex flex-col items-center">
+                          <button
+                            onClick={() => handleSaveReel(reel.post_id, reel.post_type)}
+                            className="p-2 text-[var(--text-primary)] hover:opacity-70 transition"
+                          >
+                            {reel.bookmark === "1" ? <FiBookmark size={26} fill="var(--text-primary)" /> : <FiBookmark size={26} />}
+                          </button>
+                          <div className="absolute left-[35px] top-[40px] -translate-y-1/2 hidden group-hover:block bg-[var(--bg-secondary)] text-[var(--text-primary)] text-[12px] font-normal py-0.5 px-2 border border-[var(--border-color)]/80 rounded-[2px] shadow-xl whitespace-nowrap z-50 pointer-events-none">
+                            Save
+                          </div>
+                        </div>
+
+                        {/* More Button */}
+                        <div className="group relative flex flex-col items-center">
+                          <button
+                            className="p-2 text-[var(--text-primary)] hover:opacity-70 transition"
+                            onClick={() => {
+                              dispatch(setMenuType("more"));
+                              setMoreMenuOpenIndex(moreMenuOpenIndex === index ? null : index);
+                            }}
+                          >
+                            <FiMoreHorizontal size={26} />
+                          </button>
+
+                          {moreMenuOpenIndex === index && (
+                            <div className="absolute bottom-full left-0 md:left-auto md:right-0 lg:left-0 z-[9999]">
+                              <MoreMenu onClose={() => setMoreMenuOpenIndex(null)} />
+                            </div>
+                          )}
+
+                          <div className="absolute -right-[35px] top-[40px] -translate-y-1/2 hidden group-hover:block bg-[var(--bg-secondary)] text-[var(--text-primary)] text-[12px] font-normal py-0.5 px-2 border border-[var(--border-color)]/80 rounded-[2px] shadow-xl whitespace-nowrap z-50 pointer-events-none">
+                            More
+                          </div>
+                        </div>
+
+                        {/* User Profile Thumbnail */}
+                        <div className="mt-6 rounded-[3px] overflow-hidden w-8 h-8 border border-[var(--border-color)] hover:scale-105 transition cursor-pointer">
+                          <img
+                            src={reel.profile_pic}
+                            className="w-full h-full object-cover cursor-pointer"
+                            alt="user"
+                            onClick={() => handleUsernameClick(reel.user_id)}
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
-              ))}
-            </div>
-            {loading && <Shimmer />}
-            <div ref={observerRef} style={{ height: 1 }} />
-          
+              </div>
+            ))}
+          </div>
 
-            {loading && <Shimmer />}
-          </div></>) : (<><div className="flex flex-col items-center justify-center min-h-screen">
-            <img src="/assets/NoPost.png" className="w-14 h-14" />
-            <h2 className="text-base font-gilroy_semibold text-[#000000] font-semibold mt-2">
-              "<TextTranslate text="No Reels"/>"
-            </h2>
-            <p className="text-sm font-gilroy_regular mt-1 text-center">
-              <TextTranslate text="No Reels to show. Start following other users."/>
-            </p>
-          </div></>)}
-    
+          {/* Desktop Scroll Buttons */}
+          <div className="hidden md:flex fixed right-8 top-1/2 -translate-y-1/2 flex-col gap-4 z-0">
+            <button
+              onClick={() => scrollToReel("up")}
+              className="bg-[var(--bg-secondary)]/70 backdrop-blur-md text-[var(--text-primary)] w-14 h-14 rounded-full shadow-[0_0_15px_rgba(0,0,0,0.1)] flex items-center justify-center border border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_90%)] transition-all active:scale-90"
+            >
+              <IoIosArrowUp className="w-7 h-7 font-light" />
+            </button>
+
+            <button
+              onClick={() => scrollToReel("down")}
+              className="bg-[var(--bg-secondary)]/70 backdrop-blur-md text-[var(--text-primary)] w-14 h-14 rounded-full shadow-[0_0_15px_rgba(0,0,0,0.1)] flex items-center justify-center border border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_90%)] transition-all active:scale-90"
+            >
+              <IoIosArrowDown className="w-7 h-7 font-light" />
+            </button>
+          </div>
+
+          {loading && <Shimmer />}
+          {/* <div ref={observerRef} style={{ height: 1 }} /> */}
+        </div>
+
+        {/* Place overlay OUTSIDE the main scroll container at the very end of the fragment */}
+        {reels[currentIndex] && (
+          <div className="fixed bottom-24 right-2 sm:right-4 md:right-6 z-[9999] max-w-[95vw]">
+            <ReelMessageOverlay />
+          </div>
+        )}
+      </>) : (<><div className="flex flex-col items-center justify-center min-h-screen">
+        <img src="/assets/NoPost.png" className="w-14 h-14" />
+        <h2 className="text-base font-gilroy_semibold text-[#000000] font-semibold mt-2">
+          "<TextTranslate text="No Reels" />"
+        </h2>
+        <p className="text-sm font-gilroy_regular mt-1 text-center">
+          <TextTranslate text="No Reels to show. Start following other users." />
+        </p>
+      </div></>)}
 
 
-      {selectedVideo && (
-        <ReelComment
-          videoSrc={selectedVideo.url}
-          postId={selectedVideo.postId}
-          onClose={() => setSelectedVideo(null)}
-          onCommentSuccess={() => incrementCommentCount(currentReelId)}
-        />
-      )}
-
-      {isShareReelModalVisible && (
+      {modals.ShareReel && shareReelId && (
         <ShareReelUsersList
-          onShareSuccess={() => incrementShareCount(currentReelId)}
+          reelId={shareReelId}
+          onShareSuccess={() => incrementShareCount(shareReelId)}
         />
       )}
+      {modals.ReelReportText && <ReportReel />}
+      <ReportSuccessModal />
+      <BlockModal />
     </>
   );
 }

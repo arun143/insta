@@ -4,9 +4,7 @@ import Cookies from "js-cookie";
 import toast from "react-hot-toast";
 import { useGetAllStoryQuery } from "@/app/store/api/GetStoryByUser";
 import { motion } from "framer-motion";
-import { IoMdPhotos } from "react-icons/io";
 import Image from "next/image";
-import BottomStroke from "../../../../public/assets/BottomStroke.png";
 import { generateCanvasStory } from "@/app/components/generateCanvasStory";
 import { generateThumbnailFromVideo } from "@/app/components/GenerateThumbnail";
 import { ClipLoader } from "react-spinners";
@@ -14,45 +12,27 @@ import { useAppDispatch, useAppSelector } from "@/app/hooks/hooks";
 import { hideModal } from "@/app/store/Slice/modalSlice";
 import TextEditor from "./TextEditor";
 import TextTranslate from "@/app/utils/TextTranslate";
+import { X } from "lucide-react";
 
 function AddStory() {
   const [isLoading, setIsLoading] = useState(false);
+  const [step, setStep] = useState(1); // Track current step: 1 for upload, 2 for edit
   const [formData, setFormData] = useState({
     text: "",
     type: "",
-    url: null,
+    url: null as File | null,
   });
   const token = Cookies.get("Snapta_auth_token");
   const { refetch } = useGetAllStoryQuery({ token: token || "" });
 
-  const fontStyles = [
-    { name: "Default", fontFamily: "Arial, sans-serif" },
-    { name: "Cursive", fontFamily: "cursive" },
-    { name: "Monospace", fontFamily: "'Courier New', monospace" },
-    { name: "Serif", fontFamily: "serif" },
-    { name: "Fancy", fontFamily: "'Great Vibes', cursive" }, // Example Google Font
-  ];
-  const colors = [
-    "#000000",
-    "#FFFFFF",
-    "#FF5733",
-    "#452B7A",
-    "#5733FF",
-    "#FFC300",
-    "#E91E63",
-    "#607D8B",
-  ];
-
-  // const [storyText, setStoryText] = useState("");
   const [selectedFont, setSelectedFont] = useState("Arial, sans-serif");
   const [selectedColor, setSelectedColor] = useState("#FFFFFF");
 
-  const fileInputRef = useRef(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const [storyMedia, setStoryMedia] = useState(false);
   const [showTextInput, setShowTextInput] = useState(false);
   const [storyText, setStoryText] = useState("");
-  const [showFontDropdown, setShowFontDropdown] = useState(false);
 
   const [position, setPosition] = useState({ x: 225, y: 375 });
   const [dragging, setDragging] = useState(false);
@@ -60,24 +40,17 @@ function AddStory() {
   const dispatch = useAppDispatch();
   const onClose = () => {
     dispatch(hideModal("AddStory"));
+    // Reset state on close
+    setStep(1);
+    setStoryMedia(false);
+    setMediaPreview(null);
   };
 
   const isAddStoryModalVisible = useAppSelector(
     (state) => state.modals.AddStory
   );
+
   if (!isAddStoryModalVisible) return null;
-
-  // const handleMediaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-  //   if (e.target.files && e.target.files[0]) {
-  //     const file = e.target.files[0];
-  //     const fileType = file.type.startsWith("video") ? "video" : "image";
-  //     setFormData((prev) => ({ ...prev, url: file, type: fileType }));
-
-  //     const mediaUrl = URL.createObjectURL(file);
-  //     setMediaPreview(mediaUrl);
-  //     setStoryMedia(true);
-  //   }
-  // };
 
   const handleMediaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -90,8 +63,8 @@ function AddStory() {
       ];
 
       if (!allowedTypes.includes(file.type)) {
-        alert("Only JPG, PNG,JPEG images and MP4 videos are allowed.");
-        e.target.value = ""; // Clear the selected file
+        toast.error("Only JPG, PNG, JPEG images and MP4 videos are allowed.");
+        e.target.value = "";
         return;
       }
 
@@ -104,7 +77,6 @@ function AddStory() {
     }
   };
 
-  console.log("Media Url @#12", mediaPreview);
   const uploadStory = async (formDataToSend: FormData) => {
     try {
       setIsLoading(true);
@@ -133,8 +105,6 @@ function AddStory() {
       }
 
       const formDataToSend = new FormData();
-
-      // Generate preview (thumbnail) with blur and text
       let thumbnailFile;
 
       if (formData.type === "video") {
@@ -150,12 +120,11 @@ function AddStory() {
         });
       }
 
-      // If video, send video as "url" and thumbnail as "video_thumbnail"
       if (formData.type === "video") {
-        formDataToSend.append("url", formData.url); // original video file
-        formDataToSend.append("video_thumbnail", thumbnailFile); // preview
+        formDataToSend.append("url", formData.url);
+        formDataToSend.append("video_thumbnail", thumbnailFile);
       } else {
-        formDataToSend.append("url", thumbnailFile); // final image story
+        formDataToSend.append("url", thumbnailFile);
       }
 
       formDataToSend.append("text", storyText);
@@ -169,7 +138,7 @@ function AddStory() {
   };
 
   const handleMouseDown = () => setDragging(true);
-  const handleMouseMove = (e) => {
+  const handleMouseMove = (e: any) => {
     if (!dragging) return;
     setPosition((prev) => ({
       x: prev.x + e.movementX,
@@ -192,134 +161,182 @@ function AddStory() {
     };
   }, [dragging]);
 
-  console.log("Form Data @#123", formData);
-
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-[#000000] bg-opacity-[49%] backdrop-blur-sm z-50">
-      <div className="bg-white sm:p-6 p-2 rounded-2xl shadow-xl sm:w-[450px] w-[350px] relative">
-        <button
-          onClick={onClose}
-          className="absolute top-2 right-2 text-[#000000] rounded-full p-2 hover:text-gray-800 transition"
-        >
-          ✕
-        </button>
-        <div className="items-center place-items-center justify-center">
-          <p className="font-medium text-base text-center font-gilroy_semibold text-[#000000]">
-            <TextTranslate text="Add Story"/>
-            
-          </p>
-          <Image src="/assets/AddPost_BottomVector.png" width={80} height={2} alt="stroke" />
-          {/* Media Preview Section */}
-          {storyMedia ? (
+    <div className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-[200] p-4">
+      <div className="bg-[var(--modal-color)] rounded-3xl shadow-2xl w-full max-w-[420px] md:max-w-[500px] overflow-hidden animate-in fade-in zoom-in duration-200">
+        
+        {/* Header */}
+        <div className="relative flex items-center justify-center px-4 py-4 border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
+          <button onClick={onClose} className="absolute left-6 text-[var(--text-primary)]/80 hover:text-[var(--text-primary)] transition-colors">
+            <X size={24} />
+          </button>
+          <h2 className="text-[var(--text-primary)] font-medium text-[16px] translate-y-0.5">
+            <TextTranslate text={step === 1 ? "Add Story" : "Edit Story"}/>
+          </h2>
+        </div>
+
+        <div className="flex flex-col items-center p-4">
+          
+          {/* Step 2: Media Preview Section */}
+          {step === 2 && storyMedia ? (
             <motion.div
               key="add-story"
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.3 }}
-              className="relative sm:h-[750px] h-[300px] w-[450px] rounded-xl overflow-hidden shadow-xl flex items-center justify-center "
+              className="relative w-full aspect-[9/16] max-h-[550px] rounded-2xl overflow-hidden shadow-xl flex items-center justify-center bg-black"
             >
-              <div className="absolute inset-0 bg-black bg-opacity-40"></div>
+              <div className="absolute inset-0 bg-black bg-opacity-40 z-10"></div>
 
-              {/* Aa (Add Text) Button */}
               {formData.type === "image" && (
-                <TextEditor
-                  storyText={storyText}
-                  setStoryText={setStoryText}
-                  selectedFont={selectedFont}
-                  setSelectedFont={setSelectedFont}
-                  selectedColor={selectedColor}
-                  setSelectedColor={setSelectedColor}
-                />
+                <div className="z-20">
+                  <TextEditor
+                    storyText={storyText}
+                    setStoryText={setStoryText}
+                    selectedFont={selectedFont}
+                    setSelectedFont={setSelectedFont}
+                    selectedColor={selectedColor}
+                    setSelectedColor={setSelectedColor}
+                  />
+                </div>
               )}
 
-              {/* Media Preview */}
               {formData.type === "video" ? (
-                <video autoPlay className="h-full w-full object-contain">
-                  <source src={mediaPreview} type={formData.url?.type} />
-                  Your browser does not support the video tag.
+                <video autoPlay loop muted className="h-full w-full object-contain">
+                  <source src={mediaPreview!} type={formData.url?.type} />
                 </video>
               ) : (
                 <img
-                  src={mediaPreview}
+                  src={mediaPreview!}
                   alt="Story Preview"
                   className="h-full w-full object-contain relative"
                 />
               )}
 
-              {/* Text Input Overlay */}
               {showTextInput && (
                 <div
-                  className="absolute cursor-move flex flex-col items-center"
+                  className="absolute z-30 cursor-move flex flex-col items-center"
                   style={{ top: `${position.y}px`, left: `${position.x}px` }}
                   onMouseDown={handleMouseDown}
                 >
-                  {/* Show color and font options when there's text */}
-
-                  {/* Text Input */}
                   <textarea
                     value={storyText}
                     onChange={(e) => setStoryText(e.target.value)}
                     placeholder="Add text..."
-                    className="text-lg bg-black bg-opacity-50 p-2 rounded resize-none focus:outline-none"
+                    className="text-lg bg-black/50 p-2 rounded resize-none focus:outline-none text-white"
                     autoFocus
                     style={{ fontFamily: selectedFont, color: selectedColor }}
                   />
                 </div>
               )}
             </motion.div>
-          ) : (
-            <div
-              className="border rounded-lg cursor-pointer mt-4 relative w-full sm:h-[750px] h-[300px] overflow-hidden"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <div className="flex flex-col items-center justify-center h-full py-6 cursor-pointer bg-story-gradient">
-                <img
-                  src="/assets/gallery1.png"
-                  alt="Upload photo"
-                  className="w-10 h-10 mb-2"
-                />
-                <div className="text-sm font-gilroy_md text-custom cursor-pointer">
-                  <TextTranslate text="Browse to Upload Image"/>
-                  
-                  <br></br>
-                  <span className="text-gray-400 font-gilroy_md text-xs px-1">
-                    (jpg,png,jpeg,mp4 format)
-                  </span>
-                  <input
-                    type="file"
-                    accept=".jpg,.jpeg,.png,.mp4"
-                    className="hidden"
-                    onChange={handleMediaChange}
-                    ref={fileInputRef}
-                    multiple
-                  />
-                </div>
-              </div>
-            </div>
+         ) : (
+ <div
+  className="relative rounded-2xl cursor-pointer w-full aspect-[9/16] max-h-[400px] overflow-hidden flex items-center justify-center transition-all"
+  style={{
+    background: mediaPreview 
+      ? "black" 
+      : "linear-gradient(180deg, #FFFFFF 20%, #E6E0F3 50%, #BBA9E0 70%, #6C47B7 90%, #341F60 100%)",
+  }}
+  onClick={() => fileInputRef.current?.click()}
+>
+  {/* Optional: Pattern Overlay (Doodle) - only shows when no media */}
+  {!mediaPreview && (
+    <div 
+      className="absolute inset-0 opacity-[0.08] pointer-events-none"
+      style={{
+        backgroundImage: `url('/assets/pattern-bg.png')`, 
+        backgroundSize: 'cover',
+      }}
+    ></div>
+  )}
+
+  {/* Background Media Preview - No margins, full bleed */}
+  {mediaPreview && (
+    <div className="absolute inset-0 z-0 w-full h-full">
+      {formData.type === "video" ? (
+        <video 
+          autoPlay 
+          muted 
+          loop 
+          className="w-full h-full object-cover block"
+        >
+          <source src={mediaPreview} />
+        </video>
+      ) : (
+        <img 
+          src={mediaPreview} 
+          className="w-full h-full object-cover block" 
+          alt="Full Preview" 
+        />
+      )}
+      {/* Subtle overlay to keep "Change Media" text readable */}
+      <div className="absolute inset-0 bg-black/30 z-[1]"></div>
+    </div>
+  )}
+
+  {/* Overlay Content */}
+  <div className="relative z-10 flex flex-col items-center justify-center text-center w-full h-full">
+    {!mediaPreview ? (
+      <>
+        <img
+          src="/assets/gallery1.png"
+          alt="Upload photo"
+          className="w-12 h-12 mb-4 img-theme"
+          style={{ 
+            filter: "invert(29%) sepia(88%) saturate(1511%) hue-rotate(242deg) brightness(88%) contrast(91%)" 
+          }}
+        />
+        <div className="text-black/60 font-medium text-[15px] font-gilroy_md drop-shadow-sm px-6">
+          <TextTranslate text="Browse to Upload Image"/>
+          <div className="text-black/40 text-xs mt-1 font-normal">
+            (jpg, png, jpeg, mp4 format)
+          </div>
+        </div>
+      </>
+    ) : (
+      <div className="text-white font-medium text-[15px] font-gilroy_md drop-shadow-lg hover:underline px-6">
+        <TextTranslate text="Change Selected Media"/>
+      </div>
+    )}
+    
+    <input
+      type="file"
+      accept=".jpg,.jpeg,.png,.mp4"
+      className="hidden"
+      onChange={handleMediaChange}
+      ref={fileInputRef}
+    />
+  </div>
+</div>
           )}
 
-          {/* Add Story Button */}
-          {storyMedia && (
-            <button
-              type="button"
-              className=" mt-4 rounded-2xl  text-white text-sm font-gilroy_md hover:opacity-90 bg-gradient-custom py-3 w-[200]"
-              onClick={handleAddStory}
-            >
-              {isLoading ? (
-                <>
-                  <ClipLoader
-                    loading={isLoading}
-                    size={10}
-                    data-testid="loader"
-                    aria-label="Loading Spinner"
-                    color="#FFFFFF"
-                  />
-                </>
-              ) : (
-                <><TextTranslate text="Add Your Story"/></>
-              )}
-            </button>
-          )}
+          {/* Action Button */}
+          <div className="w-full mt-3 -mb-1.5 ">
+            {step === 1 ? (
+              <button
+                type="button"
+                className="w-[260px] mx-auto py-2.5 bg-[#5E36B1] hover:bg-[#4d2c91] text-white font-medium rounded-xl text-[16px] transition-all active:scale-[0.98] shadow-md flex justify-center items-center disabled:opacity-80 disabled:cursor-not-allowed"
+                onClick={() => setStep(2)}
+                disabled={!storyMedia}
+              >
+                <TextTranslate text="Next"/>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="w-[260px] mx-auto  py-2.5 bg-[#5E36B1] hover:bg-[#4d2c91] text-white font-medium rounded-xl text-[16px] transition-all active:scale-[0.98] shadow-md flex justify-center items-center disabled:opacity-80"
+                onClick={handleAddStory}
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <ClipLoader loading={isLoading} size={20} color="#FFFFFF" />
+                ) : (
+                  <TextTranslate text="Add Your Story"/>
+                )}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
