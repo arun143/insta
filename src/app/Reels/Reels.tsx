@@ -34,6 +34,8 @@ import ReportSuccessModal from "./ReportSuccessModal";
 import BlockModal from "./BlockModal";
 import { useParams } from "next/navigation";
 import { store } from "../store/store";
+import { showSuccessToast } from "../components/Toast/SuccessToast";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 type ReelType = {
   post_id: string;
   post_videos: { url: string }[];
@@ -84,11 +86,18 @@ export default function Reels() {
   }>({});
 
   const viewedReels = useRef(new Set());
-
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const commentMenuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      // Close more menu if clicking outside
+      if (moreMenuRef.current && !moreMenuRef.current.contains(event.target as Node)) {
         setMoreMenuOpenIndex(null);
+      }
+
+      // Close comment menu if clicking outside
+      if (commentMenuRef.current && !commentMenuRef.current.contains(event.target as Node)) {
+        setCommentMenuOpenIndex(null);
       }
     };
 
@@ -97,7 +106,7 @@ export default function Reels() {
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, []);
+  }, []); // Empty dependency array
 
   const videoRefs = useIntersection((index) => {
     const reelId = reels[index]?.post_id;
@@ -203,91 +212,100 @@ export default function Reels() {
     );
   };
 
-// Update shadow color when current reel changes
-useEffect(() => {
-  const video = videoRefs.current[currentIndex];
-  if (video) {
-    detectVideoColor(video);
-  }
-}, [currentIndex]);
+  // Update shadow color when current reel changes
+  useEffect(() => {
+    const video = videoRefs.current[currentIndex];
+    if (video) {
+      detectVideoColor(video);
+    }
+  }, [currentIndex]);
 
-const dispatch = useAppDispatch();
-const router = useRouter();
-const MyId = Cookies.get("USERID");
-const reelShare = useAppSelector((state) => state.ReelId.share_count);
-console.log("Share count @#1", reelShare);
-const selectedReelId = useAppSelector((state) => state.SelectedReelId.id);
-const [shadowColor, setShadowColor] = useState("rgba(255,255,255,0.35)");
-const [isVolumeOn, setIsVolumeOn] = useState(false);
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+  const MyId = Cookies.get("USERID");
+  const reelShare = useAppSelector((state) => state.ReelId.share_count);
+  console.log("Share count @#1", reelShare);
+  const selectedReelId = useAppSelector((state) => state.SelectedReelId.id);
+  const [shadowColor, setShadowColor] = useState("rgba(255,255,255,0.35)");
+  const [isVolumeOn, setIsVolumeOn] = useState(false);
 
-const [isDarkTheme, setIsDarkTheme] = useState(false);
+  const [isDarkTheme, setIsDarkTheme] = useState(false);
 
-useEffect(() => {
-  const checkTheme = () => {
-    setIsDarkTheme(document.documentElement.classList.contains("dark"));
+  useEffect(() => {
+    const checkTheme = () => {
+      setIsDarkTheme(document.documentElement.classList.contains("dark"));
+    };
+
+    checkTheme();
+
+    const observer = new MutationObserver(checkTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  // Replace the detectVideoColor function with this smoother version
+  const detectVideoColor = (video: HTMLVideoElement) => {
+    try {
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+
+      canvas.width = 50;
+      canvas.height = 50;
+
+      ctx?.drawImage(video, 0, 0, 50, 50);
+
+      const data = ctx?.getImageData(0, 0, 50, 50).data;
+
+      let r = 0,
+        g = 0,
+        b = 0;
+
+      for (let i = 0; i < data!.length; i += 4) {
+        r += data![i];
+        g += data![i + 1];
+        b += data![i + 2];
+      }
+
+      r = r / (data!.length / 4);
+      g = g / (data!.length / 4);
+      b = b / (data!.length / 4);
+
+      if (isDarkTheme) {
+        setShadowColor(
+          `rgba(${Math.min(r + 40, 255)},${Math.min(g + 40, 255)},${Math.min(b + 40, 255)},0.5)`
+        );
+      } else {
+        setShadowColor(
+          `rgba(${r},${g},${b},0.45)`
+        );
+      }
+    } catch (e) {
+      console.warn(
+        "Cannot detect video color due to cross-origin restrictions",
+        e
+      );
+
+      // ✅ Use a default color that doesn't cause flicker
+      setShadowColor(
+        isDarkTheme
+          ? "rgba(255,255,255,0.2)"
+          : "rgba(0,0,0,0.2)"
+      );
+    }
   };
 
-  checkTheme();
 
-  const observer = new MutationObserver(checkTheme);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["class"],
-  });
 
-  return () => observer.disconnect();
-}, []);
+  const [videoLoaded, setVideoLoaded] = useState<{ [key: string]: boolean }>({});
 
-const detectVideoColor = (video: HTMLVideoElement) => {
-  try {
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-
-    canvas.width = 50;
-    canvas.height = 50;
-
-    ctx?.drawImage(video, 0, 0, 50, 50);
-
-    const data = ctx?.getImageData(0, 0, 50, 50).data;
-
-    let r = 0,
-      g = 0,
-      b = 0;
-
-    for (let i = 0; i < data!.length; i += 4) {
-      r += data![i];
-      g += data![i + 1];
-      b += data![i + 2];
-    }
-
-    r = r / (data!.length / 4);
-    g = g / (data!.length / 4);
-    b = b / (data!.length / 4);
-
-    if (isDarkTheme) {
-      // brighter glow for dark mode
-      setShadowColor(
-        `rgba(${Math.min(r + 40, 255)},${Math.min(g + 40, 255)},${Math.min(b + 40, 255)},0.5)`
-      );
-    } else {
-      // use reel color glow for light mode too
-      setShadowColor(
-        `rgba(${r},${g},${b},0.45)`
-      );
-    }
-  } catch (e) {
-    console.warn(
-      "Cannot detect video color due to cross-origin restrictions",
-      e
-    );
-
-    setShadowColor(
-      isDarkTheme
-        ? "rgba(255,255,255,0.25)"
-        : "rgba(0,0,0,0.35)"
-    );
-  }
-};
+  // Add this function to handle video load
+  const handleVideoLoaded = (postId: string) => {
+    setVideoLoaded(prev => ({ ...prev, [postId]: true }));
+  };
 
   useEffect(() => {
     videoRefs.current.forEach((video, index) => {
@@ -303,12 +321,8 @@ const detectVideoColor = (video: HTMLVideoElement) => {
       }
     });
   }, [currentIndex, isVolumeOn]);
-
-  // fetch initial Reel when open from message
-  // fetch initial Reel when open from URL or message
   useEffect(() => {
     const fetchInitialReel = async () => {
-      // Priority: 1. URL param, 2. selectedReelId from Redux
       const idToFetch = urlReelId || selectedReelId;
 
       if (idToFetch) {
@@ -321,28 +335,26 @@ const detectVideoColor = (video: HTMLVideoElement) => {
           if (reel) {
             setReels([reel]);
 
-            // Also update Redux with this reel's data
+            // ✅ Make sure username is included
             dispatch(
               setReelId({
                 id: reel.post_id,
                 share_count: reel.total_share,
-                username: reel.username,
+                username: reel.username,     // ✅ This is important
                 profile_pic: reel.profile_pic,
-                user_id: reel.user_id,
+                user_id: reel.user_id,       // ✅ This is important
               })
             );
 
-            // Find the index of this reel (should be 0 since it's the first)
             setCurrentIndex(0);
           }
         } catch (error) {
-          toast.error("Failed to load the selected reel");
+          showErrorToast("Failed to load the selected reel");
         } finally {
           setLoading(false);
-          setInitialReelLoaded(true); // Move this inside finally
+          setInitialReelLoaded(true);
         }
       } else {
-        // If no ID in URL, just mark as loaded to fetch paginated reels
         setInitialReelLoaded(true);
       }
     };
@@ -352,15 +364,20 @@ const detectVideoColor = (video: HTMLVideoElement) => {
   const reduxReelId = useAppSelector((state) => state.ReelId.id);
   // Use URL param first, fallback to Redux
   const effectiveReelId = urlReelId || reduxReelId;
+  // Replace the scrollToReel function with a smoother version
   const scrollToReel = (direction: "up" | "down") => {
-    const nextIndex =
-      direction === "down" ? currentIndex + 1 : currentIndex - 1;
-
+    const nextIndex = direction === "down" ? currentIndex + 1 : currentIndex - 1;
     const reel = document.querySelectorAll("[data-reel]");
-    if (reel[nextIndex]) {
-      reel[nextIndex].scrollIntoView({ behavior: "smooth" });
 
-      // Also update URL when scrolling via buttons
+    if (reel[nextIndex]) {
+      // Use requestAnimationFrame for smoother scrolling
+      requestAnimationFrame(() => {
+        reel[nextIndex].scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+
       const nextReelId = reels[nextIndex]?.post_id;
       if (nextReelId) {
         window.history.replaceState({}, '', `/Reels/${nextReelId}`);
@@ -442,7 +459,20 @@ const detectVideoColor = (video: HTMLVideoElement) => {
       if (current) observer.unobserve(current);
     };
   }, [fetchReels, hasMore, loading]);
+
   const handleLikeReel = async (reelId: string) => {
+    const target = reels.find((r) => r.post_id === reelId);
+    if (!target) return;
+
+    const isCurrentlyLiked = target.is_likes === "1";
+    const successMessage = isCurrentlyLiked ? "Reel Unliked" : "Reel Liked";
+
+    // Dynamic subline
+    const successSubline = isCurrentlyLiked
+      ? "Like removed from this reel."
+      : "You liked this reel.";
+
+    // 1. Optimistic UI Update
     setReels((prev) =>
       prev.map((r) =>
         r.post_id === reelId
@@ -451,17 +481,39 @@ const detectVideoColor = (video: HTMLVideoElement) => {
             is_likes: r.is_likes === "1" ? "0" : "1",
             total_likes:
               r.is_likes === "1"
-                ? String(Number(r.total_likes) - 1)
+                ? String(Math.max(0, Number(r.total_likes) - 1))
                 : String(Number(r.total_likes) + 1),
           }
           : r
       )
     );
-    toast.success("Reel like updated");
-    await postData("/like_reel", { reel_id: reelId });
+
+    try {
+      // 2. API Call
+      await postData("/like_reel", { reel_id: reelId });
+      showSuccessToast(successMessage, successSubline);
+    } catch (error) {
+      // 3. Rollback on failure
+      setReels((prev) =>
+        prev.map((r) => (r.post_id === reelId ? target : r))
+      );
+      showErrorToast("Failed to update like", "Something went wrong.");
+    }
   };
 
   const handleSaveReel = async (reelId: string, type: string) => {
+    const target = reels.find((r) => r.post_id === reelId);
+    if (!target) return;
+
+    const isCurrentlySaved = target.bookmark === "1";
+    const successMessage = isCurrentlySaved ? "Reel Unsaved" : "Reel Saved";
+
+    // Dynamic subline
+    const successSubline = isCurrentlySaved
+      ? "Removed from your bookmarks."
+      : "Added to your bookmarks.";
+
+    // 1. Optimistic UI Update
     setReels((prev) =>
       prev.map((r) =>
         r.post_id === reelId
@@ -472,11 +524,33 @@ const detectVideoColor = (video: HTMLVideoElement) => {
           : r
       )
     );
-    await postData("/bookmark_post", { post_id: reelId, type });
-    toast.success("Bookmark updated");
+
+    try {
+      // 2. API Call
+      await postData("/bookmark_post", { post_id: reelId, type });
+      showSuccessToast(successMessage, successSubline);
+    } catch (error) {
+      // 3. Rollback on failure
+      setReels((prev) =>
+        prev.map((r) => (r.post_id === reelId ? target : r))
+      );
+      showErrorToast("Failed to save reel", "Something went wrong.");
+    }
   };
 
   const handleFollow = async (userId: string) => {
+    const target = reels.find((r) => r.user_id === userId);
+    if (!target) return;
+
+    const isCurrentlyFollowing = target.is_follow === "1";
+    const successMessage = isCurrentlyFollowing ? "Unfollowed" : "Following";
+
+    // Dynamic subline
+    const successSubline = isCurrentlyFollowing
+      ? "You have unfollowed this user."
+      : "You are now following this user.";
+
+    // 1. Optimistic UI Update
     setReels((prev) =>
       prev.map((r) =>
         r.user_id === userId
@@ -484,8 +558,18 @@ const detectVideoColor = (video: HTMLVideoElement) => {
           : r
       )
     );
-    await postData("/follow", { to_user: userId });
-    toast.success("Follow updated");
+
+    try {
+      // 2. API Call
+      await postData("/follow", { to_user: userId });
+      showSuccessToast(successMessage, successSubline);
+    } catch (error) {
+      // 3. Rollback on failure
+      setReels((prev) =>
+        prev.map((r) => (r.user_id === userId ? { ...r, is_follow: isCurrentlyFollowing ? "1" : "0" } : r))
+      );
+      showErrorToast("Failed to update follow", "Something went wrong.");
+    }
   };
 
   const toggleCaption = (id: string) => {
@@ -496,11 +580,12 @@ const detectVideoColor = (video: HTMLVideoElement) => {
   };
 
   // To open reel from chat
-  const handleUsernameClick = (userId: string) => {
-    // Cookies.set("user_id", userId);
-    dispatch(setUserId(userId));
-
-    router.push("/Profile");
+  const handleUsernameClick = (user: any) => {
+    if (!user?.username) {
+      console.error("Username missing:", user);
+      return;
+    }
+    router.push(`/Profile/${user.username}`);
   };
   const currentReelId = useAppSelector((state) => state.ReelId.id);
   console.log("ffffffffffffffffff", currentReelId);
@@ -520,6 +605,31 @@ const detectVideoColor = (video: HTMLVideoElement) => {
   const [commentMenuOpenIndex, setCommentMenuOpenIndex] = useState<number | null>(null);
   const [shareReelId, setShareReelId] = useState<string | null>(null);
   const modals = useAppSelector((state) => state.modals);
+
+  // Preload adjacent videos for smoother scrolling
+  useEffect(() => {
+    if (reels.length === 0) return;
+
+    const preloadVideo = (index: number) => {
+      if (index >= 0 && index < reels.length) {
+        const video = videoRefs.current[index];
+        if (video && !videoLoaded[reels[index]?.post_id]) {
+          video.load();
+        }
+      }
+    };
+
+    // Preload next and previous videos
+    preloadVideo(currentIndex - 1);
+    preloadVideo(currentIndex + 1);
+  }, [currentIndex, reels, videoLoaded]);
+
+  // Handle hashtag click
+  const handleHashtagClick = (hashtagName: string) => {
+    const cleanTagName = hashtagName.replace(/^#/, '');
+    const encodedTagName = encodeURIComponent(cleanTagName);
+    router.push(`/Hashtag/${encodedTagName}`);
+  };
 
   return (
     <>
@@ -552,17 +662,24 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                 >
                   {/* Glow background for desktop */}
                   {/* Glow background for desktop with smooth transition */}
+
+                  {/* Glow background - only on desktop, positioned behind the video */}
                   <div
-                    className="hidden xl:block absolute -inset-10 rounded-3xl blur-3xl opacity-60 dark:opacity-30 -z-10 transition-all duration-500"
+                    className="hidden md:block absolute -inset-10 rounded-3xl blur-3xl opacity-60 dark:opacity-30 -z-10 transition-all duration-500"
                     style={{ background: shadowColor }}
                   />
                   <video
-
-                    onLoadedData={(e) => detectVideoColor(e.currentTarget)}
-                    ref={(el) => (videoRefs.current[index] = el)}
+                    onLoadedData={(e) => {
+                      detectVideoColor(e.currentTarget);
+                      handleVideoLoaded(reel.post_id);
+                    }}
+                    ref={(el) => { videoRefs.current[index] = el }}
                     data-index={index}
                     src={reel.post_videos[0]?.url}
-                    className="w-full h-full object-cover rounded-[5px] relative z-10"
+                    className="w-full h-full object-cover rounded-[5px] relative z-10 transition-opacity duration-300"
+                    style={{
+                      opacity: videoLoaded[reel.post_id] ? 1 : 0,
+                    }}
                     loop
                     muted={Muted}
                     playsInline
@@ -578,6 +695,12 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                       }
                     }}
                   />
+
+                  {!videoLoaded[reel.post_id] && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-[var(--bg-primary)] z-10">
+                      <div className="w-10 h-10 border-4 border-[var(--text-primary)] border-t-transparent rounded-full animate-spin"></div>
+                    </div>
+                  )}
                   {!isPlaying && (
                     <div
                       className="absolute inset-0 flex flex-col items-center justify-center gap-3 cursor-pointer z-20"
@@ -652,7 +775,19 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                           if (!text) return null;
                           return text.split(/(\s+)/).map((part, i) => {
                             if (part.startsWith("#")) {
-                              return <span key={i} style={{ color: hashtagColor }}>{part}</span>;
+                              return (
+                                <span
+                                  key={i}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleHashtagClick(part);
+                                  }}
+                                  style={{ color: hashtagColor, cursor: "pointer" }}
+                                  className="hover:underline"
+                                >
+                                  {part}
+                                </span>
+                              );
                             }
                             return part;
                           });
@@ -661,7 +796,11 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                         return (
                           <>
                             {/* Mobile: Inside video at bottom */}
-                            <div className="absolute bottom-20 left-3 right-20 text-white block xl:hidden z-20">
+                            {/* Mobile: Inside video right side */}
+                            {/*   <div className="absolute bottom-20 left-3 right-20 text-white block xl:hidden z-20"> */}
+                            <div className="absolute right-20 left-3  bottom-20   md:hidden z-20 bg-transparent">
+                              {/* Buttons content remains the same */}
+
                               <div className="flex items-center gap-2 mb-2">
                                 <img
                                   src={reel.profile_pic}
@@ -669,8 +808,8 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                                   className="w-9 h-9 rounded-full object-cover border border-white/20"
                                 />
                                 <span
-                                  onClick={() => handleUsernameClick(reel.user_id)}
-                                  className="font-bold text-xs cursor-pointer hover:underline"
+                                  onClick={() => handleUsernameClick(reel)}
+                                  className="font-bold text-xs cursor-pointer text-white sm:text-[var(--text-primary)] "
                                 >
                                   {reel.username}
                                 </span>
@@ -685,16 +824,20 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                                 )}
                               </div>
 
-                              <div className="text-xs text-white pointer-events-auto leading-snug pr-2">
+                              <div className="text-white sm:text-[#6B7280] text-xs pointer-events-auto leading-snug pr-2">
                                 <div
                                   className={`${expandedCaptions[reel.post_id] ? "" : "line-clamp-2"} cursor-pointer`}
                                   onClick={() => reel.text?.length > 60 && toggleCaption(reel.post_id)}
                                 >
-                                  <p>{renderCaption(reel.text, "#6B7280")}</p>
+                                  {/* We pass 'currentColor' so that renderCaption uses the color 
+                                    defined by the Tailwind classes on the parent div 
+                                  */}
+                                  <p>{renderCaption(reel.text, "currentColor")}</p>
                                 </div>
+
                                 {reel.text?.length > 60 && (
                                   <button
-                                    className="text-[var(--text-secondary)] font-semibold mt-1 text-xs"
+                                    className="text-white sm:text-[var(--text-secondary)] font-semibold mt-1 text-xs"
                                     onClick={() => toggleCaption(reel.post_id)}
                                   >
                                     {expandedCaptions[reel.post_id] ? "less" : "more"}
@@ -716,8 +859,8 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                                   className="w-9 h-9 rounded-full object-cover border border-[var(--border-color)]"
                                 />
                                 <span
-                                  onClick={() => handleUsernameClick(reel.user_id)}
-                                  className="font-bold text-sm cursor-pointer hover:underline"
+                                  onClick={() => handleUsernameClick(reel)}
+                                  className="font-bold text-sm cursor-pointer "
                                 >
                                   {reel.username}
                                 </span>
@@ -740,7 +883,7 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                                   <p>{renderCaption(reel.text, "var(--text-secondary)")}</p>
                                 </div>
                                 {reel.text?.length > 80 && (
-                                  <button 
+                                  <button
                                     className="text-[var(--text-secondary)] font-semibold mt-1"
                                     onClick={() => toggleCaption(reel.post_id)}
                                   >
@@ -793,7 +936,7 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                           </p>
 
                           {commentMenuOpenIndex === index && (
-                            <div className="absolute left-full ml-3 top-0 z-[9999] lg:right-full lg:left-auto lg:mr-3">
+                            <div ref={commentMenuRef} className="absolute left-full ml-3 top-0 z-[9999] lg:right-full lg:left-auto lg:mr-3">
                               <ReelComment
                                 videoSrc={reel.post_videos[0]?.url}
                                 postId={reel.post_id}
@@ -830,10 +973,20 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                         </div>
 
                         {/* More Button */}
+                        {/* More Button */}
                         <div className="group relative flex flex-col items-center mb-2">
                           <button
                             className="p-2 text-white hover:opacity-70 transition"
                             onClick={() => {
+                              // ✅ Set the username and user_id in Redux before opening the modal
+                              console.log("Setting username in Redux:", reel.username); // Debug log
+                              dispatch(setReelId({
+                                id: reel.user_id,
+                                username: reel.username,      // ✅ This is important
+                                share_count: reel.total_share,
+                                profile_pic: reel.profile_pic,
+                                user_id: reel.user_id,
+                              }));
                               dispatch(setMenuType("more"));
                               setMoreMenuOpenIndex(moreMenuOpenIndex === index ? null : index);
                             }}
@@ -842,7 +995,7 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                           </button>
 
                           {moreMenuOpenIndex === index && (
-                            <div className="absolute right-full  -top-2 -translate-y-1/2 z-[9999]">
+                            <div ref={moreMenuRef} className="absolute right-full -top-2 -translate-y-1/2 z-[9999]">
                               <MoreMenu onClose={() => setMoreMenuOpenIndex(null)} />
                             </div>
                           )}
@@ -854,7 +1007,7 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                             src={reel.profile_pic}
                             className="w-full h-full object-cover cursor-pointer"
                             alt="user"
-                            onClick={() => handleUsernameClick(reel.user_id)}
+                            onClick={() => handleUsernameClick(reel)}
                           />
                         </div>
                       </div>
@@ -865,11 +1018,19 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                         <div className="group relative flex flex-col items-center">
                           <button
                             onClick={() => handleLikeReel(reel.post_id)}
-                            className="p-2 text-[var(--text-primary)] hover:opacity-70 transition-transform active:scale-125"
+                            className="pt-2 text-[var(--text-primary)]  transition-transform active:scale-125"
                           >
                             {reel.is_likes === "1"
-                              ? <FiHeart size={26} fill="#FF3040" color="#FF3040" />
-                              : <FiHeart size={26} />}
+                              ? <img
+                                src="/assets/filled_heart.png"
+                                alt="Snapta"
+                                className=" w-6 h-6"
+                              />
+                              : <img
+                                src="/assets/reelheart.png"
+                                alt="Snapta"
+                                className="img-theme w-6 h-6"
+                              />}
                           </button>
 
                           <div className="absolute left-[35px] top-[40px] -translate-y-1/2 hidden group-hover:block bg-[var(--bg-secondary)] text-[var(--text-primary)] text-[12px] font-normal py-0.5 px-2 border border-[var(--border-color)]/80 rounded-[2px] shadow-xl whitespace-nowrap z-50 pointer-events-none">
@@ -885,9 +1046,13 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                             onClick={() => {
                               setCommentMenuOpenIndex(commentMenuOpenIndex === index ? null : index);
                             }}
-                            className="p-2 text-[var(--text-primary)] hover:opacity-70 transition"
+                            className="pt-2 text-[var(--text-primary)]  transition"
                           >
-                            <FiMessageCircle size={26} />
+                            <img
+                              src="/assets/reelcomment.png"
+                              alt="Snapta"
+                              className="img-theme w-6 h-6"
+                            />
                           </button>
                           <div
                             className={`absolute left-[35px] top-[40px] -translate-y-1/2 
@@ -898,7 +1063,7 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                           </div>
                           <p className="text-xs font-semibold text-[var(--text-primary)]">{reel.total_comments}</p>
                           {commentMenuOpenIndex === index && (
-                            <div className="absolute left-full ml-3 top-0 z-[9999] lg:right-full lg:left-auto lg:mr-3">
+                            <div ref={commentMenuRef} className="absolute left-full ml-3 top-0 z-[9999] lg:right-full lg:left-auto lg:mr-3">
                               <ReelComment
                                 videoSrc={reel.post_videos[0]?.url}
                                 postId={reel.post_id}
@@ -915,9 +1080,13 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                         <div className="group relative flex flex-col items-center">
                           <button
                             onClick={() => openShareReelModal(reel)}
-                            className="p-2 text-[var(--text-primary)] hover:opacity-70 transition"
+                            className="pt-2 text-[var(--text-primary)]  transition"
                           >
-                            <LuSend size={26} />
+                            <img
+                              src="/assets/reelsend.png"
+                              alt="Snapta"
+                              className="img-theme w-6 h-6"
+                            />
                           </button>
                           <div className="absolute left-[35px] top-[40px] -translate-y-1/2 hidden group-hover:block bg-[var(--bg-secondary)] text-[var(--text-primary)] text-[12px] font-normal py-0.5 px-2 border border-[var(--border-color)]/80 rounded-[2px] shadow-xl whitespace-nowrap z-50 pointer-events-none">
                             Share
@@ -929,9 +1098,17 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                         <div className="group relative flex flex-col items-center">
                           <button
                             onClick={() => handleSaveReel(reel.post_id, reel.post_type)}
-                            className="p-2 text-[var(--text-primary)] hover:opacity-70 transition"
+                            className="p-2 text-[var(--text-primary)] transition"
                           >
-                            {reel.bookmark === "1" ? <FiBookmark size={26} fill="var(--text-primary)" /> : <FiBookmark size={26} />}
+                            {reel.bookmark === "1" ? <img
+                              src="/assets/filled_save.png"
+                              alt="Snapta"
+                              className="img-theme w-6 h-6"
+                            /> : <img
+                              src="/assets/reelsave.png"
+                              alt="Snapta"
+                              className="img-theme w-6 h-6"
+                            />}
                           </button>
                           <div className="absolute left-[35px] top-[40px] -translate-y-1/2 hidden group-hover:block bg-[var(--bg-secondary)] text-[var(--text-primary)] text-[12px] font-normal py-0.5 px-2 border border-[var(--border-color)]/80 rounded-[2px] shadow-xl whitespace-nowrap z-50 pointer-events-none">
                             Save
@@ -939,10 +1116,20 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                         </div>
 
                         {/* More Button */}
+                        {/* More Button - Desktop */}
                         <div className="group relative flex flex-col items-center">
                           <button
-                            className="p-2 text-[var(--text-primary)] hover:opacity-70 transition"
+                            className="p-2 text-[var(--text-primary)] transition"
                             onClick={() => {
+                              // ✅ Set the username and user_id in Redux before opening the modal
+                              console.log("Setting username in Redux:", reel.username); // Debug log
+                              dispatch(setReelId({
+                                id: reel.user_id,
+                                username: reel.username,      // ✅ This is important
+                                share_count: reel.total_share,
+                                profile_pic: reel.profile_pic,
+                                user_id: reel.user_id,
+                              }));
                               dispatch(setMenuType("more"));
                               setMoreMenuOpenIndex(moreMenuOpenIndex === index ? null : index);
                             }}
@@ -951,7 +1138,7 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                           </button>
 
                           {moreMenuOpenIndex === index && (
-                            <div className="absolute bottom-full left-0 md:left-auto md:right-0 lg:left-0 z-[9999]">
+                            <div ref={moreMenuRef} className="absolute bottom-full left-0 md:left-auto md:right-0 lg:left-0 z-[9999]">
                               <MoreMenu onClose={() => setMoreMenuOpenIndex(null)} />
                             </div>
                           )}
@@ -967,7 +1154,7 @@ const detectVideoColor = (video: HTMLVideoElement) => {
                             src={reel.profile_pic}
                             className="w-full h-full object-cover cursor-pointer"
                             alt="user"
-                            onClick={() => handleUsernameClick(reel.user_id)}
+                            onClick={() => handleUsernameClick(reel)}
                           />
                         </div>
                       </div>

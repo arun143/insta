@@ -16,8 +16,9 @@ const TermsConditions: React.FC<Props> = ({ onBack }) => {
   const termsConditionsHTML = data?.terms;
 
   return (
+    // <div className="bg-[var(--bg-primary)] rounded-lg h-auto lg:w-[90%] 2xl:w-[70%] w-[95%] mx-auto">
     <div
-      className="bg-[var(--bg-primary)] rounded-lg sm:p-6 p-4 lg:w-[90%] 2xl:w-[70%] w-[95%] h-auto max-h-[95vh] overflow-y-auto theme-scrollbar  shadow-lg"
+      className="bg-[var(--bg-primary)] rounded-lg sm:p-6 p-4 lg:w-[90%] 2xl:w-[70%] w-[95%] h-auto   shadow-lg"
       style={{ boxShadow: "0px 1px 11.9px 0px #0000000F" }}
     >
       {/* Header Section */}

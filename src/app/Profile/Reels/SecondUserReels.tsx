@@ -17,10 +17,13 @@ function SecondUserAllReels() {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const hasFetchedPageOneRef = useRef(false);
-  const userId = useAppSelector((state) => state.userid.userId);
+  
+  // Change: Pull the target ID from the viewedUser slice
+  const targetUserId = useAppSelector((state) => state.viewedUser.viewedUserId);
 
   useEffect(() => {
-    if (!userId) return;
+    // Change: Ensure we have a target ID before fetching
+    if (!targetUserId) return;
 
     const fetchPosts = async () => {
       if (!hasMore || (isLoadingMore && pageNo !== 1)) return;
@@ -34,7 +37,7 @@ function SecondUserAllReels() {
         setIsLoadingMore(true);
 
         const response = await postData("/second_user_all_reel_pagination", {
-          to_user_id: userId,
+          to_user_id: targetUserId, // Change: Use targetUserId
           page_no: pageNo,
         });
 
@@ -51,7 +54,7 @@ function SecondUserAllReels() {
     };
 
     fetchPosts();
-  }, [pageNo, userId]);
+  }, [pageNo, targetUserId]); // Change: Depend on targetUserId
 
   // Reset logic for new user selection
   useEffect(() => {
@@ -60,7 +63,7 @@ function SecondUserAllReels() {
     setHasMore(true);
     setIsInitialLoading(true);
     hasFetchedPageOneRef.current = false;
-  }, [userId]);
+  }, [targetUserId]); // Change: Reset when targetUserId changes
 
   const observer = useRef<IntersectionObserver | null>(null);
   const lastPostRef = useCallback(
@@ -98,7 +101,7 @@ function SecondUserAllReels() {
             </div>
           ) : AllPosts.length > 0 ? (
             <div className="w-full animate-in fade-in duration-500">
-              <div className="grid grid-cols-3 gap-0.5 sm:gap-1 w-full">
+              <div className="grid grid-cols-3 gap-[1px] sm:gap-1 w-full">
                 {AllPosts.map((reel, index) => {
                   const isLastPost = index === AllPosts.length - 1;
                   const videoUrl = reel.video[0]?.reel_video;

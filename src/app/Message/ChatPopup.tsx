@@ -65,8 +65,8 @@ export default function ChatPopup() {
       <div className="bg-[var(--modal-color)] rounded-3xl shadow-2xl w-full max-w-[420px] md:max-w-[550px] overflow-hidden pb-4 animate-in fade-in zoom-in duration-200">
         
         {/* Header */}
-        <div className="relative flex items-center justify-center px-4 py-4 border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
-          <button onClick={handleClose} className="absolute left-3.5 text-[var(--text-primary)]/80 hover:text-[var(--text-primary)] transition-colors">
+        <div className="relative flex items-center justify-center px-4 sm:px-6 py-4 border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
+          <button onClick={handleClose} className="absolute left-5 text-[var(--text-primary)]/80 hover:text-[var(--text-primary)] transition-colors">
             <X size={24} />
           </button>
           <h2 className="text-[var(--text-primary)] font-medium text-[16px] translate-y-0.5">
@@ -75,7 +75,7 @@ export default function ChatPopup() {
         </div>
 
         {/* Search Input Section */}
-        <div className="flex items-center px-4 py-2 border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
+        <div className="flex items-center px-4 sm:px-6 py-2 border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
           <span className="text-[var(--text-primary)] font-bold text-[15px] mr-4">To:</span>
           <input 
             type="text"
@@ -88,7 +88,7 @@ export default function ChatPopup() {
 
         {/* Suggested List Area */}
         <div className="max-h-[350px] overflow-y-auto scrollbar-hide">
-          <div className="px-4 py-2 pt-3">
+          <div className="px-4 sm:px-6 py-2 pt-3">
             <p className="text-[var(--text-primary)] font-medium text-[14px]">Suggested</p>
           </div>
           
@@ -97,7 +97,7 @@ export default function ChatPopup() {
               <div 
                 key={user.user_id}
                 onClick={() => setSelectedTempUser(user)}
-                className="flex items-center justify-between px-4 py-2 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] cursor-pointer transition-colors group"
+                className="flex items-center justify-between px-4 sm:px-6 py-2 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] cursor-pointer transition-colors group"
               >
                 <div className="flex items-center gap-3">
                   <img 
@@ -129,11 +129,11 @@ export default function ChatPopup() {
         </div>
 
         {/* Footer Chat Button */}
-        <div className="px-4 mt-4 mx-auto flex justify-center w-full">
+        <div className="px-4 sm:px-6 mt-4 mx-auto flex justify-center w-full">
   <button 
     onClick={handleChatRedirect}
     disabled={!selectedTempUser}
-    className="w-[260px] py-3 bg-[#341F60] hover:bg-[#6C47B7] disabled:opacity-80 disabled:cursor-not-allowed text-white font-bold rounded-xl text-[15px] transition-all active:scale-[0.98] shadow-lg"
+    className="w-full py-3 bg-[#341F60] hover:bg-[#6C47B7] disabled:opacity-80 disabled:cursor-not-allowed text-white font-bold rounded-xl text-[15px] transition-all active:scale-[0.98] shadow-lg"
   >
     Chat
   </button>

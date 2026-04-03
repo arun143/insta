@@ -18,6 +18,8 @@ import formatDateTime from "../components/formatDateMonthTime";
 import { getGlobalMuted, setGlobalMuted } from "../utils/globalMute";
 import TextTranslate from "../utils/TextTranslate";
 import { useTranslateText } from "../hooks/useTranslate";
+import { showSuccessToast } from "../components/Toast/SuccessToast";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 
 
 // ===========================================
@@ -177,42 +179,42 @@ const ReelComment: React.FC<DialogBoxProps> = ({
     }
   }, [ReelDetails]);
 
-  const handleBookmarkReel = async (postId: number, postType: string) => {
-    if (!localReelDetails) return;
+  // const handleBookmarkReel = async (postId: number, postType: string) => {
+  //   if (!localReelDetails) return;
 
-    // Immediately update UI
-    setLocalReelDetails({
-      ...localReelDetails,
-      is_bookmark: localReelDetails.is_bookmark === "1" ? "0" : "1",
-    });
+  //   // Immediately update UI
+  //   setLocalReelDetails({
+  //     ...localReelDetails,
+  //     is_bookmark: localReelDetails.is_bookmark === "1" ? "0" : "1",
+  //   });
 
-    try {
-      await postData("/bookmark_post", { post_id: postId, type: postType });
-      toast.success("Bookmarked Post");
-    } catch (error) {
-      toast.error("Failed to bookmark");
-      // Optionally revert UI back to previous state
-      setLocalReelDetails(ReelDetails);
-    }
-  };
+  //   try {
+  //     await postData("/bookmark_post", { post_id: postId, type: postType });
+  //     toast.success("Bookmarked Post");
+  //   } catch (error) {
+  //     toast.error("Failed to bookmark");
+  //     // Optionally revert UI back to previous state
+  //     setLocalReelDetails(ReelDetails);
+  //   }
+  // };
 
-  const handleLikeReel = async (postId: number) => {
-    if (!localReelDetails) return;
+  // const handleLikeReel = async (postId: number) => {
+  //   if (!localReelDetails) return;
 
-    setLocalReelDetails({
-      ...localReelDetails,
-      is_liked: localReelDetails.is_liked === "1" ? "0" : "1",
-      total_like:
-        localReelDetails.is_liked === "1"
-          ? String(Number(localReelDetails.total_like) - 1)
-          : String(Number(localReelDetails.total_like) + 1),
-    });
+  //   setLocalReelDetails({
+  //     ...localReelDetails,
+  //     is_liked: localReelDetails.is_liked === "1" ? "0" : "1",
+  //     total_like:
+  //       localReelDetails.is_liked === "1"
+  //         ? String(Number(localReelDetails.total_like) - 1)
+  //         : String(Number(localReelDetails.total_like) + 1),
+  //   });
 
-    try {
-      const response = await postData("/like_reel", { reel_id: postId });
-      toast.success(response?.message);
-    } catch (error) { }
-  };
+  //   try {
+  //     const response = await postData("/like_reel", { reel_id: postId });
+  //     showSuccessToast(response?.message);
+  //   } catch (error) { }
+  // };
 
   // Add the main comment
   const handleToggleReplies = async (commentId: string) => {
@@ -236,7 +238,7 @@ const ReelComment: React.FC<DialogBoxProps> = ({
           }));
         }
       } catch (error: any) {
-        toast.error(error?.data?.message || "Failed to fetch replies.");
+        showErrorToast(error?.data?.message  || "Failed to fetch replies." , "Something went wrong.");
       }
     }
   };
@@ -289,12 +291,12 @@ const ReelComment: React.FC<DialogBoxProps> = ({
       setPageNo(totalPages);
       setHasMoreComments(page <= totalPages);
     } catch (error) {
-      toast.error("Failed to fetch comments.");
+      showErrorToast("Failed to fetch comments." , "Something went wrong.");
     }
     setLoadingMore(false);
   };
 
-  const handleLikeComment = async (commentId: string) => {
+ const handleLikeComment = async (commentId: string) => {
     let previousComments: any[] = [];
     let actionType: "liked" | "unliked" = "liked";
 
@@ -302,7 +304,6 @@ const ReelComment: React.FC<DialogBoxProps> = ({
       previousComments = prevComments;
       return prevComments.map((comment) => {
         if (comment.comment_id === commentId) {
-          // Robust check for various truthy values (true, "1", 1)
           const isCurrentlyLiked =
             comment.is_like === true ||
             comment.is_like === "1" ||
@@ -323,17 +324,20 @@ const ReelComment: React.FC<DialogBoxProps> = ({
     });
 
     try {
-      const response = await postData("/comment_like_reel", {
+      await postData("/comment_like_reel", {
         reel_id: postId,
         reel_comment_id: commentId,
       });
 
-      // Perfect toast feedback
-      toast.success(actionType === "liked" ? "Liked comment" : "Unliked comment");
+      // Added sublines to Success Toast
+      showSuccessToast(
+        actionType === "liked" ? "Liked comment" : "Unliked comment",
+        actionType === "liked" ? "You liked this comment." : "Removed from liked comments."
+      );
     } catch (error: any) {
-      // Revert to previous state on failure
       setComments(previousComments);
-      toast.error(error?.data?.message || "Failed to update like");
+      // Added subline to Error Toast
+      showErrorToast(error?.data?.message || "Failed to update like", "Something went wrong.");
     }
   };
 
@@ -374,16 +378,20 @@ const ReelComment: React.FC<DialogBoxProps> = ({
     });
 
     try {
-      const response = await postData("/sub_comment_like_reel", {
+      await postData("/sub_comment_like_reel", {
         reel_id: postId,
         reel_sub_comment_id: subCommentId,
       });
 
-      toast.success(actionType === "liked" ? "Liked reply" : "Unliked reply");
+      // Added sublines to Success Toast
+      showSuccessToast(
+        actionType === "liked" ? "Liked reply" : "Unliked reply",
+        actionType === "liked" ? "You liked this reply." : "Like removed from reply."
+      );
     } catch (error: any) {
-      // Revert on failure
       setReplies(previousRepliesState);
-      toast.error(error?.data?.message || "Failed to update like");
+      // Added subline to Error Toast
+      showErrorToast(error?.data?.message || "Failed to update like", "Something went wrong.");
     }
   };
   // To share reel
@@ -433,8 +441,8 @@ const ReelComment: React.FC<DialogBoxProps> = ({
           }));
         }
       } catch (error: any) {
-        toast.error(
-          error?.data?.message || "Failed to fetch subcomment replies."
+        showErrorToast(
+          error?.data?.message || "Failed to fetch subcomment replies." , "Something went wrong."
         );
       }
     }
@@ -490,9 +498,22 @@ const ReelComment: React.FC<DialogBoxProps> = ({
   };
 
   const [sending, setSending] = useState(false);
-  const handleAddComment = async () => {
+
+
+const handleAddComment = async () => {
     try {
       setSending(true);
+      
+      // Determine what kind of comment we are adding for the toast subline
+      const isNestedReply = replyToCommentId && replyToSubcommentId;
+      const isReply = replyToCommentId && !replyToSubcommentId;
+      
+      const successSubline = isNestedReply 
+        ? "Your reply to the thread has been added." 
+        : isReply 
+        ? "Your reply has been added." 
+        : "Your comment is now live.";
+
       // Top-Level Comment
       if (!replyToCommentId && !replyToSubcommentId) {
         await postData("/reel_add_comment", {
@@ -526,13 +547,17 @@ const ReelComment: React.FC<DialogBoxProps> = ({
         handleGetReplyComments(replyToSubcommentId, replyToCommentId, true);
       }
 
-      // Reset input and show toast
-      toast.success("Comment Added Successfully!");
+      // Reset input and show toast with custom subline
+      showSuccessToast("Comment Added Successfully!", successSubline);
       onCommentSuccess();
       setText("");
       resetReplyState();
     } catch (error: any) {
-      toast.error(error?.data?.message || "Failed to add comment.");
+      // Error toast with descriptive subline
+      showErrorToast(
+        error?.data?.message || "Failed to add comment.", 
+        "Something went wrong."
+      );
     } finally {
       setSending(false);
     }
@@ -561,38 +586,62 @@ const ReelComment: React.FC<DialogBoxProps> = ({
   console.log("Video source 12@3", videoSrc)
 
 
-  const handleLikeSubcommentReply = async (
-    subCommentId: string, // this is the parent key in subCommentReplies
-    replyId: string
-  ) => {
-    setSubCommentReplies((prevReplies) => ({
+const handleLikeSubcommentReply = async (
+  subCommentId: string, // this is the parent key in subCommentReplies
+  replyId: string
+) => {
+  let previousState: any;
+  let actionType: "liked" | "unliked" = "liked";
+
+  setSubCommentReplies((prevReplies) => {
+    previousState = prevReplies;
+    const currentReplies = prevReplies[subCommentId] || [];
+    
+    return {
       ...prevReplies,
-      [subCommentId]: prevReplies[subCommentId]?.map((subReply) => {
+      [subCommentId]: currentReplies.map((subReply) => {
         if (subReply.post_reply_id === replyId) {
-          const isLiked = subReply.is_like === true;
+          const isCurrentlyLiked = 
+            subReply.is_like === true || 
+            subReply.is_like === "1" || 
+            subReply.is_like === 1;
+          
+          actionType = isCurrentlyLiked ? "unliked" : "liked";
+          
           return {
             ...subReply,
-            is_like: !isLiked,
-            total_like_count: isLiked
-              ? subReply.total_like_count - 1
-              : subReply.total_like_count + 1,
+            is_like: !isCurrentlyLiked,
+            total_like_count: isCurrentlyLiked
+              ? Math.max(0, (subReply.total_like_count || 0) - 1)
+              : (subReply.total_like_count || 0) + 1,
           };
         }
         return subReply;
       }),
-    }));
+    };
+  });
 
-    try {
-      const response = await postData("/reply_like_reel", {
-        reel_subcomment_id: subCommentId,
-        reel_reply_id: replyId,
-      });
-      toast.success(response?.message);
-    } catch (error) {
-      toast.error("Failed to like sub-comment reply");
-      // Optionally, rollback here if needed
-    }
-  };
+  try {
+    const response = await postData("/reply_like_reel", {
+      reel_subcomment_id: subCommentId,
+      reel_reply_id: replyId,
+    });
+    
+    // Updated with sublines
+    showSuccessToast(
+      actionType === "liked" ? "Liked reply" : "Unliked reply",
+      actionType === "liked" ? "You liked this reply." : "Like removed from reply."
+    );
+  } catch (error) {
+    // Revert on failure
+    setSubCommentReplies(previousState);
+    
+    // Updated with subline
+    showErrorToast("Failed to update reply like", "Something went wrong.");
+  }
+};
+
+
   console.log("Reel Details @#12", getGlobalMuted);
 
   return (
@@ -765,41 +814,106 @@ const ReelComment: React.FC<DialogBoxProps> = ({
                           </button>
                         </div>
                       )}
+{showReplies[comment.comment_id] && (
+  <div className="mt-3 space-y-3">
+    {replies[comment.comment_id]?.map((reply) => (
+      <div key={reply.comment_id} className="flex gap-3">
+        <div className="w-6 h-6 rounded-full overflow-hidden flex-shrink-0">
+          <img
+            src={reply.profile_pic}
+            alt="profile"
+            className="w-full h-full object-cover"
+          />
+        </div>
+        <div className="flex-1">
+          <div className="flex justify-between">
+            <div className="text-xs">
+              <span className="font-bold mr-2">{reply.username}</span>
+              <span className="text-[var(--text-secondary)]">{reply.text}</span>
+            </div>
+            <button onClick={() => handleLikeSubComment(postId, reply.reel_sub_comment_id, reply.comment_id)}>
+              <img
+                src={reply.is_like ? "/assets/filled_heart.png" : "/assets/heart1.png"}
+                className={`w-[10px] h-[10px] ${
+                  !reply.is_like ? "opacity-60 img-theme" : ""
+                }`}
+              />
+            </button>
+          </div>
+          <div className="flex gap-3 mt-1 text-[10px] text-[var(--text-secondary)]">
+            <span>{formatTimeAgo(reply.created_at)}</span>
+            <button onClick={() => handleSubcommentReply(reply.reel_sub_comment_id, reply.comment_id, reply.username)}>
+              Reply
+            </button>
+          </div>
 
-                      {showReplies[comment.comment_id] && (
-                        <div className="mt-3 space-y-3">
-                          {replies[comment.comment_id]?.map((reply) => (
-                            <div key={reply.comment_id} className="flex gap-3">
-                              <div className="w-6 h-6 rounded-full overflow-hidden flex-shrink-0">
-                                <img
-                                  src={reply.profile_pic}
-                                  alt="profile"
-                                  className="w-full h-full object-cover"
-                                />
-                              </div>
-                              <div className="flex-1">
-                                <div className="flex justify-between">
-                                  <div className="text-xs">
-                                    <span className="font-bold mr-2">{reply.username}</span>
-                                    <span className="text-[var(--text-secondary)]">{reply.text}</span>
-                                  </div>
-                                  <button onClick={() => handleLikeSubComment(postId, reply.reel_sub_comment_id, reply.comment_id)}>
-                                    <img
-  src={reply.is_like ? "/assets/filled_heart.png" : "/assets/heart1.png"}
-  className={`w-[10px] h-[10px] ${
-    !reply.is_like ? "opacity-60 img-theme" : ""
-  }`}
-/>  </button>
-                                </div>
-                                <div className="flex gap-3 mt-1 text-[10px] text-[var(--text-secondary)]">
-                                  <span>{formatTimeAgo(reply.created_at)}</span>
-                                  <button onClick={() => handleSubcommentReply(reply.reel_sub_comment_id, reply.comment_id, reply.username)}>Reply</button>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
+          {/* ADD THIS SECTION: Subcomment show/hide button for 3rd level replies */}
+          {reply.total_reply_count > 0 && (
+            <div className="mt-2 flex items-center gap-4">
+              <div className="w-6 border-t border-[var(--border-colordark)]"></div>
+              <button
+                className="text-[10px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                onClick={() => handleToggleSubCommentReplies(
+                  reply.reel_sub_comment_id,
+                  reply.comment_id
+                )}
+              >
+                {subCommentReplies[reply.reel_sub_comment_id]
+                  ? "Hide replies"
+                  : `View replies (${reply.total_reply_count})`}
+              </button>
+            </div>
+          )}
+
+          {/* ADD THIS SECTION: Display nested replies (3rd level) */}
+          {subCommentReplies[reply.reel_sub_comment_id]?.map((subReply) => (
+            <div key={subReply.post_reply_id} className="mt-3 ml-6 space-y-3">
+              <div className="flex gap-3">
+                <div className="w-5 h-5 rounded-full overflow-hidden flex-shrink-0">
+                  <img
+                    src={subReply.profile_pic}
+                    alt="profile"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="flex-1">
+                  <div className="flex justify-between items-start">
+                    <div className="text-xs flex-1">
+                      <span className="font-bold mr-2 text-[11px]">{subReply.username}</span>
+                      <span className="text-[var(--text-secondary)] text-[11px] break-words">
+                        {subReply.text}
+                      </span>
+                    </div>
+                    <button 
+                      className="ml-2 flex-shrink-0"
+                      onClick={() => handleLikeSubcommentReply(
+                        String(subReply.reel_subcomment_id),
+                        subReply.post_reply_id
                       )}
+                    >
+                      <img
+                        src={subReply?.is_like === true ? "/assets/filled_heart.png" : "/assets/heart1.png"}
+                        className={`w-[9px] h-[9px] ${
+                          !subReply?.is_like ? "opacity-60 img-theme" : ""
+                        }`}
+                      />
+                    </button>
+                  </div>
+                  <div className="flex gap-2 mt-1 text-[9px] text-[var(--text-secondary)]">
+                    <span>{formatTimeAgo(subReply.created_at)}</span>
+                    {subReply.total_like_count > 0 && (
+                      <span>{subReply.total_like_count} likes</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    ))}
+  </div>
+)}
                     </div>
                   </div>
                 </div>

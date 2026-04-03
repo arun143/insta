@@ -5,6 +5,8 @@ import axios from "axios";
 import Cookies from "js-cookie";
 import { ClipLoader } from "react-spinners";
 import { useRouter } from "next/navigation";
+import { showSuccessToast } from "../components/Toast/SuccessToast";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 
 function Page3() {
   const token = Cookies.get("Snapta_Admin_Token");
@@ -62,11 +64,11 @@ function Page3() {
         }
       );
 
-      toast.success("Configuration saved successfully!");
+      showSuccessToast("Configuration saved successfully!" , "You can now proceed to the next step.");
       setIsEdited(false);
       router.push("/snapta-install-4");
     } catch (error) {
-      toast.error("Failed to save configuration.");
+    showErrorToast("Failed to save configuration." , "Something went wrong.");
       console.error("Error saving configuration:", error);
     } finally{
       setIsLoading(false)

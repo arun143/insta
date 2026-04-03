@@ -13,7 +13,7 @@ import ReelComment from "../Explore/Reel_Comment";
 import { showModal, hideModal } from "../store/Slice/modalSlice";
 import TextTranslate from "../utils/TextTranslate";
 import Image from "next/image";
-
+import { createPortal } from "react-dom";
 function Notification() {
   const token = Cookies.get("Snapta_auth_token");
   const { data, isLoading } = useGetUserNotificationQuery({
@@ -46,10 +46,13 @@ function Notification() {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
-  const handleUsernameClick = (userId: string) => {
-    dispatch(setUserId(userId));
-    router.push("/Profile");
-  };
+ const handleUsernameClick = (user: any) => {
+  if (!user?.username) {
+    console.error("Username missing:", user);
+    return;
+  }
+  router.push(`/Profile/${user.username}`);
+};
 
   const renderNotification = (notification: any, index: number) => {
     const time = new Date(notification.created_at).toLocaleTimeString([], {
@@ -65,13 +68,13 @@ function Notification() {
         <div className="flex gap-3 items-center">
           {/* User Profile Pic for Follow Type */}
           {notification.type === "follow_user" && (
-            <img
-              src={notification.profile_pic || "/assets/ProfilePicRounded.png"}
-              alt="Profile"
-              className="h-12 w-12 object-cover rounded-full border border-[var(--border-color)] cursor-pointer"
-              onClick={() => handleUsernameClick(notification?.from_user)}
-            />
-          )}
+  <img
+    src={notification.profile_pic || "/assets/ProfilePicRounded.png"}
+    alt="Profile"
+    className="h-12 w-12 object-cover rounded-full border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] cursor-pointer"
+    onClick={() => handleUsernameClick(notification)}
+  />
+)}
 
           {/* Post Thumbnail for Post Types */}
           {(notification.type === "comment_post" ||
@@ -81,7 +84,7 @@ function Notification() {
             notification.type === "tag_post") && (
             <img
               src={notification.post_image[0]?.url}
-              className="w-12 h-12 object-cover rounded-md border border-[var(--border-color)] cursor-pointer"
+              className="w-12 h-12 object-cover rounded-md border border-[var(--border-colordark)] cursor-pointer"
               onClick={() =>
                 handleImageClick(
                   notification.post_id,
@@ -99,7 +102,7 @@ function Notification() {
             <div className="relative">
               <img
                 src={notification.post_image[0].post_video_thumbnail}
-                className="w-12 h-12 object-cover rounded-md border border-[var(--border-color)] cursor-pointer"
+                className="w-12 h-12 object-cover rounded-md border border-[var(--border-colordark)] cursor-pointer"
                 onClick={() =>
                   handleVideoClick(
                     notification.post_id,
@@ -114,12 +117,12 @@ function Notification() {
           <div className="flex flex-col">
             <button className="text-left">
               <span className="text-[var(--text-secondary)] text-sm font-gilroy_md leading-tight">
-                <strong
-                  className="text-[var(--text-primary)] text-sm font-gilroy_semibold cursor-pointer hover:underline"
-                  onClick={() => handleUsernameClick(notification?.from_user)}
-                >
-                  {notification.message?.split(" ")[0]}
-                </strong>{" "}
+               <strong
+  className="text-[var(--text-primary)] text-sm font-gilroy_semibold cursor-pointer hover:underline"
+  onClick={() => handleUsernameClick(notification)}
+>
+  {notification.message?.split(" ")[0]}
+</strong>{" "}
                 {notification.message?.split(" ").slice(1).join(" ")}
               </span>
             </button>
@@ -142,18 +145,23 @@ function Notification() {
 
   return (
     <>
-      <div className="w-full max-w-full sm:max-w-[400px]">
-        <div className="h-screen bg-[var(--bg-primary)] overflow-y-auto theme-scrollbar ">
+      <div className="w-full max-w-full px-1">
+        <div className="h-screen bg-[var(--bg-primary)] overflow-y-auto hide-scrollbar relative z-0">
           {/* Header section matching Search logic */}
-          <div className="flex justify-between items-center  pb-2">
-            <div
-              className="flex gap-2 items-center cursor-pointer"
-              onClick={() => router.push("/")}
-            >
-              <MdOutlineArrowBackIos className="sm:hidden text-[var(--text-primary)]" />
-             
-            </div>
-          </div>
+       <div className="flex justify-between items-center ">
+  <div
+    className="flex gap-2 items-center cursor-pointer"
+   onClick={() => router.back()}
+  >
+    {/* Back Arrow - visible only on mobile */}
+    <MdOutlineArrowBackIos className="sm:hidden text-[var(--text-primary)] text-lg" />
+    
+    {/* Notification Heading - visible only on mobile */}
+    <h1 className="sm:hidden text-[var(--text-primary)] font-gilroy_bold text-lg">
+      Notification
+    </h1>
+  </div>
+</div>
 
           {grouped.Today.length === 0 &&
             grouped.Yesterday.length === 0 &&
@@ -161,7 +169,8 @@ function Notification() {
               <div className="flex flex-col items-center justify-center py-20">
                 <img 
                   src="/assets/NoPost.png" 
-                  className="w-12 h-12 opacity-30 invert brightness-200   " 
+                  className="w-12 h-12 opacity-30 invert brightness-200" 
+                  alt="No notifications"
                 />
                 <p className="font-gilroy_regular text-sm text-[var(--text-secondary)] opacity-60 mt-2">
                   <TextTranslate text="No Notification" />
@@ -172,7 +181,7 @@ function Notification() {
           {/* Render Today's notifications */}
           {grouped.Today.length > 0 && (
             <div className="mb-2">
-              <h2 className="text-[var(--text-primary)] font-gilroy_semibold text-base py-1.5 border-b border-[var(--border-color)] border-opacity-20 mb-1">
+              <h2 className="text-[var(--text-primary)] font-gilroy_semibold text-base py-1.5 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]  border-opacity-20 mb-1">
                 <TextTranslate text="Today" />
               </h2>
               {grouped.Today.map(renderNotification)}
@@ -182,7 +191,7 @@ function Notification() {
           {/* Render Yesterday's notifications */}
           {grouped.Yesterday.length > 0 && (
             <div className="mb-2">
-              <h2 className="text-[var(--text-primary)] font-gilroy_semibold text-base py-1.5 border-b border-[var(--border-color)] border-opacity-20 mb-1">
+              <h2 className="text-[var(--text-primary)] font-gilroy_semibold text-base py-1.5 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] border-opacity-20 mb-1">
                 <TextTranslate text="Yesterday" />
               </h2>
               {grouped.Yesterday.map(renderNotification)}
@@ -192,7 +201,7 @@ function Notification() {
           {/* Render Other date notifications */}
           {Object.entries(grouped.Other).map(([dateLabel, items]) => (
             <div key={dateLabel} className="mb-2">
-              <h2 className="text-[var(--text-primary)] font-gilroy_semibold py-1.5 border-b border-[var(--border-color)] border-opacity-20 mb-1 text-base">
+              <h2 className="text-[var(--text-primary)] font-gilroy_semibold py-1.5 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] border-opacity-20 mb-1 text-base">
                 {dateLabel}
               </h2>
               {items.map(renderNotification)}
@@ -201,25 +210,48 @@ function Notification() {
         </div>
       </div>
 
-      {selectedVideo && (
-        <ReelComment
-          videoSrc={selectedVideo?.url}
-          postId={selectedVideo.postId}
-          onClose={() => {
-            setSelectedVideo(null);
-            dispatch(hideModal("ReelDetail"));
-          }}
-        />
-      )}
+     {(selectedVideo || selectedPost) &&
+  typeof window !== "undefined" &&
+  createPortal(
+    <div
+      className="fixed inset-0 z-[999999] bg-black/20 backdrop-blur-sm flex items-center justify-center"
+      onClick={() => {
+        setSelectedPost(null);
+        setSelectedVideo(null);
+        dispatch(hideModal("ReelDetail"));
+      }}
+    >
+      <div
+        className="w-full h-full flex items-center justify-center p-4 md:p-10"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {selectedVideo && (
+          <div className="w-full h-full md:w-auto md:h-auto md:max-w-[90vw] md:max-h-[90vh]">
+            <ReelComment
+              videoSrc={selectedVideo?.url}
+              postId={selectedVideo.postId}
+              onClose={() => {
+                setSelectedVideo(null);
+                dispatch(hideModal("ReelDetail"));
+              }}
+            />
+          </div>
+        )}
 
-      {selectedPost && (
-        <PostDetail
-          imageSrc={selectedPost.images[0]}
-          images={selectedPost.images}
-          postId={selectedPost.postId}
-          onClose={() => setSelectedPost(null)}
-        />
-      )}
+        {selectedPost && (
+          <div className="w-full h-full md:w-auto md:h-auto md:max-w-[90vw] md:max-h-[90vh]">
+            <PostDetail
+              imageSrc={selectedPost.images[0]}
+              images={selectedPost.images}
+              postId={selectedPost.postId}
+              onClose={() => setSelectedPost(null)}
+            />
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body
+  )}
     </>
   );
 }

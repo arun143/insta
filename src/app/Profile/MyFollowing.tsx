@@ -8,12 +8,14 @@ import Image from "next/image";
 import NoPostGif from "../../../public/assets/NoPost.png";
 import { User } from "../types/SearchUserType";
 import { ClipLoader } from "react-spinners";
-import { useAppDispatch } from "../hooks/hooks";
+import { useAppDispatch, useAppSelector } from "../hooks/hooks";
 import { setUserId } from "../store/Slice/SetUserIdForChatOpen";
 import TextTranslate from "../utils/TextTranslate";
 import { useTranslateText } from "../hooks/useTranslate";
+import { setFollowedUsers, toggleFollow } from "../store/Slice/MyFollowingSlice";
+import { X } from "lucide-react";
 
-function MyFollowing({ onClose }) {
+function MyFollowing({ onClose }: { onClose: () => void }) {
   const token = Cookies.get("Snapta_auth_token");
   const {
     data: FollowingData,
@@ -24,6 +26,24 @@ function MyFollowing({ onClose }) {
   console.log("MyFollowing 1111", FollowingData);
   const router = useRouter();
   const translate = useTranslateText();
+  const dispatch = useAppDispatch();
+
+  // Get followed users from Redux
+  const followedUsers = useAppSelector((state: any) => state.followStats?.followedUsers || {});
+
+  // Initialize followed users from FollowingData (like Discover component)
+  useEffect(() => {
+    if (FollowingData?.follower) {
+      const followedUserIds = FollowingData.follower.reduce(
+        (account: { [key: string]: boolean }, follow: any) => {
+          account[follow.follow_user_id] = true;
+          return account;
+        },
+        {} as { [key: string]: boolean }
+      );
+      dispatch(setFollowedUsers(followedUserIds));
+    }
+  }, [FollowingData, dispatch]);
 
   //  To handle Search user
   const [searchTerm, setSearchTerm] = useState("");
@@ -41,38 +61,44 @@ function MyFollowing({ onClose }) {
   }, [users, searchTerm]);
 
   // To follow user
-  const { data, loading, error, postData } = useApiPost();
+  const { postData } = useApiPost();
   const handleUnfollowUser = async (userId: string) => {
+    // Use Redux action for optimistic update
+    dispatch(toggleFollow(userId));
+
     try {
       const response = await postData("/follow", { to_user: userId });
-      dispatch(decrementFollowing()); // ✅ Decrement in Redux
       refetch();                      
-    } catch (error: any) {}
-    refetch();
+      showSuccessToast(response?.message);
+    } catch (error: any) {
+      // Revert optimistic update on error
+      dispatch(toggleFollow(userId));
+      console.error("Error unfollowing user:", error);
+    }
   };
 
   // To route to open the user profile
-  const dispatch = useAppDispatch();
-  const handleUsernameClick = (userId: string) => {
-    // Cookies.set("user_id", userId);
-    dispatch(setUserId(userId));
-
-    router.push("/Profile");
+  const handleUsernameClick = (user: any) => {
+    if (!user?.username) {
+      console.error("Username missing:", user);
+      return;
+    }
+    router.push(`/Profile/${user.username}`);
     onClose();
   };
 
   // Following Data ==============================
-  interface FollowingCardProps {
-    user: {
-      profile_pic: string;
-      first_name: string;
-      last_name: string;
-      username: string;
-      follow_user_id: string;
-    };
-    onUsernameClick: (userId: string) => void;
-    onUnfollow: (userId: string) => void;
-  }
+interface FollowingCardProps {
+  user: {
+    profile_pic: string;
+    first_name: string;
+    last_name: string;
+    username: string;
+    follow_user_id: string;
+  };
+  onUsernameClick: (user: any) => void;
+  onUnfollow: (userId: string) => void;
+}
 
   const FollowingCard: React.FC<FollowingCardProps> = ({
     user,
@@ -80,27 +106,27 @@ function MyFollowing({ onClose }) {
     onUnfollow,
   }) => {
     return (
-      <div className="flex justify-between items-center py-2 px-4 cursor-pointer hover:bg-gray-100 rounded-md">
-        <div className="flex gap-3">
+      <div className="flex items-center justify-between px-4 sm:px-6 py-3 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)]">
+        <div className="flex items-center gap-3">
           <img
             src={user.profile_pic || "/assets/default_user.png"}
             alt={"Profile Image"}
-            className="profileimageborderocolor h-12 w-12 object-cover rounded-full"
+            className="w-12 h-12 rounded-full object-cover border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]"
           />
-          <div className="py-1">
-            <button onClick={() => onUsernameClick(user.follow_user_id)}>
-              <p className="font-gilroy_semibold text-[#000000] text-sm font-semibold text-left">
-                {user.first_name} {user.last_name}
-              </p>
-              <p className="text-[#747474] text-left font-gilroy_md text-sm">
-                {user.username}
-              </p>
-            </button>
+          <div className="flex flex-col">
+          <button onClick={() => onUsernameClick(user)} className="text-left">
+  <p className="text-[var(--text-primary)] font-gilroy_semibold font-bold text-[15px]">
+    {user.first_name} {user.last_name}
+  </p>
+  <p className="text-[var(--text-secondary)] text-[13px]">
+    @{user.username}
+  </p>
+</button>
           </div>
         </div>
 
         <button
-          className="rounded-xl border border-borderCustom text-[#000000] font-gilroy_md text-xs hover:opacity-90 h-fit px-4 py-2"
+          className="rounded-xl font-gilroy_semibold text-[12px] h-fit w-[80px] py-1.5 transition-all duration-300 active:scale-95 text-[#341F60] dark:text-[var(--text-primary)] bg-transparent border border-[#341F60] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]"
           onClick={(e) => {
             e.stopPropagation(); // Prevents navigation on unfollow click
             onUnfollow(user.follow_user_id);
@@ -115,80 +141,78 @@ function MyFollowing({ onClose }) {
   console.log("Following Data 222222", FollowingData);
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black bg-opacity-50">
-      <div className="relative bg-white py-6 rounded-xl shadow-lg w-96  text-center">
-        <button
-          className="absolute text-sm top-2 right-2 text-[#1B191F]  rounded-full px-3 py-1"
-          onClick={onClose}
-        >
-          ✕
-        </button>
-        <div className="place-items-center mb-4">
-          <p className=" font-semibold text-base text-center font-gilroy_semibold text-[#000000]">
+    <div className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-[200] p-4">
+      <div className="bg-[var(--modal-color)] rounded-3xl shadow-2xl w-full max-w-[420px] md:max-w-[550px] overflow-hidden pb-6 animate-in fade-in zoom-in duration-200">
+        
+        {/* Header */}
+        <div className="relative flex items-center justify-center px-4 py-4 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]">
+          <button
+            onClick={onClose}
+            className="absolute left-6 text-[var(--text-primary)]/80 hover:text-[var(--text-primary)]"
+          >
+            <X size={24} />
+          </button>
+          <h2 className="text-[var(--text-primary)] font-gilroy_semibold font-bold text-[17px]">
             <TextTranslate text="Following" />
-          </p>
-          {/* <img src="/assets/AddPost_BottomVector.png" className="w-20" /> */}
-          <img src="/assets/AddPost_BottomVector.png" className="w-20" />
+          </h2>
         </div>
-        {/* Search field */}
-        {isLoading ? (
-          <div className="flex justify-center mt-8">
-            <ClipLoader color="#452B7A" size={25} />
-          </div>
-        ) : FollowingData?.follower.length > 0 ? (
-          <>
-            {/* Search Input */}
-            <div className="flex flex-col mt-4 px-4">
-              <div className="relative">
-                <div className="absolute left-2 top-1/2 transform -translate-y-1/2 p-2 flex items-center">
-                  <img
-                    src="/assets/follower_search.png"
-                    alt="Search"
-                    className="w-5 h-5"
-                  />
-                </div>
 
-                <input
-                  type="text"
-                  className="border border-gray-500 bg-[#000000] bg-opacity-[4%] border-opacity-[2%] rounded-lg w-full py-2 my-1 pl-12 placeholder:text-sm placeholder:text-[#A4A4A4] focus:outline-none focus:ring-1 focus:ring-gray-600"
-                  placeholder={translate("Search Here")}
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-            </div>
+        {/* Search */}
+        <div className="flex items-center px-4 sm:px-6 py-2 mb-2 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]">
+          <img
+            src="/assets/follower_search.png"
+            className="w-4 h-4 mr-3 opacity-50 img-theme"
+          />
+          <input
+            type="text"
+            placeholder={translate("Search Here")}
+            className="bg-transparent outline-none text-[var(--text-primary)] text-[14px] w-full py-1 placeholder:text-[var(--text-primary)]/30"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
 
-            {/* Filtered or Full List */}
-            <div className="mt-4 max-h-[500] overflow-y-auto px-4">
-              {(searchTerm ? filteredUsers : users).map((user) => (
-                <FollowingCard
-                  key={user.follow_user_id}
-                  user={user}
-                  onUsernameClick={handleUsernameClick}
-                  onUnfollow={handleUnfollowUser}
-                />
-              ))}
+        {/* List */}
+        <div className="max-h-[400px] overflow-y-auto theme-scrollbar">
+          {isLoading ? (
+            <div className="flex justify-center py-10 text-sm text-[var(--text-secondary)]">
+              <ClipLoader color="#452B7A" size={25} />
             </div>
-          </>
-        ) : (
-          <div className="flex flex-col justify-center items-center py-28">
-            <Image
-              src={NoPostGif}
-              alt="No posts available"
-              className="w-20 h-20"
-            />
-            <span className="text-[#000000] opacity-[59%] font-gilroy_md text-base">
-              <TextTranslate text="You are not following anyone yet" />
-            </span>
-          </div>
-        )}
+          ) : FollowingData?.follower.length > 0 ? (
+            (searchTerm ? filteredUsers : users).map((user) => (
+              <FollowingCard
+                key={user.follow_user_id}
+                user={user}
+                onUsernameClick={handleUsernameClick}
+                onUnfollow={handleUnfollowUser}
+              />
+            ))
+          ) : (
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+              <Image
+                src={NoPostGif}
+                alt="No posts available"
+                className="w-16 h-16 opacity-20 img-theme"
+              />
+              <span className="mt-4 text-[var(--text-secondary)] text-[14px]">
+                <TextTranslate text="You are not following anyone yet" />
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="px-4 sm:px-6 mt-4 -mb-3">
+          <button
+            onClick={onClose}
+            className="w-full py-2.5 bg-[#341F60] text-white rounded-xl font-bold"
+          >
+            <TextTranslate text="Done" />
+          </button>
+        </div>
       </div>
     </div>
   );
 }
 
 export default MyFollowing;
-function decrementFollowing(): any {
-  throw new Error("Function not implemented.");
-}
-

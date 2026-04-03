@@ -1,7 +1,6 @@
 "use client";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import Cookies from "js-cookie";
-import { useGetMyAllFollowersQuery } from "../store/api/GetMyFollowers";
 import { useGetMyAllFollowingQuery } from "../store/api/GetMyFollowing";
 import useApiPost from "../hooks/postData";
 import { useRouter } from "next/navigation";
@@ -9,113 +8,105 @@ import Image from "next/image";
 import NoPostGif from "../../../public/assets/NoPost.png";
 import { User } from "../types/SearchUserType";
 import { ClipLoader } from "react-spinners";
-import { useAppDispatch } from "../hooks/hooks";
+import { useAppDispatch, useAppSelector } from "../hooks/hooks";
 import { setNewUser } from "../store/Slice/NewUserChatSlice";
-import { setUserId } from "../store/Slice/SetUserIdForChatOpen";
 import TextTranslate from "../utils/TextTranslate";
 import { useTranslateText } from "../hooks/useTranslate";
 import { incrementFollowing } from "../store/Slice/MyFollowingSlice";
+import { X } from "lucide-react";
+import { showSuccessToast } from "../components/Toast/SuccessToast";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 
-function MyFollowers({ onClose }) {
+function MyFollowers({ onClose }: { onClose: () => void }) {
+  const userId = useAppSelector((state) => state.userid.userId);
   const token = Cookies.get("Snapta_auth_token");
-  const {
-    data: FollowersData,
-    refetch: followerRefetch,
-    isLoading,
-  } = useGetMyAllFollowersQuery({ token: token || "" });
-  const { data: FollowingData, refetch: followingRefetch } =
-    useGetMyAllFollowingQuery({ token: token || "" });
-  const { postData } = useApiPost();
+  const [isLoading, setIsLoading] = useState(false);
+  const { data, loading, postData } = useApiPost();
+  const [followerList, setFollowerList] = useState<User[]>([]);
+  const dispatch = useAppDispatch();
   const router = useRouter();
-  const translate = useTranslateText()
+
+  const { data: FollowingData, refetch: refetchFollowing } =
+    useGetMyAllFollowingQuery({ token: token || "" });
+  const translate = useTranslateText();
 
   // State to track which users are followed
-  const [followedUsers, setFollowedUsers] = useState(new Set());
+  const [followedUsers, setFollowedUsers] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (FollowingData?.follower) {
-      // Add all followed users to the state initially
       const followedSet = new Set(
-        FollowingData.follower.map((user) => user.follow_user_id)
+        FollowingData.follower.map((user: any) => String(user.follow_user_id))
       );
       setFollowedUsers(followedSet);
     }
   }, [FollowingData]);
 
-  //  To handle Search user
-  const [searchTerm, setSearchTerm] = useState("");
-  const users: User[] = Array.isArray(FollowersData?.follower)
-    ? FollowersData?.follower
-    : [];
-  const filteredUsers = useMemo(() => {
-    return users.filter(
-      (user) =>
-        (user?.first_name + " " + user?.last_name || "")
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
-        user?.username?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [users, searchTerm]);
+  useEffect(() => {
+    const handleFollowers = async () => {
+      setIsLoading(true);
+      try {
+        const res = await postData("/second_user_followers", {
+          to_user_id: userId,
+        });
+        setFollowerList(res?.follower || []);
+      } catch (error: any) {
+        showErrorToast(error?.message || "Failed to load followers");
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-  
+    if (userId) {
+      handleFollowers();
+    }
+  }, [userId]);
 
-  // to follow back user
-  const handleFollowBack = async (userId: string) => {
-  // Optimistically update UI
-  setFollowedUsers((prev) => new Set(prev).add(userId));
+  // Handle follow back
+  const handleFollowBack = async (followUserId: string) => {
+    const stringId = String(followUserId);
+    
+    // Optimistically update UI
+    setFollowedUsers((prev) => new Set(prev).add(stringId));
 
-  try {
-    const response = await postData("/follow", { to_user: userId });
+    try {
+      const response = await postData("/follow", { to_user: stringId });
 
-    if (response?.status === "success") {
-      followingRefetch();                 // ✅ Refetch updated data from API
-      dispatch(incrementFollowing());     // ✅ Then increment locally in Redux
-    } else {
-      // Rollback if follow failed
+      if (response) {
+        await refetchFollowing();
+        dispatch(incrementFollowing());
+        showSuccessToast(response?.message || "Followed successfully");
+      } else {
+        // Rollback if follow failed
+        setFollowedUsers((prev) => {
+          const newSet = new Set(prev);
+          newSet.delete(stringId);
+          return newSet;
+        });
+        showErrorToast("Failed to follow back", "Something went wrong.");
+      }
+    } catch (error: any) {
+      // Rollback on error
       setFollowedUsers((prev) => {
         const newSet = new Set(prev);
-        newSet.delete(userId);
+        newSet.delete(stringId);
         return newSet;
       });
-
-      console.error("Failed to follow back");
+      showErrorToast(error?.message || "Failed to follow back", "Something went wrong.");
     }
-  } catch (error) {
-    // Rollback on error
-    setFollowedUsers((prev) => {
-      const newSet = new Set(prev);
-      newSet.delete(userId);
-      return newSet;
-    });
-    console.error("Error following back:", error);
-  }
-};
-
-
-  
-
-  //route to open 2nd user profile
-  const handleUsernameClick = (userId: string) => {
-    // Cookies.set("user_id", userId);
-    dispatch(setUserId(userId));
-
-    router.push("/Profile");
-    onClose()
   };
 
-  // To open Chat of particular User==================
-  const dispatch = useAppDispatch();
-  const handleMessageOpen = (user) => {
-    // Save to Redux
+  // Handle message open
+  const handleMessageOpen = (user: any) => {
     dispatch(
       setNewUser({
         id: user.follow_user_id,
         first_name: user.first_name,
         profile_pic: user.profile_pic,
+        second_id: ""
       })
     );
 
-    // Save to localStorage
     localStorage.setItem(
       "snapta_new_user",
       JSON.stringify({
@@ -125,158 +116,167 @@ function MyFollowers({ onClose }) {
       })
     );
 
-    // Navigate to Message
     router.push("/Message");
+    onClose();
   };
 
-  // Follower List Card ===================
+  // Handle username click to open profile
+  const handleUsernameClick = (user: any) => {
+    if (!user?.username) {
+      console.error("Username missing:", user);
+      return;
+    }
+    router.push(`/Profile/${user.username}`);
+    onClose();
+  };
+
+  const [searchTerm, setSearchTerm] = useState("");
+  const filteredUsers = useMemo(() => {
+    return followerList.filter(
+      (user: User) =>
+        (user.first_name + " " + user.last_name)
+          .toLowerCase()
+          .includes(searchTerm.toLowerCase()) ||
+        user.username.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [followerList, searchTerm]);
+
+  // Follower Card Component
   const FollowerCard = ({
     follower,
     isFollowing,
     onFollowClick,
     onUsernameClick,
+    onMessageClick,
   }: {
     follower: any;
     isFollowing: boolean;
     onFollowClick: (id: string) => void;
-    onUsernameClick: (id: string) => void;
+    onUsernameClick: (user: any) => void;
+    onMessageClick: (user: any) => void;
   }) => {
     return (
-      <div className="flex justify-between items-center py-2 px-4">
-        <div className="flex gap-3">
+      <div className="flex items-center justify-between px-4 sm:px-6 py-3 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)]">
+        <div className="flex items-center gap-3">
           <img
-            src={follower.profile_pic}
-            alt="Profile Image"
-            className="profileimageborderocolor h-12 w-12 object-cover rounded-full"
-            width={128}
-            height={128}
+            src={follower.profile_pic || "/assets/default_user.png"}
+            alt="Profile"
+            className="w-12 h-12 rounded-full object-cover border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]"
+            onError={(e) => {
+              (e.target as HTMLImageElement).src = "/assets/default_user.png";
+            }}
           />
-          <div className="py-1 place-items-start">
-            <button onClick={() => onUsernameClick(follower.follow_user_id)}>
-              <h2 className="font-gilroy_semibold text-[#000000] text-sm font-semibold">
-                {follower.first_name}
-              </h2>
+          <div className="flex flex-col">
+            <button onClick={() => onUsernameClick(follower)} className="text-left">
+              <p className="text-[var(--text-primary)] font-gilroy_semibold font-bold text-[15px] hover:underline">
+                {follower.first_name} {follower.last_name}
+              </p>
+              <p className="text-[var(--text-secondary)] text-[13px]">
+                @{follower.username}
+              </p>
             </button>
-            <p className="text-[#747474] font-gilroy_md text-sm">
-              {follower.username}
-            </p>
           </div>
         </div>
 
         <button
-          className={`rounded-xl font-gilroy_md text-xs hover:opacity-90 h-8 w-24
-          ${
+          className={`rounded-xl font-gilroy_semibold text-[12px] h-fit w-[80px] py-1.5 transition-all duration-300 active:scale-95 ${
             isFollowing
-              ? "text-[#000000] bg-transparent border border-borderCustom"
-              : "text-[#FFFFFF] bg-gradient-custom"
-          }
-        `}
+              ? "text-[#341F60] dark:text-[var(--text-primary)] bg-transparent border border-[#341F60] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)]"
+              : "bg-gradient-custom text-white border border-transparent hover:opacity-90"
+          }`}
           onClick={() => {
-            isFollowing
-              ? handleMessageOpen(follower)
-              : onFollowClick(follower.follow_user_id);
+            if (isFollowing) {
+              onMessageClick(follower);
+            } else {
+              onFollowClick(follower.follow_user_id);
+            }
           }}
         >
-          {isFollowing ? <TextTranslate text="Message"/> : <TextTranslate text="Follow Back"/>}
+          {isFollowing ? <TextTranslate text="Message" /> : <TextTranslate text="Follow Back" />}
         </button>
       </div>
     );
   };
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black bg-opacity-50">
-      <div className="relative bg-white py-6 rounded-xl shadow-lg w-96 text-center">
-        <button
-          className="absolute text-sm top-2 right-2 text-[#1B191F]  rounded-full px-3 py-1"
-          onClick={onClose}
-        >
-          ✕
-        </button>
-        <div className="place-items-center mb-4">
-          <p className="font-semibold text-base text-center font-gilroy_semibold text-[#000000]">
-            <TextTranslate text="Followers"/>
-          </p>
-          {/* <img src="/assets/AddPost_BottomVector.png" className="w-20" /> */}
-          <img src="/assets/AddPost_BottomVector.png" className="w-20" />
+    <div className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-[200] p-4">
+      <div className="bg-[var(--modal-color)] rounded-3xl shadow-2xl w-full max-w-[420px] md:max-w-[550px] overflow-hidden pb-6 animate-in fade-in zoom-in duration-200">
+        
+        {/* Header */}
+        <div className="relative flex items-center justify-center px-4 py-4 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]">
+          <button
+            onClick={onClose}
+            className="absolute left-6 text-[var(--text-primary)]/80 hover:text-[var(--text-primary)]"
+          >
+            <X size={24} />
+          </button>
+          <h2 className="text-[var(--text-primary)] font-gilroy_semibold font-bold text-[17px]">
+            <TextTranslate text="Followers" />
+          </h2>
         </div>
 
-        {/* Search field */}
-        {isLoading ? (
-          <>
-            <div>
-              <ClipLoader color="#452B7A" size={15} loading={isLoading} />
-            </div>
-          </>
-        ) : (
-          <>
-            {FollowersData?.follower.length > 0 ? (
-              <>
-                <div className="flex flex-col mt-4 px-4">
-                  <div className="relative">
-                    <div className="absolute left-2 top-1/2 transform -translate-y-1/2 p-2 flex items-center">
-                      <img
-                        src="/assets/follower_search.png"
-                        alt="Search"
-                        className="w-5 h-5"
-                      />
-                    </div>
-                    <input
-                      type="text"
-                      className="border border-gray-500 bg-[#000000] bg-opacity-[4%] border-opacity-[2%] rounded-lg w-full py-2 my-1 pl-12 placeholder:text-sm placeholder:text-[#A4A4A4]  focus:outline-none focus:ring-1 focus:ring-gray-600"
-                      placeholder={translate("Search Here")}
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                  </div>
-                </div>
+        {/* Search */}
+        <div className="flex items-center px-4 sm:px-6 py-2 mb-2 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]">
+          <img
+            src="/assets/follower_search.png"
+            className="w-4 h-4 mr-3 opacity-50 img-theme"
+            alt="search"
+          />
+          <input
+            type="text"
+            placeholder={translate("Search Here")}
+            className="bg-transparent outline-none text-[var(--text-primary)] text-[14px] w-full py-1 placeholder:text-[var(--text-primary)]/30"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
 
-                {/* Followers List */}
-                <div className="mt-4 max-h-[500] overflow-y-auto px-4">
-                  {searchTerm ? (
-                    <>
-                      {filteredUsers.map((follower) => (
-                        <FollowerCard
-                          key={follower.follow_user_id}
-                          follower={follower}
-                          isFollowing={followedUsers.has(
-                            follower.follow_user_id
-                          )}
-                          onFollowClick={handleFollowBack}
-                          onUsernameClick={handleUsernameClick}
-                        />
-                      ))}
-                    </>
-                  ) : (
-                    <>
-                      {FollowersData?.follower?.map((follower) => (
-                        <FollowerCard
-                          key={follower.follow_user_id}
-                          follower={follower}
-                          isFollowing={followedUsers.has(
-                            follower.follow_user_id
-                          )}
-                          onFollowClick={handleFollowBack}
-                          onUsernameClick={handleUsernameClick}
-                        />
-                      ))}
-                    </>
-                  )}
+        {/* List */}
+        <div className="max-h-[400px] overflow-y-auto theme-scrollbar">
+          {isLoading ? (
+            <div className="flex justify-center py-10 text-sm text-[var(--text-secondary)]">
+              <ClipLoader color="#452B7A" size={25} />
+            </div>
+          ) : (
+            <>
+              {followerList.length > 0 ? (
+                <>
+                  {(searchTerm ? filteredUsers : followerList).map((user: User) => (
+                    <FollowerCard
+                      key={user.follow_user_id}
+                      follower={user}
+                      isFollowing={followedUsers.has(String(user.follow_user_id))}
+                      onFollowClick={handleFollowBack}
+                      onUsernameClick={handleUsernameClick}
+                      onMessageClick={handleMessageOpen}
+                    />
+                  ))}
+                </>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-20 text-center">
+                  <Image
+                    src={NoPostGif}
+                    alt="No followers"
+                    className="w-16 h-16 opacity-20 img-theme"
+                  />
+                  <p className="mt-4 text-[var(--text-secondary)] text-[14px]">
+                    <TextTranslate text="No followers found" />
+                  </p>
                 </div>
-              </>
-            ) : (
-              <div className="flex flex-col justify-center items-center py-28">
-                <Image
-                  src={NoPostGif}
-                  alt="No posts available"
-                  className="w-20 h-20"
-                />
-                <span className="text-[#000000] opacity-[59%] font-gilroy_md text-base">
-                  <TextTranslate text="No followers found"/>
-                </span>
-              </div>
-            )}
-          </>
-        )}
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="px-4 sm:px-6 mt-4 -mb-3">
+          <button
+            onClick={onClose}
+            className="w-full py-2.5 bg-[#341F60] text-white rounded-xl font-bold hover:opacity-90 transition-all duration-300"
+          >
+            <TextTranslate text="Done" />
+          </button>
+        </div>
       </div>
     </div>
   );

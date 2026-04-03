@@ -1,6 +1,7 @@
-import { createSlice,PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 interface ModalState {
+    ReelDetail: any;
     AddPostModal: boolean;
     ShareStory: boolean;
     Story: boolean;
@@ -25,48 +26,51 @@ interface ModalState {
     ChatPopup: boolean;
     UnblockConfirmation: boolean;
     PostReportSuccess: boolean;
+    LikeModal: boolean;
+    
 }
 
 const initialState: ModalState = {
     AddPostModal: false,
-    ShareStory:false,
-    Story:false,
-    AddStory:false,
-    ViewStory:false,
-    ViewOtherUsersStory:false,
-    DeleteMyStoryConfirmation:false,
-    DeleteMyStory:false,
-    TagPeople:false,
-    TaggedPeopleList:false,
-    PostTagPeople:false,
-    ShareReel:false,
-    SharePost:false,
-    ReelReportText:false,
-    OpenVideoFromChat:false,
-    OpenImageFromChat:false,
-    DeletePost:false,
-    Language:false,
-    ReelReportSuccess: false, // Add this
-    BlockConfirmation: false,  // Add this
-    UserAccountSwitcher:false,
-    ChatPopup:false,
-    UnblockConfirmation:false,
+    ShareStory: false,
+    Story: false,
+    AddStory: false,
+    ViewStory: false,
+    ViewOtherUsersStory: false,
+    DeleteMyStoryConfirmation: false,
+    DeleteMyStory: false,
+    TagPeople: false,
+    TaggedPeopleList: false,
+    PostTagPeople: false,
+    ShareReel: false,
+    SharePost: false,
+    ReelReportText: false,
+    OpenVideoFromChat: false,
+    OpenImageFromChat: false,
+    DeletePost: false,
+    Language: false,
+    ReelReportSuccess: false,
+    BlockConfirmation: false,
+    UserAccountSwitcher: false,
+    ChatPopup: false,
+    UnblockConfirmation: false,
     PostReportSuccess: false,
-  
+    LikeModal: false,
+    
 }
 
 const modalSlice = createSlice({
-    name:"modals",
+    name: "modals",
     initialState,
-    reducers:{
-        showModal: (state,action: PayloadAction<keyof ModalState>) => {
-            state[action.payload] = true
+    reducers: {
+        showModal: (state, action: PayloadAction<keyof ModalState>) => {
+            state[action.payload] = true;
         },
-        hideModal: (state,action: PayloadAction<keyof ModalState>) => {
+        hideModal: (state, action: PayloadAction<keyof ModalState>) => {
             state[action.payload] = false;
-        }
-    }
-})
+        },
+    },
+});
 
 export const { showModal, hideModal } = modalSlice.actions;
 export default modalSlice.reducer;

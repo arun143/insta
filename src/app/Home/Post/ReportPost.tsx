@@ -5,17 +5,25 @@ import Report from "../../../../public/assets/Report.png";
 import useApiPost from "@/app/hooks/postData";
 import { useAppDispatch } from "../../../app/hooks/hooks";
 import { hideModal, showModal } from "../../store/Slice/modalSlice";
+import { setReelId } from "../../store/Slice/ReelIdSlice";
 import { ClipLoader } from "react-spinners";
 import TextTranslate from "@/app/utils/TextTranslate";
 import { IoChevronForward, IoCloseOutline } from "react-icons/io5";
+import { LinkIcon } from "lucide-react";
+import { showSuccessToast } from "@/app/components/Toast/SuccessToast";
+import { showErrorToast } from "@/app/components/Toast/ErrorToast";
 
 function ReportPost({
   postId,
   postType,
+  userId, // ✅ add this
   onClose,
+  username, // ✅ add username prop
 }: {
   postId: string;
   postType: string;
+  userId: number; // ✅ add this
+  username?: string; // ✅ add optional username
   onClose: () => void;
 }) {
   const [report, setReport] = useState<boolean>(false);
@@ -23,6 +31,34 @@ function ReportPost({
 
   const dispatch = useAppDispatch();
   const { data, postData, loading: apiLoading } = useApiPost();
+
+  // Copy Link Function
+  const handleCopyLink = async () => {
+    const baseUrl = window.location.origin;
+    const link = postType === "reel" 
+      ? `${baseUrl}/Reels/${postId}`
+       : `${baseUrl}/Home/Post/${postId}`;
+    
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(link);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = link;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+      }
+      showSuccessToast("Link copied!", "You can now share it anywhere.");
+    } catch (err) {
+      showErrorToast("Failed to copy link.", "Something went wrong.");
+    }
+    onClose();
+  };
 
   const handleReport = async () => {
     setIsLoading(true);
@@ -39,31 +75,40 @@ function ReportPost({
 
   const Report_Text = data?.all_report_text || [];
 
- const handleSelectReport = async (reportId: string) => {
-  try {
-    await postData(
-      postType === "image" ? "/post_add_report" : "/reel_add_report",
-      {
-        ...(postType === "image" ? { post_id: postId } : { reel_id: postId }),
-        report_text_id: reportId,
-      }
-    );
-
-    setReport(false);
-
-    // ✅ FIRST show modal
-    dispatch(showModal("PostReportSuccess"));
-
-    // ✅ THEN close others (with delay)
-    setTimeout(() => {
-      dispatch(hideModal("ViewOtherUsersStory"));
-      onClose();
-    }, 100);
-
-  } catch (error) {
-    console.error("Report failed", error);
+  const handleSelectReport = async (reportId: string) => {
+    try {
+     await postData(
+  postType === "image" ? "/post_add_report" : "/reel_add_report",
+  {
+    ...(postType === "image"
+      ? { post_id: postId }
+      : { reel_id: postId }),
+    reported_user_id: userId, // ✅ ADD THIS
+    report_text_id: reportId,
   }
-};
+);
+
+      // Store the reported user's info in ReelId state for the success modal
+      dispatch(setReelId({
+        id: postId,
+        user_id: String(userId),
+        username: username || "user",
+      }));
+
+      setReport(false);
+
+      dispatch(showModal("PostReportSuccess"));
+
+      setTimeout(() => {
+        dispatch(hideModal("ViewOtherUsersStory"));
+        onClose();
+      }, 100);
+
+    } catch (error) {
+      console.error("Report failed", error);
+    }
+  };
+
   const closeDialog = () => {
     setReport(false);
     onClose();
@@ -71,11 +116,22 @@ function ReportPost({
 
   return (
     <>
+      {/* Report Button */}
       <div className="p-2">
         <div className="flex gap-3 cursor-pointer items-center group" onClick={handleReport}>
-          <Image src={Report} alt="report" className="w-5 h-5 object-contain " />
+          <Image src={Report} alt="report" className="w-5 h-5 object-contain" />
           <p className="text-[#FF2525] font-gilroy_semibold text-base group-hover:opacity-80 transition-opacity">
             <TextTranslate text="Report" />
+          </p>
+        </div>
+      </div>
+
+      {/* Copy Link Button */}
+      <div className="p-2 border-t border-[var(--border-color)]">
+        <div className="flex gap-3 cursor-pointer items-center group" onClick={handleCopyLink}>
+          <LinkIcon className="w-5 h-5 text-[var(--text-primary)]" />
+          <p className="text-[var(--text-primary)] font-gilroy_semibold text-base group-hover:opacity-80 transition-opacity">
+            <TextTranslate text="Copy Link" />
           </p>
         </div>
       </div>
@@ -100,7 +156,7 @@ function ReportPost({
             </div>
 
             {/* Sub-header text */}
-            <div className="px-4 pt-4 pb-2 border-b border-[var(--border-color)]">
+            <div className="px-4 sm:px-6 pt-4 pb-2 border-b border-[var(--border-color)]">
               <h3 className="text-[var(--text-primary)] font-medium text-[16px]">
                 <TextTranslate text="Why are you reporting this post?" />
               </h3>
@@ -117,7 +173,7 @@ function ReportPost({
                   {Report_Text.map((reportItem: any) => (
                     <button
                       key={reportItem.id}
-                      className="w-full flex items-center justify-between px-4 border-b border-[var(--border-color)] py-4 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] text-left transition-colors"
+                      className="w-full flex items-center justify-between px-4 sm:px-6 border-b border-[var(--border-color)] py-4 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] text-left transition-colors"
                       onClick={() => handleSelectReport(reportItem.id)}
                     >
                       <span className="text-[var(--text-primary)] text-[15px] font-normal">

@@ -9,7 +9,7 @@ import { clearNewUser } from "../store/Slice/NewUserChatSlice";
 import { useAppDispatch } from "../hooks/hooks";
 import Cookies from "js-cookie";
 import { useRouter } from "next/navigation";
-import { setSelectedUser, updateSelectedUser } from "../store/Slice/chatSlice";
+import { setSelectedUser, updateSelectedUser, addToChatList, updateChatListOrder } from "../store/Slice/chatSlice";
 import StoryViewer from "../Home/Story/ViewUserStory";
 import ViewMyStory from "../Home/Story/ViewMyStory";
 import { hideModal, showModal } from "../store/Slice/modalSlice";
@@ -30,22 +30,22 @@ import { setMessageList } from "../store/Slice/messageSlice";
 import ReelDetail from "../Explore/Reel_Comment";
 import { socketInstance } from "../utils/socket";
 import TextTranslate from "../utils/TextTranslate";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 
 function MessageList() {
-  // const [messageList, setMessageList] = useState<MessageList[]>([]);
   const MessageListArray = useAppSelector((state) => state.message.messagelist);
   const selectedUser = useAppSelector((state) => state.chat.selectedUser);
+  const chatList = useAppSelector((state) => state.chatUser.chatlist);
   console.log("MessageListArray #$@12", MessageListArray);
   const { postData } = useApiPost();
   const [showScrollButton, setShowScrollButton] = useState(false);
   const [isLoading, setLoading] = useState(false);
   const [openImage, setOpenImage] = useState(false);
-  const [groupedMessages, setGroupedMessages] = useState<any[]>([]); // New state to store grouped messages
+  const [groupedMessages, setGroupedMessages] = useState<any[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const dispatch = useAppDispatch();
 
-  // New User for message list
   const newUser = useAppSelector((state) => state.newUserId.newUser);
   console.log("New User @@12", newUser);
   const lastFetchedUserId = useRef<string | null>(null);
@@ -57,7 +57,70 @@ function MessageList() {
     }
     : selectedUser;
 
-  // Ensure selectedUser is synced with newUser (and not empty)
+  // Function to update chat list order when sending/receiving messages
+  const updateChatListWithNewMessage = (userId: string, messageData: any) => {
+    // Find the user in current chat list
+    const existingUserIndex = chatList.findIndex(
+      (user: any) => user.second_id?.toString() === userId?.toString()
+    );
+
+    if (existingUserIndex !== -1) {
+      // User exists, update their last message and move to top
+      const updatedUser = {
+        ...chatList[existingUserIndex],
+        message: messageData.message || messageData.type,
+        last_message_created: messageData.created_at || new Date().toISOString(),
+        time: messageData.created_at || new Date().toISOString(),
+        message_type: messageData.type,
+        type: messageData.type,
+        url: messageData.url || "",
+      };
+
+      // Remove user from current position and add to top
+      const newChatList = [updatedUser, ...chatList.filter((_: any, i: number) => i !== existingUserIndex)];
+      dispatch(updateChatListOrder(newChatList));
+    } else if (messageData.from_user?.toString() === userId?.toString() || 
+               messageData.to_user?.toString() === userId?.toString()) {
+      // This is a new conversation, we need to fetch the user details
+      const fetchNewUserDetails = async () => {
+        try {
+          const response = await postData("/user_details", {
+            user_id: userId,
+          });
+          if (response?.user_data) {
+            const newUserData = {
+              second_id: userId,
+              first_name: response.user_data.first_name || "",
+              profile_pic: response.user_data.profile_pic || "",
+              last_name: response.user_data.last_name || "",
+              username: response.user_data.username || "",
+              id: response.user_data.id,
+              user_id: userId,
+              my_id: Cookies.get("USERID"),
+              last_seen: "",
+              message: messageData.message || messageData.type,
+              message_type: messageData.type,
+              type: messageData.type,
+              time: messageData.created_at || new Date().toISOString(),
+              date: "",
+              unread_message: "0",
+              role: "",
+              url: messageData.url || "",
+              last_message_created: messageData.created_at || new Date().toISOString(),
+            };
+            
+            // Add new user to top of chat list
+            const newChatList = [newUserData, ...chatList];
+            dispatch(updateChatListOrder(newChatList));
+          }
+        } catch (error) {
+          console.error("Error fetching user details:", error);
+        }
+      };
+      fetchNewUserDetails();
+    }
+  };
+
   useEffect(() => {
     if (newUser?.id && newUser.id !== selectedUser?.second_id) {
       dispatch(
@@ -72,17 +135,15 @@ function MessageList() {
 
   useEffect(() => {
     if (newUser && selectedUser?.second_id === newUser.id) {
-      dispatch(clearNewUser()); // add this action in your reducer
+      dispatch(clearNewUser());
     }
   }, [selectedUser?.second_id, newUser?.id]);
-
-  // 2️⃣ Fetch message list when selectedUser is set
 
   console.log("second Id @123", selectedUser?.second_id);
 
   useEffect(() => {
     if (!activeUser?.second_id) return;
-    const myId = Cookies.get("USERID")?.toString(); // force string
+    const myId = Cookies.get("USERID")?.toString();
 
     const filteredMessages = MessageListArray.filter(
       (msg) =>
@@ -95,16 +156,13 @@ function MessageList() {
     setMessageList(filteredMessages);
   }, [MessageListArray, activeUser?.second_id]);
 
-  // const lastFetchedUserId = useRef<string | null>(null);
   console.log("Selected User @#414", newUser);
   useEffect(() => {
     if (!activeUser?.second_id) return;
 
     const fetchMessages = async () => {
-      // ✅ Clear old messages first
       dispatch(setMessageList([]));
 
-      // ✅ Avoid refetching for same user
       if (lastFetchedUserId.current === activeUser.second_id) return;
 
       setLoading(true);
@@ -129,7 +187,6 @@ function MessageList() {
 
   console.log("Message List Array @#12", MessageListArray);
 
-  // Group Messages by date ===============================
   useEffect(() => {
     const myId = Cookies.get("USERID")?.toString();
     if (!MessageListArray.length || !activeUser?.second_id || !myId) return;
@@ -171,17 +228,14 @@ function MessageList() {
 
   console.log("Message 123@@@ 90", activeUser);
 
-  // Scroll to bottom function
   const scrollToBottom = () => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  // Auto scroll to bottom on new message list
   useEffect(() => {
     scrollToBottom();
   }, [MessageListArray]);
 
-  // Show scroll-to-bottom arrow if not at bottom
   useEffect(() => {
     const handleScroll = () => {
       if (!containerRef.current) return;
@@ -196,7 +250,6 @@ function MessageList() {
     return () => container?.removeEventListener("scroll", handleScroll);
   }, []);
 
-  //To open the Image and Video
   const [url, setUrl] = useState("");
   const handleOpenImage = (url: string) => {
     setUrl(url);
@@ -208,23 +261,38 @@ function MessageList() {
     dispatch(showModal("OpenVideoFromChat"));
   };
 
-  // To open user Profile
   const [selectUserId, setSelectedUserId] = useState("");
   const router = useRouter();
-  const handleUsernameClick = (userId: string) => {
-    setSelectedUserId(userId);
-    // Cookies.set("user_id", userId);
-    dispatch(setUserId(userId));
+const handleUsernameClick = async (user: any) => {
+  if (!user?.second_id) {
+    console.error("User ID missing:", user);
+    showErrorToast("Unable to open profile");
+    return;
+  }
 
-    router.push("/Profile");
-  };
+  try {
+    const response = await postData("/second_user_profile", {
+      to_user_id: user.second_id,
+    });
+
+    const username = response?.user_data?.username;
+
+    if (username) {
+      router.push(`/Profile/${username}`);
+    } else {
+      console.error("Username not found:", user.second_id);
+      showErrorToast("Unable to open profile");
+    }
+  } catch (error) {
+    console.error("Error fetching profile:", error);
+    showErrorToast("Unable to open profile");
+  }
+};
 
   console.log("New User Id 123", newUser?.id);
   console.log("Selected User Id 123", selectedUser?.second_id);
-  //  const selectedUser = selectUserId?.second_id
   const MyUserId = Cookies.get("USERID");
 
-  //  To open other user story when click on story or story_reply
   const [userIndex, setUserIndex] = useState(0);
   const [storyIndex, setStoryIndex] = useState(0);
   const isViewOtherUserStoryModalVisible = useAppSelector(
@@ -248,24 +316,28 @@ function MessageList() {
     let userIndex = -1;
     let userStoryList = [];
 
-    if (userId === MyUserId) {
-      userIndex = myStoryData?.findIndex(
-        (user) => user.user_id?.toString() === userId.toString()
-      );
 
-      if (userIndex === -1) {
-        toast.error("Your story not found.");
-        return;
-      }
+if (userId === MyUserId) {
+  // Use optional chaining and nullish coalescing to ensure a number is returned
+  userIndex = myStoryData?.findIndex(
+    (user) => user.user_id?.toString() === userId.toString()
+  ) ?? -1;
 
-      userStoryList = myStoryData[userIndex]?.story_image || [];
-    } else {
+  // 2. Perform the safety check
+  if (userIndex === -1 || !myStoryData) {
+    showErrorToast("Your story not found.", "Something went wrong.");
+    return;
+  }
+
+  // Now TypeScript knows userIndex is definitely a number and not -1
+  userStoryList = myStoryData[userIndex].story_image || [];
+} else {
       userIndex = storyData?.findIndex(
         (user) => user.user_id?.toString() === userId.toString()
       );
 
       if (userIndex === -1) {
-        toast.error("User story not found.");
+        showErrorToast("User story not found.","Something went wrong.");
         return;
       }
 
@@ -277,7 +349,7 @@ function MessageList() {
     );
 
     if (storyIndex === -1) {
-      toast.error("Story not found or may have expired.");
+      showErrorToast("Story not found or may have expired.");
       return;
     }
 
@@ -291,7 +363,6 @@ function MessageList() {
     }
   };
 
-  // To open story if it is my Story
   const isMyStoryModalVisible = useAppSelector(
     (state) => state.modals.ViewStory
   );
@@ -299,7 +370,6 @@ function MessageList() {
     dispatch(showModal("ViewStory"));
   }
 
-  // To open reel from msg
   const viewReel = (reelId: string) => {
     dispatch(setSelectedReelId(reelId));
     router.push("/Reels");
@@ -335,17 +405,66 @@ function MessageList() {
 
   const socket = socketInstance();
 
-  socket.on("message", (newMessage) => {
-    const myUserId = Cookies.get("USERID");
+  // Listen for new messages and update the chat list
+  useEffect(() => {
+    const handleNewMessage = (newMessage: any) => {
+      const myUserId = Cookies.get("USERID");
 
-    // Only play sound if the message is FROM someone else
-    if (newMessage?.from_user?.toString() !== myUserId) {
-      const audio = new Audio("/audio/achive-sound-132273.mp3");
-      audio.play().catch((err) => {
-        console.warn("Sound play failed:", err);
-      });
+      // Play sound for incoming messages
+      if (newMessage?.from_user?.toString() !== myUserId) {
+        const audio = new Audio("/audio/achive-sound-132273.mp3");
+        audio.play().catch((err) => {
+          console.warn("Sound play failed:", err);
+        });
+      }
+
+      // Determine the other user in the conversation
+      const otherUserId = newMessage?.from_user?.toString() === myUserId 
+        ? newMessage?.to_user?.toString() 
+        : newMessage?.from_user?.toString();
+
+      // Update chat list order with the new message
+      if (otherUserId) {
+        updateChatListWithNewMessage(otherUserId, newMessage);
+      }
+
+      // If the new message is from or to the current selected user, refresh messages
+      if (selectedUser && (newMessage?.from_user?.toString() === selectedUser.second_id?.toString() ||
+          newMessage?.to_user?.toString() === selectedUser.second_id?.toString())) {
+        // Refetch messages for the current conversation
+        const fetchUpdatedMessages = async () => {
+          try {
+            const response = await postData("/new_message_list", {
+              to_user: selectedUser.second_id,
+            });
+            if (response?.chat) {
+              dispatch(setMessageList(response.chat.reverse()));
+            }
+          } catch (error) {
+            console.error("Error fetching updated messages:", error);
+          }
+        };
+        fetchUpdatedMessages();
+      }
+    };
+
+    socket.on("message", handleNewMessage);
+
+    return () => {
+      socket.off("message", handleNewMessage);
+    };
+  }, [selectedUser, postData, dispatch, chatList]);
+
+  // Also update chat list when sending a message (you'll need to call this when sending)
+  // You can add this to your send message function
+  const onMessageSend = (sentMessage: any) => {
+    const myUserId = Cookies.get("USERID");
+    const otherUserId = sentMessage?.to_user?.toString();
+    
+    if (otherUserId) {
+      updateChatListWithNewMessage(otherUserId, sentMessage);
     }
-  });
+  };
 
   return (
     <>
@@ -366,7 +485,7 @@ function MessageList() {
                 <>
                   <img
                     src={selectedUser?.profile_pic}
-                    className="w-24 h-24 rounded-full border border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_05%)]"
+                    className="w-24 h-24 rounded-full border border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]"
                     alt="profile"
                   />
                 </>
@@ -375,12 +494,12 @@ function MessageList() {
               <h2 className="text-[var(--text-primary)] font-gilroy_bold text-lg font-semibold pt-4 pb-1">
                 {selectedUser?.first_name}
               </h2>
-              <button
-                className="bg-[var(--bg-secondary)]  text-[var(--text-primary)] flex justify-center font-gilroy_semibold rounded-[5px] text-[13px] px-4 py-1 font-medium"
-                onClick={() => handleUsernameClick(selectedUser?.second_id)}
-              >
-                <TextTranslate text="View Profile" />
-              </button>
+             <button
+  className="bg-[var(--bg-secondary)] text-[var(--text-primary)] flex justify-center font-gilroy_semibold rounded-[5px] text-[13px] px-4 py-1 font-medium"
+  onClick={() => handleUsernameClick(selectedUser)}
+>
+  <TextTranslate text="View Profile" />
+</button>
             </div>
             {isLoading ? (
               <>
@@ -391,8 +510,7 @@ function MessageList() {
             ) : (
               <>
                 {groupedMessages.map((group, index) => {
-                  // Filter out invalid messages
-                  const validMessages = group.msgs?.filter((msg) => {
+                  const validMessages = group.msgs?.filter((msg: { url: any; type: string; message: string; }) => {
                     if (
                       !msg.url &&
                       ["image", "video", "file", "post", "reel", "story", "story_reply"].includes(msg.type)
@@ -405,15 +523,13 @@ function MessageList() {
                     return true;
                   });
 
-                  // Skip this group if no valid messages
                   if (!validMessages || validMessages.length === 0) return null;
 
-                  // Detect if message contains only emojis
-                const isOnlyEmoji = (text: string) => {
-  const emojiRegex =
-    /^(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*|\s)+$/u;
-  return emojiRegex.test(text.trim());
-};
+                  const isOnlyEmoji = (text: string) => {
+                    const emojiRegex =
+                      /^(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*|\s)+$/u;
+                    return emojiRegex.test(text.trim());
+                  };
 
                   return (
                     <div key={index}>
@@ -444,7 +560,7 @@ function MessageList() {
                                         ? "text-4xl leading-none"
                                         : `px-3 py-1 text-white text-sm ${isMyMessage
                                           ? "bg-[#8C5EE7] rounded-t-lg rounded-bl-lg"
-                                          : "bg-[#54505B] rounded-t-lg rounded-br-lg"
+                                          : "bg-[#636168] rounded-t-lg rounded-br-lg"
                                         }`
                                       }`}
                                   >
@@ -468,8 +584,8 @@ function MessageList() {
                                     href={msg.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                   className="flex items-center gap-2 bg-[var(--border-color)] p-2 rounded-lg transition place-items-center"
-                    >
+                                    className="flex items-center gap-2 bg-[var(--border-color)] p-2 rounded-lg transition place-items-center"
+                                  >
                                     <AiOutlineFilePdf className="text-red-600 w-5 h-5" />
                                     <p className="text-sm truncate font-gilroy_semibold ">
                                       {msg.url.split("/").pop()}
@@ -638,7 +754,7 @@ function MessageList() {
                                       ? msg.profile_pic
                                       : selectedUser?.profile_pic
                                   }
-                                  className="w-5 h-5 rounded-full object-cover"
+                                  className="w-5 h-5 rounded-full object-cover border border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]"
                                   alt="profile"
                                 />
                               </div>
@@ -659,7 +775,6 @@ function MessageList() {
                     </div>
                   );
                 })}
-
               </>
             )}
           </div>
@@ -695,7 +810,7 @@ function MessageList() {
       )}
       {selectedPost && (
         <PostDetail
-          imageSrc={selectedPost.images[0]}
+          
           images={selectedPost.images}
           postId={selectedPost.postId}
           onClose={() => setSelectedPost(null)}
@@ -709,8 +824,11 @@ function MessageList() {
           onClose={() => {
             setSelectedVideo(null);
             dispatch(hideModal("ReelDetail"));
-          }}
-        />
+          } } isMuted={false} onMuteToggle={function (isMuted: boolean): void {
+            throw new Error("Function not implemented.");
+          } } onCommentSuccess={function (): void {
+            throw new Error("Function not implemented.");
+          } }        />
       )}
 
       {isOpenVideoModalVisible && <OpenVideo url={url} />}

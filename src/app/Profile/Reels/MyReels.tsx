@@ -84,7 +84,7 @@ function MyAllReels() {
             </div>
           ) : AllPosts.length > 0 ? (
             <div className="w-full animate-in fade-in duration-500">
-              <div className="grid grid-cols-3 gap-0.5 sm:gap-1 w-full">
+              <div className="grid grid-cols-3 gap-[1px] sm:gap-1 w-full">
                 {AllPosts.map((reel, index) => {
                   const isLastPost = index === AllPosts.length - 1;
 

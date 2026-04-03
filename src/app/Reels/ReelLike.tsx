@@ -3,6 +3,8 @@ import React from "react"
 import useApiPost from "../hooks/postData";
 import { useAppDispatch,useAppSelector } from '../hooks/hooks'
 import toast from "react-hot-toast";
+import { showSuccessToast } from "../components/Toast/SuccessToast";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 
 function ReelLike() 
 {
@@ -15,9 +17,9 @@ function ReelLike()
     const handleLikeReel = () => {
         try{
             const response = postData("/like_reel",{reel_id:ReelId})
-            toast.success("Reel Liked Successfully")
+            showSuccessToast("Reel Liked Successfully" , "Your like has been added.");
         } catch(error) {
-            toast.error("Error")
+            showErrorToast("Error", "Something went wrong.");
         }
     }
 

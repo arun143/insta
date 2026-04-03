@@ -18,11 +18,14 @@ function SecondUserTaggedPost() {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const hasFetchedPageOneRef = useRef(false);
-  const userId = useAppSelector((state) => state.userid.userId);
+
+  // Updated logic: Get the ID from viewedUser slice
+  const targetUserId = useAppSelector((state) => state.viewedUser.viewedUserId);
 
   useEffect(() => {
     const fetchPosts = async () => {
-      if (!userId || !hasMore || (isLoadingMore && pageNo !== 1)) return;
+      // Logic changed: ensure targetUserId exists
+      if (!targetUserId || !hasMore || (isLoadingMore && pageNo !== 1)) return;
 
       if (pageNo === 1) {
         if (hasFetchedPageOneRef.current) return;
@@ -33,7 +36,7 @@ function SecondUserTaggedPost() {
         setIsLoadingMore(true);
 
         const response = await postData("/second_user_tag_post_pagination", {
-          to_user_id: userId,
+          to_user_id: targetUserId, // Use targetUserId
           page_no: pageNo,
         });
 
@@ -50,7 +53,7 @@ function SecondUserTaggedPost() {
     };
 
     fetchPosts();
-  }, [pageNo, userId]);
+  }, [pageNo, targetUserId]); // Depend on targetUserId
 
   // Reset logic for new user selection
   useEffect(() => {
@@ -59,7 +62,7 @@ function SecondUserTaggedPost() {
     setHasMore(true);
     setIsInitialLoading(true);
     hasFetchedPageOneRef.current = false;
-  }, [userId]);
+  }, [targetUserId]); // Reset when targetUserId changes
 
   const observer = useRef<IntersectionObserver | null>(null);
   const lastPostRef = useCallback(
@@ -107,7 +110,7 @@ function SecondUserTaggedPost() {
             </div>
           ) : AllPosts.length > 0 ? (
             <div className="w-full animate-in fade-in duration-500">
-              <div className="grid grid-cols-3 gap-0.5 sm:gap-1 w-full">
+              <div className="grid grid-cols-3 gap-[1px] sm:gap-1 w-full">
                 {AllPosts.map((post, index) => {
                   const firstMedia = post.image?.[0];
                   if (!firstMedia) return null;
@@ -211,7 +214,6 @@ function SecondUserTaggedPost() {
 
       {selectedPost && (
         <PostDetail
-          imageSrc={selectedPost.images[0]}
           images={selectedPost.images}
           postId={selectedPost.postId}
           onClose={() => setSelectedPost(null)}
@@ -222,7 +224,10 @@ function SecondUserTaggedPost() {
         <ReelDetail
           videoSrc={selectedVideo.url}
           postId={selectedVideo.postId}
-          onClose={() => setSelectedVideo(null)}
+          onClose={() => setSelectedVideo(null)} 
+          isMuted={false} 
+          onMuteToggle={(isMuted: boolean) => {}} 
+          onCommentSuccess={() => {}}        
         />
       )}
     </>

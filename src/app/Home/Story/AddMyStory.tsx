@@ -13,15 +13,21 @@ import { hideModal } from "@/app/store/Slice/modalSlice";
 import TextEditor from "./TextEditor";
 import TextTranslate from "@/app/utils/TextTranslate";
 import { X } from "lucide-react";
+import { showSuccessToast } from "@/app/components/Toast/SuccessToast";
+import { showErrorToast } from "@/app/components/Toast/ErrorToast";
 
 function AddStory() {
   const [isLoading, setIsLoading] = useState(false);
   const [step, setStep] = useState(1); // Track current step: 1 for upload, 2 for edit
-  const [formData, setFormData] = useState({
-    text: "",
-    type: "",
-    url: null as File | null,
-  });
+ const [formData, setFormData] = useState<{
+  text: string;
+  type: "image" | "video" | "";
+  url: File | null;
+}>({
+  text: "",
+  type: "",
+  url: null,
+});
   const token = Cookies.get("Snapta_auth_token");
   const { refetch } = useGetAllStoryQuery({ token: token || "" });
 
@@ -53,29 +59,40 @@ function AddStory() {
   if (!isAddStoryModalVisible) return null;
 
   const handleMediaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      const allowedTypes = [
-        "image/jpeg",
-        "image/png",
-        "image/jpg",
-        "video/mp4",
-      ];
+  if (e.target.files && e.target.files[0]) {
+    const file = e.target.files[0];
+    
+    // Allow more video formats
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png", 
+      "image/jpg",
+      "video/mp4",
+      "video/quicktime",  // .mov files
+      "video/x-msvideo",  // .avi files
+      "video/webm",       // .webm files
+      "video/mpeg",       // .mpeg files
+      "video/3gpp",       // .3gp files
+      "video/x-matroska"  // .mkv files
+    ];
 
-      if (!allowedTypes.includes(file.type)) {
-        toast.error("Only JPG, PNG, JPEG images and MP4 videos are allowed.");
-        e.target.value = "";
-        return;
-      }
+    // Also check by file extension for broader compatibility
+    const fileExtension = file.name.split('.').pop()?.toLowerCase();
+    const allowedExtensions = ['jpg', 'jpeg', 'png', 'mp4', 'mov', 'avi', 'webm', 'mpeg', '3gp', 'mkv'];
 
-      const fileType = file.type.startsWith("video") ? "video" : "image";
-      setFormData((prev) => ({ ...prev, url: file, type: fileType }));
-
-      const mediaUrl = URL.createObjectURL(file);
-      setMediaPreview(mediaUrl);
-      setStoryMedia(true);
+    if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(fileExtension || '')) {
+      showErrorToast("Only JPG, PNG, JPEG images and MP4, MOV, AVI, WEBM videos are allowed.");
+      e.target.value = "";
+      return;
     }
-  };
+
+    const fileType = file.type.startsWith("video") ? "video" : "image";
+    setFormData((prev) => ({ ...prev, url: file, type: fileType as "image" | "video" }));
+    const mediaUrl = URL.createObjectURL(file);
+    setMediaPreview(mediaUrl);
+    setStoryMedia(true);
+  }
+};
 
   const uploadStory = async (formDataToSend: FormData) => {
     try {
@@ -85,57 +102,71 @@ function AddStory() {
         body: formDataToSend,
         headers: { Authorization: `Bearer ${token}` },
       });
-      toast.success("Story Uploaded Successfully!");
+      showSuccessToast("Story Uploaded Successfully!", "Your story has been uploaded.");
       setStoryMedia(false);
       refetch();
       onClose();
     } catch (error) {
       console.error("Error adding story:", error);
-      toast.error("Failed to upload story.");
+      showErrorToast("Failed to upload story.", "Something went wrong.");
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleAddStory = async () => {
-    try {
-      if (!formData.url) {
-        toast.error("Please select a media first.");
-        return;
-      }
-
-      const formDataToSend = new FormData();
-      let thumbnailFile;
-
-      if (formData.type === "video") {
-        thumbnailFile = await generateThumbnailFromVideo(formData.url);
-      } else {
-        thumbnailFile = await generateCanvasStory({
-          src: mediaPreview || "",
-          type: formData.type,
-          text: storyText,
-          font: selectedFont,
-          color: selectedColor,
-          position,
-        });
-      }
-
-      if (formData.type === "video") {
-        formDataToSend.append("url", formData.url);
-        formDataToSend.append("video_thumbnail", thumbnailFile);
-      } else {
-        formDataToSend.append("url", thumbnailFile);
-      }
-
-      formDataToSend.append("text", storyText);
-      formDataToSend.append("type", formData.type);
-
-      await uploadStory(formDataToSend);
-    } catch (err) {
-      console.error("Failed to handle add story:", err);
-      toast.error("Something went wrong while preparing your story.");
+const handleAddStory = async () => {
+  try {
+    if (!formData.url) {
+      showErrorToast("Please select a media first.", "A media file is required to add a story.");
+      return;
     }
-  };
+
+    // Debug logging
+    console.log("Form Data Type:", formData.type);
+    console.log("Form Data URL:", formData.url);
+    console.log("File type:", formData.url.type);
+    console.log("File size:", formData.url.size);
+
+    const formDataToSend = new FormData();
+    let thumbnailFile: File | undefined;
+
+    if (formData.type === "video") {
+      console.log("Processing video...");
+      thumbnailFile = await generateThumbnailFromVideo(formData.url);
+      console.log("Thumbnail generated:", thumbnailFile);
+      
+      // Append the original video file
+      formDataToSend.append("url", formData.url);
+      if (thumbnailFile) {
+        formDataToSend.append("video_thumbnail", thumbnailFile);
+      }
+    } else {
+      console.log("Processing image...");
+      thumbnailFile = await generateCanvasStory({
+        src: mediaPreview || "",
+        type: "image",
+        text: storyText,
+        font: selectedFont,
+        color: selectedColor,
+        position,
+      });
+      formDataToSend.append("url", thumbnailFile);
+    }
+
+    formDataToSend.append("text", storyText);
+    formDataToSend.append("type", formData.type);
+
+    // Log FormData contents for debugging
+    for (let pair of formDataToSend.entries()) {
+      console.log(pair[0], pair[1]);
+    }
+
+    await uploadStory(formDataToSend);
+  } catch (err) {
+    console.error("Failed to handle add story:", err);
+    showErrorToast("Something went wrong while preparing your story.");
+  }
+};
 
   const handleMouseDown = () => setDragging(true);
   const handleMouseMove = (e: any) => {
@@ -236,7 +267,7 @@ function AddStory() {
   style={{
     background: mediaPreview 
       ? "black" 
-      : "linear-gradient(180deg, #FFFFFF 20%, #E6E0F3 50%, #BBA9E0 70%, #6C47B7 90%, #341F60 100%)",
+      : "linear-gradient(180deg, #FFFFFF 35%, #E6E0F3 50%, #BBA9E0 70%, #6C47B7 92%, #341F60 100%)",
   }}
   onClick={() => fileInputRef.current?.click()}
 >
@@ -301,12 +332,12 @@ function AddStory() {
     )}
     
     <input
-      type="file"
-      accept=".jpg,.jpeg,.png,.mp4"
-      className="hidden"
-      onChange={handleMediaChange}
-      ref={fileInputRef}
-    />
+  type="file"
+  accept=".jpg,.jpeg,.png,.mp4,.mov,.avi,.webm,.mpeg,.3gp,.mkv"
+  className="hidden"
+  onChange={handleMediaChange}
+  ref={fileInputRef}
+/>
   </div>
 </div>
           )}
@@ -316,7 +347,7 @@ function AddStory() {
             {step === 1 ? (
               <button
                 type="button"
-                className="w-[260px] mx-auto py-2.5 bg-[#5E36B1] hover:bg-[#4d2c91] text-white font-medium rounded-xl text-[16px] transition-all active:scale-[0.98] shadow-md flex justify-center items-center disabled:opacity-80 disabled:cursor-not-allowed"
+                className="w-full py-2.5 bg-[#341F60] hover:bg-[#6C47B7] text-white font-medium rounded-xl text-[16px] transition-all active:scale-[0.98] shadow-md flex justify-center items-center disabled:opacity-80 disabled:cursor-not-allowed"
                 onClick={() => setStep(2)}
                 disabled={!storyMedia}
               >
@@ -325,7 +356,7 @@ function AddStory() {
             ) : (
               <button
                 type="button"
-                className="w-[260px] mx-auto  py-2.5 bg-[#5E36B1] hover:bg-[#4d2c91] text-white font-medium rounded-xl text-[16px] transition-all active:scale-[0.98] shadow-md flex justify-center items-center disabled:opacity-80"
+                className="w-full  py-2.5 bg-[#341F60] hover:bg-[#6C47B7] text-white font-medium rounded-xl text-[16px] transition-all active:scale-[0.98] shadow-md flex justify-center items-center disabled:opacity-80"
                 onClick={handleAddStory}
                 disabled={isLoading}
               >

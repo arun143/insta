@@ -10,6 +10,7 @@ function ReportReel() {
   const dispatch = useAppDispatch();
   const isOpen = useAppSelector((state) => state.modals.ReelReportText);
   const ReelId = useAppSelector((state) => state.ReelId.id);
+  const ReelUserId = useAppSelector((state) => state.ReelId.user_id);
   const { data, postData, loading } = useApiPost();
 
   useEffect(() => {
@@ -24,6 +25,7 @@ function ReportReel() {
     try {
       await postData("/reel_add_report", {
         reel_id: ReelId,
+        reported_user_id: ReelUserId,
         report_text_id: reportId,
       });
       dispatch(hideModal("ReelReportText"));
@@ -55,7 +57,7 @@ function ReportReel() {
         </div>
 
         {/* Sub-header text */}
-        <div className="px-4 pt-4 pb-2 border-b border-[var(--border-color)]">
+        <div className="px-4 sm:px-6 pt-4 pb-2 border-b border-[var(--border-color)]">
           <h3 className="text-[var(--text-primary)] font-medium text-[16px]">
             Why are you reporting this post?
           </h3>
@@ -72,7 +74,7 @@ function ReportReel() {
               <button
                 key={item.id}
                 onClick={() => handleSelectReport(item.id)}
-                className="w-full flex items-center justify-between px-4 border-b border-[var(--border-color)] py-4 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)]  text-left"
+                className="w-full flex items-center justify-between px-4 sm:px-6 border-b border-[var(--border-color)] py-4 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)]  text-left"
               >
                 <span className="text-[var(--text-primary)] text-[15px] font-normal">
                   {item.text}

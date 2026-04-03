@@ -12,29 +12,7 @@
 .animate-fade-in-up {
   animation: fade-in-up 0.2s ease-out forwards;
 }
-.react-datepicker-wrapper {
-  width: 100%;
-}
 
-.react-datepicker__input-container {
-  position: relative;
-  width: 100%;
-}
-
-
-
-.react-datepicker__input-container input {
-  width: 100% !important;
-  height: 56px;
-  border-radius: 8px;
-  padding-left: 12px;/* Adjust spacing for icon */
-  padding-right: 1px;
-  border: 1px solid rgba(69, 43, 122, 0.1);
-  font-family: 'Gilroy', sans-serif;
-  font-size: 12px;
-  color: #000;
-  background-color: white;
-}
 
 .img-theme {
   filter: brightness(0) invert(1);
@@ -198,6 +176,10 @@
 .animate-slide-out-left { animation: slideOutLeft 0.15s cubic-bezier(.2,0,0,1) forwards; }
 
 
+
+/* ================= FINAL EMOJI PICKER FIX ================= */
+
+
 /* EmojiPicker styling */
 /* Search bar styling */
 .epr-search-container input {
@@ -243,16 +225,12 @@
   display: none !important;
 }
 
-/* Picker container styling */
-.EmojiPickerReact {
-  --epr-bg-color: var(--bg-secondary) !important;
-  border: 1px solid var(--border-color) !important;
-}
+
 
 /* Search bar styling */
 .epr-search-container input {
   background-color: var(--input-bg) !important;
-  border: none !important;
+ border: 1px solid var(--border-colordark) !important;
   border-radius: 8px !important;
   color: var(--text-primary) !important;
   margin-bottom: -35px;
@@ -264,10 +242,8 @@
 }
 
 
-/* ================= FINAL EMOJI PICKER FIX ================= */
-
 .EmojiPickerReact {
-  --epr-bg-color: var(--bg-secondary) !important;
+  --epr-bg-color: var(--bg-primary) !important;
   --epr-text-color: var(--text-primary) !important;
   --epr-search-input-text-color: var(--text-primary) !important;
   --epr-search-input-placeholder-color: var(--text-secondary) !important;
@@ -279,12 +255,14 @@
   position: relative !important;
   display: flex !important;
   align-items: center !important;
-  padding: 6px 10px !important;
+  padding: 6px 4px !important;
 }
+
+
 
 .EmojiPickerReact .epr-icn-search {
   position: absolute !important;
-  left: 14px !important;
+  left: 9px !important;
   top: 150% !important;
   transform: translateY(-50%) !important;
   
@@ -294,18 +272,19 @@
 .EmojiPickerReact input.epr-search {
   width: 100% !important;
   height: 36px !important;
-  padding-left: 36px !important;
+  padding-left: 12px !important;
   padding-right: 10px !important;
   border-radius: 8px !important;
   border:  var(--border-colordark) !important;
   outline: none !important;
-  background-color: var(--bg-primary) !important;
+  background-color: var(--border-color) !important;
   color: var(--text-primary) !important;
   font-size: 14px !important;
 }
 
 .EmojiPickerReact input.epr-search::placeholder {
   color: var(--text-secondary) !important;
+
 }
 
 
@@ -338,7 +317,7 @@
   --bg-secondary: #ecebeb;
   --text-primary: #000000;
   --text-secondary: #6B7280;
-  --border-color: #f0f0f0;    
+  --border-color: #ececec;    
   --border-colordark:#d6d6d6;                                                                                                                                                                                                                                                                                                          ;
   --image-color: brightness(1) invert(0);
   /* Scrollbar */
@@ -388,6 +367,33 @@
 
 
 /* Wrapper full width */
+
+
+.react-datepicker-wrapper {
+  width: 100%;
+}
+
+.react-datepicker__input-container {
+  position: relative;
+  width: 100%;
+}
+
+
+
+.react-datepicker__input-container input {
+  width: 100% !important;
+  height: 50px;
+  border-radius: 8px;
+  padding-left: 12px;/* Adjust spacing for icon */
+  padding-right: 1px;
+  border: 1px solid var(--border-colordark);
+
+  font-family: 'Gilroy', sans-serif;
+  font-size: 12px;
+  color: #000;
+  background-color: white;
+}
+
 .edit-profile-datepicker .react-datepicker-wrapper {
   width: 100%;
 }
@@ -403,13 +409,17 @@
   background-color: transparent !important;
   box-shadow: none !important;
 
-  border: 1px solid var(--border-color) !important;
+  border: 1px solid var(--border-colordark) !important;
   border-radius: 0.75rem;
-
+  
 
   color: var(--text-primary);
   outline: none;
   transition: all 0.2s ease;
+}
+/* ✅ FIXED DARK MODE BORDER (Removed :global for globals.css) */
+.dark .edit-profile-datepicker input {
+  border: 1px solid color-mix(in srgb, var(--border-color), white 10%) !important;
 }
 /* ✅ FOCUS BORDER */
 .edit-profile-datepicker input:focus {
@@ -453,4 +463,56 @@
   display: flex;
   justify-content: center !important;
   align-items: center;
+}
+
+/* Center month + year */
+.custom-datepicker .react-datepicker__current-month {
+  text-align: center;
+  width: 100%;
+  font-weight: 600;
+}
+
+/* Center navigation arrows properly */
+.custom-datepicker .react-datepicker__header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Optional: center dropdowns (if using them later) */
+.custom-datepicker .react-datepicker__month-dropdown,
+.custom-datepicker .react-datepicker__year-dropdown {
+  left: 50% !important;
+  transform: translateX(-50%);
+}
+
+
+
+@keyframes heartPop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  40% {
+    transform: scale(1.3);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.animate-heart-pop {
+  animation: heartPop 0.9s ease forwards;
+}
+
+/* Hide scrollbar but allow scrolling */
+.hide-scrollbar {
+  -ms-overflow-style: none;  /* IE & Edge */
+  scrollbar-width: none;     /* Firefox */
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;             /* Chrome, Safari */
 }

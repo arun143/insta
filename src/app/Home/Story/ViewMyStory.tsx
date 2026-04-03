@@ -13,6 +13,8 @@ import { useAppDispatch, useAppSelector } from "@/app/hooks/hooks";
 import { setCurrentStory } from "@/app/store/Slice/currentStorySlice";
 import { showModal } from "@/app/store/Slice/modalSlice";
 import TextTranslate from "@/app/utils/TextTranslate";
+import { showErrorToast } from "@/app/components/Toast/ErrorToast";
+import { AiOutlineEye } from "react-icons/ai";
 
 function ViewMyStory() {
   const token = Cookies.get("Snapta_auth_token");
@@ -84,7 +86,7 @@ function ViewMyStory() {
       try {
         const response = await postData("/view_story", { story_id: storyId });
       } catch (error) {
-        toast.error(data?.error);
+        showErrorToast(data?.error);
       }
       refetch();
     }
@@ -151,84 +153,50 @@ function ViewMyStory() {
   const [isPlaying, setIsPlaying] = useState(true);
 
   // =============================================================
-  useEffect(() => {
-    if (!currentStory && isDialogOpen) return;
+ // Progress timer management
+useEffect(() => {
+  if (!currentStory || isDialogOpen) return;
 
-    // Reset progress only when story changes
-    clearInterval(intervalRef.current);
-    setProgress(0);
-    progressRef.current = 0;
+  // Clear existing interval
+  clearInterval(intervalRef.current);
 
-    const storyDuration = currentStory?.type === "video" ? 5000 : 3000;
-    const step = 100 / (storyDuration / 100); // 100ms steps
+  const storyDuration = currentStory?.type === "video" ? 5000 : 3000;
+  const step = 100 / (storyDuration / 100); // 100ms steps
 
-    const startProgress = () => {
-      intervalRef.current = setInterval(() => {
-        if (!isHovered && isPlaying && !isDialogOpen) {
-          progressRef.current += step;
-          if (progressRef.current >= 100) {
-            progressRef.current = 100;
-            setProgress(100);
-            clearInterval(intervalRef.current);
-            nextStory();
-          } else {
-            setProgress(progressRef.current);
-          }
-        }
-      }, 100);
-    };
-
-    startProgress();
-
-    // Cleanup
-    return () => clearInterval(intervalRef.current);
-  }, [
-    currentStoryIndex,
-    currentUserIndex,
-    isPlaying,
-    currentStory,
-    isDialogOpen,
-    isHovered, // Added to prevent jumpy progress
-  ]);
-
-  useEffect(() => {
-    if (!currentStory && isDialogOpen) return;
-
-    // Reset progress only when story changes
-    clearInterval(intervalRef.current);
-
-    const storyDuration = currentStory?.type === "video" ? 5000 : 3000;
-    const step = 100 / (storyDuration / 100); // Progress step per interval
-
-    // Progress function
-    const startProgress = () => {
-      intervalRef.current = setInterval(() => {
-        if (!isHovered && isPlaying && !isDialogOpen) {
-          progressRef.current += step;
+  // Only start/resume progress if not hovered and playing
+  if (!isHovered && isPlaying) {
+    intervalRef.current = setInterval(() => {
+      if (!isHovered && isPlaying && !isDialogOpen) {
+        progressRef.current += step;
+        
+        if (progressRef.current >= 100) {
+          progressRef.current = 100;
+          setProgress(100);
+          clearInterval(intervalRef.current);
+          nextStory();
+        } else {
           setProgress(progressRef.current);
-          if (progressRef.current >= 100) {
-            clearInterval(intervalRef.current);
-            nextStory();
-          }
         }
-      }, 100);
-    };
+      }
+    }, 100);
+  }
 
-    // Start progress only if not hovered
-    if (!isHovered) {
-      startProgress();
+  // Cleanup interval on unmount or when dependencies change
+  return () => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
     }
+  };
+}, [
+  currentStoryIndex,
+  currentUserIndex,
+  isHovered,
+  isPlaying,
+  currentStory,
+  isDialogOpen,
+]);
 
-    // Cleanup interval on unmount or when story changes
-    return () => clearInterval(intervalRef.current);
-  }, [
-    currentStoryIndex,
-    currentUserIndex,
-    isHovered,
-    isPlaying,
-    currentStory,
-    isDialogOpen,
-  ]);
+
   // ================================================================
 
   // when hovered stop progress
@@ -251,7 +219,7 @@ function ViewMyStory() {
     <div className="fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm z-[100]">
       {/* Close Button */}
       <button
-        className="absolute top-5 right-5 text-white p-1 bg-white/30 hover:bg-white/40 rounded-full z-[110]"
+        className="absolute top-5 right-5 text-white p-1 bg-black/30 hover:bg-black/40 dark:bg-white/30 dark:hover:bg-white/40 rounded-full z-[110]"
         onClick={onClose}
       >
         <img src="/assets/Story_Cross.png " alt="cross" className="w-8 h-8 img-theme" />
@@ -262,8 +230,8 @@ function ViewMyStory() {
         {/* Left Arrow */}
         {(currentUserIndex > 0 || currentStoryIndex > 0) && (
           <button
-            className="absolute left-6 top-1/2 -translate-y-1/2 z-[110] bg-white/30 hover:bg-white/40 text-white p-4 rounded-full "
-              onClick={prevStory}
+            className="absolute left-6 top-1/2 -translate-y-1/2 z-[110] bg-black/30 hover:bg-black/40 dark:bg-white/30 dark:hover:bg-white/40 text-white p-4 rounded-full "
+            onClick={prevStory}
           >
             <img src="/assets/story_arrow_left.png" className="w-6 h-6 img-theme" />
           </button>
@@ -279,7 +247,7 @@ function ViewMyStory() {
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
-          
+
           {/* Content */}
           <div className="relative z-10 w-full h-full flex flex-col items-center justify-center">
             {/* User Info */}
@@ -301,8 +269,8 @@ function ViewMyStory() {
             {/* Icons Section */}
             <div className="absolute top-10 right-4 flex gap-3 z-30">
               {currentStory?.type === "video" && (
-                <button 
-                  className="hover:scale-110 relative z-30" 
+                <button
+                  className="hover:scale-110 relative z-30"
                   onClick={(e) => {
                     e.stopPropagation();
                     setVolume(!volume);
@@ -319,15 +287,15 @@ function ViewMyStory() {
                   />
                 </button>
               )}
-             <button 
-              onClick={(e) => {
-                e.stopPropagation(); // Stops the hover state from fighting the click
-                openDeleteStory();
-              }} 
-              className="hover:scale-110 relative z-40 p-1"
-            >
-              <img src="/assets/story_dots.png" className="w-5 h-5 invert img-theme brightness-200" />
-            </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation(); // Stops the hover state from fighting the click
+                  openDeleteStory();
+                }}
+                className="hover:scale-110 relative z-40 p-1"
+              >
+                <img src="/assets/story_dots.png" className="w-5 h-5 invert img-theme brightness-200" />
+              </button>
             </div>
 
             {/* Progress Bars */}
@@ -347,8 +315,8 @@ function ViewMyStory() {
                           index === currentStoryIndex
                             ? `${progress}%`
                             : index < currentStoryIndex
-                            ? "100%"
-                            : "0%",
+                              ? "100%"
+                              : "0%",
                       }}
                       initial={{
                         width: index < currentStoryIndex ? "100%" : "0%",
@@ -361,46 +329,63 @@ function ViewMyStory() {
             </div>
 
             {/* Centered Story Content */}
-         <div className="w-full h-full flex items-center justify-center">
+           {/* Centered Story Content */}
+<div className="w-full h-full flex items-center justify-center relative">
+  {/* Blurred Background Layer - For both image and video */}
   {currentStory?.type === "video" ? (
-    <video
-      src={currentStory?.url}
-      muted={!volume}
-      ref={videoRef}
-      autoPlay
-      playsInline
-      className="w-full h-full object-cover"
-    />
+    <>
+      {/* Blurred video background */}
+      <video
+        src={currentStory?.url}
+        muted={true}
+        autoPlay
+        playsInline
+        className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-60"
+      />
+      {/* Main video content */}
+      <video
+        src={currentStory?.url}
+        muted={!volume}
+        ref={videoRef}
+        autoPlay
+        playsInline
+        className="relative w-full h-full object-contain z-10"
+      />
+    </>
   ) : (
-    <img
-      src={currentStory?.url}
-      alt="Story"
-      className="w-full h-full object-cover"
-    />
+    <>
+      {/* Blurred image background */}
+      <img
+        src={currentStory?.url}
+        alt="Story background"
+        className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-60"
+      />
+      {/* Main image content */}
+      <img
+        src={currentStory?.url}
+        alt="Story"
+        className="relative w-full h-full object-contain z-10"
+      />
+    </>
   )}
 </div>
-
             {/* Story Footer */}
-            <div className="flex justify-between items-center w-full px-4 absolute bottom-3 z-20">
+            <div className="flex justify-between items-center w-full px-2 absolute bottom-0 z-20 bg-[var(--bg-primary)] py-3">
               <button
-                className="gap-2 flex items-center bg-black/20 backdrop-blur-md p-2 rounded-full px-4 hover:bg-black/40  "
+                className="gap-1.5 flex items-center p-2 rounded-full px-4  "
                 onClick={() => setViewersList(true)}
               >
-                <img
-                  src="/assets/story_seen.png"
-                  alt="view"
-                  className="w-5 h-5 invert brightness-200 img-theme"
-                />
-                <p className="text-white text-xs font-gilroy_regular">
+                <AiOutlineEye className="text-[var(--text-primary)] w-5 h-5" />
+                <p className="text-[var(--text-primary)] text-[13px] font-gilroy_regular">
                   Seen by {StorySeenList?.length} users
                 </p>
               </button>
 
               <button
                 onClick={openShareStoryModal}
-                className="p-2  bg-black/20 backdrop-blur-md rounded-xl hover:bg-black/40"
+                className="p-2  "
               >
-                <img src="/assets/story_send.png" className="w-6 h-6  img-theme" />
+                <img src="/assets/send1.png" className="w-6 h-6 img-theme  " />
               </button>
             </div>
 
@@ -416,13 +401,13 @@ function ViewMyStory() {
         {/* Right Arrow */}
         {(currentUserIndex < storyData.length - 1 ||
           currentStoryIndex < currentStories.length - 1) && (
-          <button
-            className="absolute right-6 top-1/2 -translate-y-1/2 z-[110] bg-white/30 hover:bg-white/40 text-white p-4 rounded-full "
+            <button
+              className="absolute right-6 top-1/2 -translate-y-1/2 z-[110] bg-black/30 hover:bg-black/40 dark:bg-white/30 dark:hover:bg-white/40 text-white p-4 rounded-full "
               onClick={nextStory}
-          >
-            <img src="/assets/story_arrow_right.png" className="w-6 h-6 img-theme" />
-          </button>
-        )}
+            >
+              <img src="/assets/story_arrow_right.png" className="w-6 h-6 img-theme" />
+            </button>
+          )}
       </div>
     </div>
   );

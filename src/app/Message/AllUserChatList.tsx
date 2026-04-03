@@ -9,7 +9,7 @@ import { setSelectedUser, updateSelectedUser } from "../store/Slice/chatSlice";
 import { useAppSelector } from "../hooks/hooks";
 import { IoChevronBackOutline } from "react-icons/io5";
 import { useRouter } from "next/navigation";
-import { clearNewUser } from "../store/Slice/NewUserChatSlice"; // <-- import it
+import { clearNewUser } from "../store/Slice/NewUserChatSlice";
 import formatMessageTime from "./TimeFormat";
 import { useGetAllOnlineUserQuery } from "../store/api/OnlineUserList";
 import formatTimeAgo from "../components/FormatDateTime";
@@ -18,22 +18,20 @@ import TextTranslate from "../utils/TextTranslate";
 import { useGetUserProfileDetailsQuery } from "../store/api/GetUserProfileDetails";
 import { showModal } from "../store/Slice/modalSlice";
 import { LuSquarePen } from "react-icons/lu";
-
+import { socketInstance } from "../utils/socket";
 
 function AllUserChatList({ isMobile }: { isMobile: boolean }) {
-  // after new msg sent show this list
   const UserListArray = useAppSelector((state) => state.chatUser.chatlist);
   const [page, setPage] = useState(1);
-const [allUsers, setAllUsers] = useState<any[]>([]);
-const [loadingMore, setLoadingMore] = useState(false);
-const [hasMore, setHasMore] = useState(true);
+  const [allUsers, setAllUsers] = useState<any[]>([]);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
 
   console.log("UserListArray @3543", UserListArray);
 
   const token = Cookies.get("Snapta_auth_token");
   const { data: UserData } = useGetUserProfileDetailsQuery({ token: token || "" });
   const currentUser = UserData?.user_data;
-
 
   const { data: UserChatListData, refetch } = useUserChatListQuery({
     token: token || "",
@@ -45,8 +43,16 @@ const [hasMore, setHasMore] = useState(true);
   // Choose chat list data: Redux updated list OR fallback to API data
   const Users = useMemo(() => {
     const fromRedux = Array.isArray(UserListArray) && UserListArray.length > 0;
-    return fromRedux ? UserListArray : UserChatListData?.chat_list || [];
+    const usersList = fromRedux ? UserListArray : UserChatListData?.chat_list || [];
+    
+    // Sort users by last message time (most recent first)
+    return [...usersList].sort((a, b) => {
+      const timeA = new Date(a.last_message_created || a.time || 0).getTime();
+      const timeB = new Date(b.last_message_created || b.time || 0).getTime();
+      return timeB - timeA;
+    });
   }, [UserListArray, UserChatListData?.chat_list]);
+  
   console.log("User @@323", Users);
 
   const UserChatList = UserChatListData?.chat_list;
@@ -77,7 +83,6 @@ const [hasMore, setHasMore] = useState(true);
   useEffect(() => {
     refetch();
   }, []);
-
 
   const selectedUser = useAppSelector((state) => state.chat.selectedUser);
   console.log("SelectedUser 123@@#", selectedUser);
@@ -123,7 +128,7 @@ const [hasMore, setHasMore] = useState(true);
         );
       }
 
-      dispatch(clearNewUser()); // ✅ Clear newUser so it doesn't override again
+      dispatch(clearNewUser());
     } else if (
       !selectedUser &&
       !isMobile &&
@@ -150,13 +155,32 @@ const [hasMore, setHasMore] = useState(true);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      OnlineUserListRefetch(); // refetch every 5 seconds
+      OnlineUserListRefetch();
     }, 5000);
 
-    return () => clearInterval(interval); // cleanup on unmount
+    return () => clearInterval(interval);
   }, [OnlineUserListRefetch]);
 
-
+  // Listen for new messages and update the user list order
+  useEffect(() => {
+    const socket = socketInstance();
+    
+    const handleNewMessage = (newMessage: any) => {
+      const myUserId = Cookies.get("USERID");
+      
+      // Check if the message is from someone else
+      if (newMessage?.from_user?.toString() !== myUserId) {
+        // Refetch the chat list to get updated order
+        refetch();
+      }
+    };
+    
+    socket.on("message", handleNewMessage);
+    
+    return () => {
+      socket.off("message", handleNewMessage);
+    };
+  }, [refetch]);
 
   return (
     <div className="flex flex-col h-full bg-[var(--bg-primary)] border-r border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]">
@@ -220,7 +244,7 @@ const [hasMore, setHasMore] = useState(true);
                     <img
                       src={user?.profile_pic}
                       alt="profile"
-                      className="w-[44px] h-[45px] rounded-full object-cover border border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_17%)]"
+                      className="w-[44px] h-[45px] rounded-full object-cover border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]"
                     />
                   </div>
                   <div className="flex flex-col flex-grow overflow-hidden justify-center">
@@ -268,7 +292,7 @@ const [hasMore, setHasMore] = useState(true);
                   <img
                     src={user?.profile_pic}
                     alt="profile"
-                    className="w-[44px] h-[45px] rounded-full object-cover border border-[var(--border-color)]"
+                    className="w-[44px] h-[45px] rounded-full object-cover border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]"
                   />
                   {OnlineUsers?.some(
                     (onlineUser) => onlineUser.user_id === Number(user?.user_id)

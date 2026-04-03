@@ -22,47 +22,48 @@ const UserCard: React.FC<UserCardProps> = ({
 }) => {
   const router = useRouter();
   const dispatch = useAppDispatch()
-  const handleUsernameClick = (userId: string) => {
-    // Cookies.set("user_id", userId);
-        dispatch(setUserId(userId))
-    
-    router.push("/Profile");
-    onClose();
-  };
+ const handleUsernameClick = (user: User) => {
+  if (!user?.username) {
+    console.error("Username missing:", user);
+    return;
+  }
+  router.push(`/Profile/${user.username}`);
+  onClose();
+};
 
   return (
-    <div className="flex justify-between items-center py-2 px-4 hover:bg-gray-100 rounded-md">
-      <div className="flex gap-3 items-center">
+    <div className="flex items-center justify-between px-4 sm:px-6 py-3 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)]">
+      <div className="flex items-center gap-3">
         <img
           src={user.profile_pic || "/assets/default_user.png"}
           alt={user.first_name || "User"}
-          className="h-12 w-12 rounded-full object-cover profileimageborderocolor"
+          className="w-12 h-12 rounded-full object-cover border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]"
         />
 
-        <div className="py-1 place-items-start">
-          <button onClick={() => handleUsernameClick(user.follow_user_id)}>
-            <h2 className="font-gilroy_semibold text-[#000000] text-sm font-semibold">
-              {user.first_name}
-            </h2>
-          </button>
-          <p className="text-[#747474] font-gilroy_md text-sm">
-            {user.username}
+        <div className="flex flex-col">
+         <button onClick={() => handleUsernameClick(user)} className="text-left">
+  <p className="text-[var(--text-primary)] font-gilroy_semibold font-bold text-[15px]">
+    {user.first_name} {user.last_name}
+  </p>
+</button>
+          <p className="text-[var(--text-secondary)] text-[13px]">
+            @{user.username}
           </p>
         </div>
       </div>
 
-      {user.is_me === "0" && <button
-        className={`rounded-xl font-gilroy_md border text-xs h-fit w-[80px] py-1.5 transition-all duration-300
-          ${
+      {user.is_me === "0" && (
+        <button
+          className={`rounded-xl font-gilroy_semibold text-[12px] h-fit w-[80px] py-1.5 transition-all duration-300 active:scale-95 ${
             user.is_follow === "1"
-              ? "text-[#000000] hover:opacity-90 border-borderCustom"
-              : " text-[#FFFFFF] bg-transparent border bg-gradient-custom"
+              ? "text-[#341F60] dark:text-[var(--text-primary)] bg-transparent border border-[#341F60] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]"
+              : "bg-gradient-custom text-white border border-transparent"
           }`}
-        onClick={() => onFollow(user.follow_user_id)}
-      >
-        {user.is_follow === "1" ? <TextTranslate text="Following"/> : <TextTranslate text="Follow"/>}
-      </button>}
-      
+          onClick={() => onFollow(user.follow_user_id)}
+        >
+          {user.is_follow === "1" ? <TextTranslate text="Following"/> : <TextTranslate text="Follow"/>}
+        </button>
+      )}
     </div>
   );
 };

@@ -17,11 +17,13 @@ function SecondUserAllPost() {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const hasFetchedPageOneRef = useRef(false);
-  const userId = useAppSelector((state) => state.userid.userId);
+  
+  // Logic updated to pull targetUserId from viewedUser slice
+  const targetUserId = useAppSelector((state) => state.viewedUser.viewedUserId);
 
   // Main Fetch Effect
   useEffect(() => {
-    if (!userId) return;
+    if (!targetUserId) return;
 
     let isMounted = true;
 
@@ -35,7 +37,7 @@ function SecondUserAllPost() {
         setIsLoadingMore(true);
 
         const response = await postData("/second_user_all_post_pagination", {
-          to_user_id: userId,
+          to_user_id: targetUserId, // Using targetUserId here
           page_no: pageNo,
         });
 
@@ -60,16 +62,16 @@ function SecondUserAllPost() {
     return () => {
       isMounted = false;
     };
-  }, [pageNo, userId]);
+  }, [pageNo, targetUserId]); // Depend on targetUserId
 
-  // Reset when a new user is selected
+  // Reset when a new user is selected (profile navigation)
   useEffect(() => {
     setPageNo(1);
     setAllPosts([]);
     setHasMore(true);
     setIsInitialLoading(true);
     hasFetchedPageOneRef.current = false;
-  }, [userId]);
+  }, [targetUserId]);
 
   const observer = useRef<IntersectionObserver | null>(null);
   const lastPostRef = useCallback(
@@ -121,7 +123,7 @@ function SecondUserAllPost() {
             </div>
           ) : AllPosts.length > 0 ? (
             <div className="w-full animate-in fade-in duration-500">
-              <div className="grid grid-cols-3 gap-0.5 sm:gap-1 w-full">
+              <div className="grid grid-cols-3 gap-[1px] sm:gap-1 w-full">
                 {AllPosts.map((post, index) => {
                   const firstMedia = post.image?.[0];
                   if (!firstMedia) return null;

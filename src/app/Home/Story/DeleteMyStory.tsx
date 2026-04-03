@@ -4,10 +4,11 @@ import { ClipLoader } from "react-spinners";
 import { useAppDispatch, useAppSelector } from "@/app/hooks/hooks";
 import { hideModal, showModal } from "@/app/store/Slice/modalSlice";
 import useApiPost from "@/app/hooks/postData";
-import toast from "react-hot-toast";
 import { useGetAllStoryQuery } from "@/app/store/api/GetStoryByUser";
 import Cookies from 'js-cookie';
 import TextTranslate from "@/app/utils/TextTranslate";
+import { showSuccessToast } from "@/app/components/Toast/SuccessToast";
+import { showErrorToast } from "@/app/components/Toast/ErrorToast";
 
 function DeleteMyStory() {
     const isDeleteStoryOpen = useAppSelector((state) => state.modals.DeleteMyStory);
@@ -36,9 +37,9 @@ function DeleteMyStory() {
     const handleDeleteStory = async () => {
         try {
             const response = await postData("/my_story_delete", { story_id: storyId });
-            toast.success(response?.message || "Story deleted successfully");
+            showSuccessToast(response?.message || "Story deleted successfully", "Your story has been removed.");
         } catch (error: any) {
-            toast.error("Failed to delete story");
+            showErrorToast("Failed to delete story", "Something went wrong.");
         } finally {
             Cookies.remove("StoryId");
         }
@@ -50,13 +51,13 @@ function DeleteMyStory() {
 
     return (
         <>
-            {/* Options Modal (The 3-dots Menu) */}
+            {/* Options Modal (The 3-dots Menu Style) */}
             {isDeleteStoryOpen && !isDeleteStoryConfirmation && (
-                <div className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-[200] p-4">
-                    <div className="bg-[var(--modal-color)] rounded-3xl shadow-2xl w-full max-w-[320px] md:max-w-[400px] overflow-hidden animate-in fade-in zoom-in duration-200">
+                <div className="fixed inset-0 flex items-center justify-center bg-black/50 backdrop-blur-sm z-[200] p-4">
+                    <div className="bg-[var(--modal-color)] py-2 rounded-2xl shadow-xl w-full max-w-[420px] md:max-w-[500px] overflow-hidden animate-in fade-in zoom-in duration-200 border border-[var(--border-color)]">
                         <div className="flex flex-col w-full">
                             <button 
-                                className="w-full font-gilroy_semibold text-[16px] text-red-500 border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)] py-4 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] transition-colors" 
+                                className="w-full font-gilroy_semibold text-[16px] text-red-500 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)] py-4 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] transition-colors" 
                                 onClick={openDeleteConfirmation}
                             >
                                 <TextTranslate text="Delete" />
@@ -72,39 +73,36 @@ function DeleteMyStory() {
                 </div>
             )}
 
-            {/* Delete Confirmation Modal */}
+            {/* Delete Confirmation Modal (Matched to Reference Styling) */}
             {isDeleteStoryConfirmation && (
-                <div className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-[210] p-4">
-                    <div className="bg-[var(--modal-color)] p-8 rounded-3xl shadow-2xl w-full max-w-[320px] md:max-w-[400px] text-center border border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)] animate-in fade-in zoom-in duration-200">
-                        <div className="flex flex-col items-center justify-center mb-4">
-                            <p className="font-gilroy_semibold text-[18px] text-[var(--text-primary)] mb-1">
-                                <TextTranslate text="Delete Story" />
-                            </p>
-                            {/* <div className="h-1 w-12 rounded-full bg-gradient-to-r from-[#6C47B7] to-[#341F60]"></div> */}
-                        </div>
+                <div className="fixed inset-0 z-[210] flex items-center justify-center backdrop-blur-sm bg-black/50 p-4">
+                    <div className="bg-[var(--modal-color)] py-4 rounded-2xl shadow-xl w-full max-w-[420px] md:max-w-[550px] text-center border border-[var(--border-color)] animate-in fade-in zoom-in duration-200">
                         
-                        <p className='text-[var(--text-secondary)] font-gilroy_md text-[14px] leading-relaxed px-2'>
+                        <p className="text-lg text-[var(--text-primary)] font-semibold -mb-1">
+                            <TextTranslate text="Delete Confirmation" />
+                        </p>
+
+                        <p className="text-[var(--text-secondary)] p-3 pb-4 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
                             <TextTranslate text="Are you sure you want to delete your story" />?
                         </p>
                         
-                        <div className="flex gap-4 mt-8 justify-center">
+                        <div className="flex gap-4 p-3 justify-center -mb-3 mt-1">
                             <button
-                                className="flex-1 py-3 rounded-xl text-[var(--text-primary)] font-gilroy_md border border-[var(--border-color)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] transition-colors"
+                                className="px-12 py-2 border rounded-xl border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] font-medium text-[var(--text-primary)] hover:opacity-80"
                                 onClick={closeDeleteConfirmation}
                             >
                                 <TextTranslate text="Cancel" />
                             </button>
 
                             <button
-                                className="flex-1 py-3 text-white font-gilroy_semibold text-[16px] rounded-xl shadow-lg transition-opacity active:opacity-90 flex items-center justify-center"
-                                style={{ background: "linear-gradient(213deg, #6C47B7 -27.59%, #341F60 105.15%)" }}
+                                className="px-12 py-2 text-white font-medium rounded-xl bg-gradient-custom hover:opacity-90 min-w-[100px] flex items-center justify-center"
                                 onClick={handleDeleteStory}
                                 disabled={loading}
                             >
                                 {loading ? (
-                                    <ClipLoader color="#FFFFFF" loading={loading} size={18} />
+                                    <ClipLoader color="#FFFFFF" size={15} loading={loading} />
                                 ) : (
-                                    <TextTranslate text="Delete" />
+                                    <TextTranslate text="Confirm" />
                                 )}
                             </button>
                         </div>

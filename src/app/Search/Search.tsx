@@ -14,6 +14,7 @@ import { RiHashtag } from "react-icons/ri";
 import { usePathname } from "next/navigation";
 import TextTranslate from "../utils/TextTranslate";
 import { useTranslateText } from "../hooks/useTranslate";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 
 function Search() {
   const { data, postData, loading } = useApiPost();
@@ -63,25 +64,35 @@ function Search() {
         setSearchResults([]);
       }
     } catch (error) {
-      toast.error("Error fetching search results.");
+      showErrorToast("Error fetching search results.");
     }
   };
 
-  const handleUsernameClick = (user) => {
-    dispatch(setUserId(user.id));
-    router.push("/Profile");
-    updateRecentSearch(user);
-    setSearchResults([]);
-    setText("");
-  };
+const handleUsernameClick = (user) => {
+  if (!user?.username) {
+    console.error("Username missing:", user);
+    return;
+  }
+  router.push(`/Profile/${user.username}`);
+  updateRecentSearch(user);
+  setSearchResults([]);
+  setText("");
+};
 
-  const handleHashtagClick = (tag) => {
-    dispatch(setHashtagId({ hashtagId: tag.id, hashtagName: tag.text.replace(/^#/, ""), }));
-    router.push("/Hashtag");
-    updateRecentSearch(tag);
-    setSearchResults([]);
-    setText("");
-  };
+const handleHashtagClick = (tag) => {
+  const cleanTagName = tag.text.replace(/^#/, "");
+  const encodedTagName = encodeURIComponent(cleanTagName);
+  
+  dispatch(setHashtagId({ 
+    hashtagId: tag.id, 
+    hashtagName: cleanTagName 
+  }));
+  
+  router.push(`/Hashtag/${encodedTagName}`);
+  updateRecentSearch(tag);
+  setSearchResults([]);
+  setText("");
+};
 
   const updateRecentSearch = (item) => {
     const updated = [item, ...recentSearches.filter((s) => s.id !== item.id)];
@@ -110,7 +121,7 @@ function Search() {
               <img
                 src="/assets/tag_search.png"
                 alt="Search"
-                className="w-5 h-5 invert brightness-200 img-theme opacity-60"
+                className="w-5 h-5 invert brightness-200 img-theme opacity-80"
               />
             </div>
             <input
@@ -147,7 +158,7 @@ function Search() {
               <div
                 onClick={() => handleUsernameClick(item)}
                 key={`user-${item.id}`}
-                className="flex justify-between items-center py-2  cursor-pointer border-opacity-40 w-full"
+                className="flex justify-between items-center py-2 px-1 cursor-pointer border-opacity-40 w-full"
               >
                 <div className="flex gap-2">
                   <img
@@ -172,7 +183,7 @@ function Search() {
             return (
               <div
                 key={`hashtag-${item.id}`}
-                className="flex justify-between items-center py-2.5 w-full"
+                className="flex justify-between items-center py-2.5 px-1 w-full"
               >
                 <div className="flex gap-2 place-items-center">
                   <div className="rounded-full border border-[var(--border-color)] p-3 bg-[var(--bg-secondary)]">
@@ -226,7 +237,7 @@ function Search() {
                           item.profile_pic || "/assets/ProfilePicRounded.png"
                         }
                         alt="Profile"
-                        className="h-12 w-12 object-cover rounded-full border border-[var(--border-color)]"
+                        className="h-12 w-12 object-cover rounded-full border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]"
                       />
                       <div className="">
                         <button onClick={() => handleUsernameClick(item)}>
@@ -241,7 +252,7 @@ function Search() {
                     </>
                   ) : (
                     <>
-                      <div className="rounded-full border border-[var(--border-color)] p-3 bg-[var(--bg-secondary)]">
+                      <div className="rounded-full border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] p-3 bg-[var(--bg-secondary)]">
                         <RiHashtag className="text-lg text-[var(--text-secondary)]" />
                       </div>
                       <div className="flex flex-col place-items-start">
@@ -261,7 +272,7 @@ function Search() {
                   <img
                     src="/assets/searchCrossIcon.png"
                     alt="cross"
-                    className="w-3 h-3 invert brightness-200"
+                    className="w-3 h-3 invert brightness-200 img-theme"
                   />
                 </button>
               </div>

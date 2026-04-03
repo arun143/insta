@@ -1,16 +1,10 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import Profile from "../../../public/assets/ProfilePic.png";
-import ProfilePic from "../../../public/assets/ProfilePicRounded.png";
 import Post from "./Post/Post";
 import Reel from "./Reels/Reels";
 import Tag from "./TaggedPost/TaggedPost";
 import "./style.css";
-import Slider from "react-slick";
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
-import "../Home/Story/StoryCarousel.css";
 import { useGetUserProfileDetailsQuery } from "../store/api/GetUserProfileDetails";
 import Cookies from "js-cookie";
 import Highlight from "./Highlight/Highlight";
@@ -18,69 +12,93 @@ import useApiPost from "../hooks/postData";
 import { useGetMyAllPostQuery } from "../store/api/GetMyAllPost";
 import Followers from "./SecondUserProfile/SecondUserFollowers";
 import Following from "./SecondUserProfile/SecondUserFollowing";
-import EditProfile from "./Edit_Profile";
 import MyFollowers from "./MyFollowers";
 import MyFollowing from "./MyFollowing";
 import ReportProfile from "./ReportProfile";
 import { useGetMyAllReelsQuery } from "../store/api/GetMyAllReels";
 import { useGetMyAllTagPostQuery } from "../store/api/GetAllMyTagPost";
 import { useAppDispatch, useAppSelector } from "../hooks/hooks";
-import { useGetMyAllFollowingQuery } from "../store/api/GetMyFollowing";
-import { setUserId } from "../store/Slice/storeMyUserId";
 import { useRouter } from "next/navigation";
-import { setSelectedUser } from "../store/Slice/chatSlice";
 import { setNewUser } from "../store/Slice/NewUserChatSlice";
 import RoundedShimmer from "../components/RoundedShimmer";
 import toast from "react-hot-toast";
 import TextTranslate from "../utils/TextTranslate";
 import { setFollowingCount } from "../store/Slice/MyFollowingSlice";
-
+import { useParams } from "next/navigation";
+// React Icons
+import { BsBookmark, BsBookmarkFill, BsGrid3X3, BsGrid3X3GapFill, BsPersonSquare } from "react-icons/bs";
+import { BiMoviePlay } from "react-icons/bi";
+import { FiSettings } from "react-icons/fi";
+import { showErrorToast } from "../components/Toast/ErrorToast";
+import { useGetAllUsersQuery } from "../store/api/AllUsersList";
+import { setViewedUserId } from "../store/Slice/ViewedUserSlice";
+import { showSuccessToast } from "../components/Toast/SuccessToast";
+import { setUserId } from "../store/Slice/SetUserIdForChatOpen";
 function ProfilePage() {
   const token = Cookies.get("Snapta_auth_token");
-  // const userId = Cookies.get("user_id");
-  const userId = useAppSelector((state) => state.userid.userId);
-  console.log("User Id @#12 ", userId);
-  const [followedUsers, setFollowedUsers] = useState<{
-    [key: string]: boolean;
-  }>({});
-  const { data, error, loading, postData } = useApiPost();
-  const {
-    data: UserData,
-    refetch,
-    isLoading,
-  } = useGetUserProfileDetailsQuery({ token: token || "" });
-  const user_profile = UserData?.user_data;
+  const MyUserId = Number(Cookies.get("USERID"));
+  
+  const { postData } = useApiPost();
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const params = useParams();
+  
+  const usernameFromUrl = params?.username as string | undefined;
 
-  //To open Message page on Message button click
-  // const handleMessageOpen = (user:string) => {
-  //   dispatch(setnewUserId(user))
-  //   router.push('/Message')
-  // }
-
-  // When opening message
-  const handleMessageOpen = (user) => {
-    // Save to Redux
-    dispatch(setNewUser(user));
-    // Save to localStorage
-    localStorage.setItem("snapta_new_user", JSON.stringify(user));
-    // Navigate to Message
-    router.push("/Message");
-  };
+  const { data: UserData, isLoading, refetch: refetchMe } = useGetUserProfileDetailsQuery({ token: token || "" });
+  const user_profile = UserData?.user_data;
+  
+  const { data: UsersListData, refetch: refetchUsersList } = useGetAllUsersQuery({ token: token || "" });
 
   const [Loading, setLoading] = useState(false);
-  const [allPosts, setAllPosts] = useState(null);
-  const handleProfile = async () => {
+  const [allPosts, setAllPosts] = useState<any>(null);
+  const [activeTab, setActiveTab] = useState<"post" | "reel" | "tag">("post");
+  
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [targetUserId, setTargetUserId] = useState<string | null>(null);
+  const [openReport, setOpenReport] = useState<{ [key: string]: boolean }>({});
+  const reportRef = useRef<HTMLDivElement>(null);
+
+  const isOwnProfile = !usernameFromUrl || (user_profile?.username === usernameFromUrl);
+
+  // Listen for profile update events
+useEffect(() => {
+  const handleProfileUpdate = (event: CustomEvent) => {
+    const type = event?.detail?.type;
+
+    // ✅ ONLY handle updates coming from OTHER components (like modal)
+    if (event?.detail?.source === "external") {
+      if (type === "follow" || type === "unfollow") {
+        setAllPosts((prev: any) => {
+          if (!prev) return prev;
+
+          const isUnfollow = type === "unfollow";
+
+          return {
+            ...prev,
+            is_followers: isUnfollow ? "0" : "1",
+            followers: isUnfollow
+              ? Number(prev.followers) - 1
+              : Number(prev.followers) + 1,
+          };
+        });
+      }
+    }
+  };
+
+  window.addEventListener("profileUpdated", handleProfileUpdate as EventListener);
+  return () => {
+    window.removeEventListener("profileUpdated", handleProfileUpdate as EventListener);
+  };
+}, []);
+  const fetchProfileData = async (userId: string) => {
     setLoading(true);
-    if (!userId) return;
     try {
-      const response = await postData("/second_user_profile", {
-        to_user_id: userId,
-      });
-      console.log("User profile data", response);
+      const response = await postData("/second_user_profile", { to_user_id: userId });
       setAllPosts(response?.user_data);
-      // set state to render data...
+      if (response?.user_data?.is_followers === "1" || response?.user_data?.is_followers === "0") {
+        setIsFollowing(response.user_data.is_followers === "1");
+      }
     } catch (error) {
       console.error("Error fetching profile:", error);
     } finally {
@@ -88,479 +106,351 @@ function ProfilePage() {
     }
   };
 
+ const handleProfile = async () => {
+  if (isOwnProfile) {
+    if (user_profile) {
+      setAllPosts(user_profile);
+      dispatch(setViewedUserId(null));
+      dispatch(setUserId(String(MyUserId))); // Set own user ID in Redux
+      setIsFollowing(false);
+      setTargetUserId(null);
+    }
+    return;
+  }
+
+  if (UsersListData?.tag_users && usernameFromUrl) {
+    const foundUser = UsersListData.tag_users.find(
+      (u: any) => u.username === usernameFromUrl
+    );
+
+    if (!foundUser) {
+      if (UsersListData?.tag_users?.length > 0) {
+        showErrorToast("User not found");
+      }
+      return;
+    }
+
+    setTargetUserId(foundUser.user_id);
+    dispatch(setUserId(foundUser.user_id)); // ✅ Set the viewed user's ID in Redux
+    await fetchProfileData(foundUser.user_id);
+    dispatch(setViewedUserId(foundUser.user_id));
+  }
+};
+
   useEffect(() => {
     handleProfile();
-  }, [userId]); // run when userId becomes available
-
-  // const allPosts = data?.user_data;
-  console.log("Data 1111 apii 5555", allPosts);
-
-  // To follow user
-  const [isFollowing, setIsFollowing] = useState(false);
-
-  // Initialize follow state on mount only
-  useEffect(() => {
-    if (allPosts?.is_followers === "1" || allPosts?.is_followers === "0") {
-      setIsFollowing(allPosts.is_followers === "1");
-    }
-  }, []);
+  }, [usernameFromUrl, UsersListData, user_profile]);
 
   const followingCount = useAppSelector((state) => state.following.followingCount);
-  console.log("Following Count @#$12",followingCount)
-
   useEffect(() => {
     if (user_profile?.following !== undefined) {
       dispatch(setFollowingCount(Number(user_profile?.following)));
     }
-  }, [user_profile?.following]);
+  }, [user_profile?.following, dispatch]);
 
-  const handleFollowToggle = async () => {
-    setIsFollowing((prev) => !prev);
+  const { data: MyPostData, refetch: refetchMyPosts } = useGetMyAllPostQuery({ token: token || "" });
+  const { data: MyReelData, refetch: refetchMyReels } = useGetMyAllReelsQuery({ token: token || "" });
+  const { data: MyTagPost, refetch: refetchMyTags } = useGetMyAllTagPostQuery({ token: token || "" });
 
-    // Optimistically update `allPosts.is_followers` to reflect button state
-    setAllPosts((prev: any) => ({
-      ...prev,
-      is_followers: prev?.is_followers === "1" ? "0" : "1",
-      followers:
-        prev?.is_followers === "1" ? prev.followers - 1 : prev.followers + 1,
-    }));
-
-    try {
-      await postData("/follow", { to_user: userId });
-    } catch (err) {
-      // Revert on error
-      setIsFollowing((prev) => !prev);
-      setAllPosts((prev: any) => ({
-        ...prev,
-        is_followers: prev?.is_followers === "1" ? "0" : "1", // revert
-        followers:
-          prev?.is_followers === "1" ? prev.followers + 1 : prev.followers - 1,
-      }));
-      toast.error("Something went wrong!");
-    }
-  };
-
-  console.log("All Posts @#$123", allPosts);
-
-  const [activeTab, setActiveTab] = useState<"post" | "reel" | "tag">("post");
-
-  const sliderRef = useRef<Slider | null>(null);
   const [openFollower, setOpenFollower] = useState(false);
   const [openFollowing, setOpenFollowing] = useState(false);
   const [openMyFollowing, setOpenMyFollowing] = useState(false);
   const [openMyFollower, setOpenMyFollower] = useState(false);
-  const [editProfile, openEditProfile] = useState(false);
-  const [openReport, setOpenReport] = useState<{ [key: string]: boolean }>({});
-  const MyUserId = Number(Cookies.get("USERID"));
 
-  // To close the Report Unfollow and Block div
-  const reportRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        reportRef.current &&
-        !reportRef.current.contains(event.target as Node)
-      ) {
-        setOpenReport({});
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  // Handle follow/unfollow with complete API call
+ const handleFollowToggle = async () => {
+  const userIdToFollow = targetUserId || allPosts?.user_id;
 
-useEffect(() => {
-  const handleUpdate = () => {
-    // 🔥 Refetch latest profile data
-    refetch();
-    handleProfile(); // for second user data if needed
-  };
+  if (!userIdToFollow) {
+    showErrorToast("User ID not found");
+    return;
+  }
 
-  window.addEventListener("profileUpdated", handleUpdate);
+  const wasFollowing = allPosts?.is_followers === "1";
 
-  return () => {
-    window.removeEventListener("profileUpdated", handleUpdate);
-  };
-}, []);
+  // ✅ Optimistic UI update (instant, no flicker)
+  setIsFollowing(!wasFollowing);
+  setAllPosts((prev: any) => ({
+    ...prev,
+    is_followers: wasFollowing ? "0" : "1",
+    followers: wasFollowing
+      ? Number(prev.followers) - 1
+      : Number(prev.followers) + 1,
+  }));
 
-  // For cover image of my post getting all the first post data
-  const { data: MyPostData } = useGetMyAllPostQuery({ token: token || "" });
-  const { data: MyReelData } = useGetMyAllReelsQuery({ token: token || "" });
-  const { data: MyTagPost } = useGetMyAllTagPostQuery({ token: token || "" });
+  try {
+    const response = await postData("/follow", { to_user: userIdToFollow });
 
-  const myFirstReelThumbnail =
-    MyReelData?.reels?.map((reel) => reel.video?.[0]?.reel_video_thumbnail) ||
-    [];
-  console.log("All My Reels", myFirstReelThumbnail[0]);
+    if (response?.message) {
+      showSuccessToast(
+        wasFollowing ? "Unfollowed successfully" : "Following successfully"
+      );
+    }
 
-  const myFirstPost = MyPostData?.post.map((post) => post.image[0].url) || [];
-  console.log("All My Post", myFirstPost[0]);
+    // ✅ ONLY notify, don't refetch
+    window.dispatchEvent(
+      new CustomEvent("profileUpdated", {
+        detail: { type: wasFollowing ? "unfollow" : "follow" },
+      })
+    );
 
-  const toggleReport = (userId: string) => {
-    setOpenReport((prev) => ({
+  } catch (error) {
+    // ❌ rollback if API fails
+    setIsFollowing(wasFollowing);
+    setAllPosts((prev: any) => ({
       ...prev,
-      [userId]: !prev[userId],
+      is_followers: wasFollowing ? "1" : "0",
+      followers: wasFollowing
+        ? Number(prev.followers) + 1
+        : Number(prev.followers) - 1,
     }));
+
+    showErrorToast("Something went wrong!");
+  }
+};
+
+  // Handle message button click
+  const handleMessageOpen = (user: any) => {
+    dispatch(setNewUser(user));
+    localStorage.setItem("snapta_new_user", JSON.stringify(user));
+    router.push("/Message");
+  };
+
+  // Toggle report popup
+ const toggleReport = (userId: string, event?: React.MouseEvent) => {
+  if (event) {
+    event.stopPropagation();
+  }
+  setOpenReport((prev) => ({
+    ...prev,
+    [userId]: !prev[userId],
+  }));
+};
+
+  // Close report popup when clicking outside
+useEffect(() => {
+  const handleClickOutside = (event: MouseEvent) => {
+    const target = event.target as HTMLElement;
+    const isDotButton = target.closest('.three-dots-button');
+    
+    // Don't close if clicking on the three dots button
+    if (isDotButton) {
+      return;
+    }
+    
+    // Close the report menu if clicking outside
+    if (reportRef.current && !reportRef.current.contains(event.target as Node)) {
+      setOpenReport({});
+    }
   };
   
-  if (isLoading) return (
+  document.addEventListener("mousedown", handleClickOutside);
+  return () => document.removeEventListener("mousedown", handleClickOutside);
+}, []);
+
+  if (isLoading || Loading) return (
     <div className="py-60 flex justify-center bg-[var(--bg-primary)]">
       <Image src="/assets/Loader.gif" alt="loader" height={50} width={50} />
     </div>
   );
 
+  const currentProfile = allPosts;
+
+  if (!currentProfile && !isOwnProfile) {
+    return (
+      <div className="py-60 flex justify-center">
+        <Image src="/assets/Loader.gif" alt="loader" height={50} width={50} />
+      </div>
+    );
+  }
+
+  const profileToShow = isOwnProfile ? user_profile : currentProfile;
+
+  if (!profileToShow) {
+    return (
+      <div className="py-60 flex justify-center">
+        <Image src="/assets/Loader.gif" alt="loader" height={50} width={50} />
+      </div>
+    );
+  }
+
   return (
-    <>
-      {!userId || userId === MyUserId ? (
-        <div className="flex flex-col items-center bg-[var(--bg-primary)] min-h-screen transition-colors duration-300 w-full overflow-x-hidden">
-          <div className="relative w-full max-w-[1050px] mx-auto">
-            {/* Cover Image */}
-                      <div className="relative w-full md:h-[300px] h-[220px]">
-  <img
-    src="/assets/Profile_Background.png"
-    className="absolute w-full h-full object-cover dark:hidden"
-    alt="Profile Background"
-  />
-  <div className="absolute inset-0 h-28 dark:hidden">
-    <img
-      src="/assets/Profile_Shadow.png"
-      className="absolute inset-[-2] opacity-80"
-      alt=""
-    />
-  </div>
-</div>
+    <div className="bg-[var(--bg-primary)] min-h-screen transition-colors duration-300 w-full pt-14 md:pt-12">
+      <div className="max-w-[1200px] mx-auto px-4 md:px-10">
 
-            {/* Top-left Name Label */}
-            {/* <p className="absolute top-14 sm:top-8 left-2 md:left-2 font-semibold font-gilroy_semibold text-base items-center text-[var(--text-primary)]">
-              {user_profile?.first_name} {user_profile?.last_name}
-            </p> */}
-
-            {/* Profile Picture & Details */}
-            <div className="absolute sm:bottom-5 bottom-[-50px] w-full flex flex-col items-center">
-              <div className="flex items-center justify-around w-full sm:px-24">
-                <button
-                  className="text-center group"
-                  onClick={() => setOpenMyFollower(true)}
-                >
-                  <p className="text-[var(--text-primary)] font-gilroy_md font-semibold text-lg">
-                    {user_profile?.followers}
-                  </p>
-                  <p className="text-[var(--text-primary)] opacity-70 group-hover:opacity-100 font-gilroy_md text-base font-semibold">
-                    <TextTranslate text="Followers" />
-                  </p>
-                </button>
-
-                <div className="w-[130px] h-[130px] bg-[var(--modal-color)] rounded-full flex items-center justify-center shadow-lg border border-[var(--border-color)]">
-                  {isLoading ? (
-                    <div className="w-28 h-28 rounded-full">
-                      <RoundedShimmer />
-                    </div>
-                  ) : (
-                    <img
-                  src={`${user_profile?.profile_pic}?t=${Date.now()}`}
-                      width={100}
-                      height={100}
-                      alt="profile"
-                      className="rounded-full w-32 h-32 object-cover"
-                    />
-                  )}
-                </div>
-
-                <button
-                  className="text-center group"
-                  onClick={() => setOpenMyFollowing(true)}
-                >
-                  <p className="text-[var(--text-primary)] font-gilroy_md font-semibold text-lg">
-                    {followingCount}
-                  </p>
-                  <p className="text-[var(--text-primary)] opacity-70 group-hover:opacity-100 font-gilroy_md text-base font-semibold">
-                    <TextTranslate text="Following" />
-                  </p>
-                </button>
-              </div>
-
-              <p className="sm:mt-4 font-semibold text-lg font-gilroy_semibold text-center text-[var(--text-primary)]">
-                {user_profile?.username}
-              </p>
+        <header className="flex flex-col md:flex-row items-center md:items-center gap-8 md:gap-10 mb-8 pb-8 relative">
+          <div className="flex-shrink-0 relative">
+            <div className="w-[150px] h-[150px] md:w-[190px] md:h-[190px] rounded-full border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] overflow-hidden">
+              {isLoading ? (
+                <RoundedShimmer />
+              ) : (
+                <img
+                  src={profileToShow?.profile_pic || "/assets/ProfilePic.png"}
+                  alt="profile"
+                  className="rounded-full w-full h-full object-cover"
+                />
+              )}
             </div>
           </div>
-          
-          <div className=" text-center mt-16 sm:mt-0 w-full max-w-[1050px]">
-            <p className="font-gilroy_regular text-base text-[var(--text-secondary)] mx-auto sm:w-[400px] px-4 pb-3">
-              {user_profile?.bio}
+
+          <div className="flex flex-col flex-grow text-center md:text-left pt-2">
+            <div className="flex items-center justify-center md:justify-start gap-2">
+              <h2 className="text-[24px] md:text-[28px] font-gilroy_md text-[var(--text-primary)]">
+                {profileToShow?.username}
+              </h2>
+              {isOwnProfile && (
+                <button className="p-2 text-[var(--text-primary)] hidden md:block">
+                </button>
+              )}
+            </div>
+            <p className="font-gilroy_bold text-[16px] text-[var(--text-secondary)] mb-2 -mt-1">
+              {profileToShow?.first_name} {profileToShow?.last_name}
             </p>
+            <div className="flex justify-center md:justify-start gap-8 md:gap-8 mb-3">
+              <div className="flex gap-1 items-center">
+                <span className="font-gilroy_bold text-[var(--text-primary)] text-[14px] md:text-[16px]">
+                  {isOwnProfile ? MyPostData?.post?.length : profileToShow?.total_posts || 0}
+                </span>
+                <span className="text-[var(--text-primary)] text-[14px] md:text-[16px] font-gilroy_regular">posts</span>
+              </div>
+              <button
+                onClick={() => isOwnProfile ? setOpenMyFollower(true) : setOpenFollower(true)}
+                className="flex gap-1 items-center hover:opacity-70 transition-opacity"
+              >
+                <span className="font-gilroy_bold text-[var(--text-primary)] text-[14px] md:text-[16px]">{profileToShow?.followers}</span>
+                <span className="text-[var(--text-primary)] text-[14px] md:text-[16px] font-gilroy_regular">followers</span>
+              </button>
+              <button
+                onClick={() => isOwnProfile ? setOpenMyFollowing(true) : setOpenFollowing(true)}
+                className="flex gap-1 items-center hover:opacity-70 transition-opacity"
+              >
+                <span className="font-gilroy_bold text-[var(--text-primary)] text-[14px] md:text-[16px]">
+                  {isOwnProfile ? followingCount : profileToShow?.following}
+                </span>
+                <span className="text-[var(--text-primary)] text-[14px] md:text-[16px] font-gilroy_regular">following</span>
+              </button>
+            </div>
+
+            <div className="mb-6">
+              <p className="font-gilroy_regular text-[15px] text-[var(--text-primary)] leading-normal max-w-[500px] whitespace-pre-wrap mx-auto md:mx-0">
+                {profileToShow?.bio}
+              </p>
+            </div>
+
+            <div className="flex items-center justify-center md:justify-start gap-3">
+              {isOwnProfile ? (
+                <button
+                  onClick={() => router.push(`/Profile${usernameFromUrl ? `/${usernameFromUrl}` : ""}?edit=true`)}
+                  className="bg-[var(--bg-secondary)] hover:bg-[var(--border-color)] transition-colors text-[var(--text-primary)] border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] px-12 xl:px-20 py-2 rounded-lg text-sm font-gilroy_bold w-full md:w-auto"
+                >
+                  <TextTranslate text="Edit Profile" />
+                </button>
+              ) : (
+                <>
+                  <button
+                    onClick={handleFollowToggle}
+                    className={`px-12 xl:px-20 py-2 rounded-lg text-sm font-gilroy_bold w-full md:w-auto transition-all border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] ${
+                      profileToShow?.is_followers === "1" 
+                        ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]" 
+                        : "bg-gradient-custom text-white"
+                    }`}
+                  >
+                    {profileToShow?.is_followers === "1" ? (
+                      <TextTranslate text="Following" />
+                    ) : (
+                      <TextTranslate text="Follow" />
+                    )}
+                  </button>
+                  <button
+                    onClick={() => handleMessageOpen(profileToShow)}
+                    className="bg-[var(--bg-secondary)] hover:bg-[var(--border-color)] transition-colors text-[var(--text-primary)] border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] px-12 xl:px-20 py-2 rounded-lg text-sm font-gilroy_bold w-full md:w-auto"
+                  >
+                    <TextTranslate text="Message" />
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
-         <div className=" flex justify-center w-full">
-  <button
-    className="font-medium rounded-lg py-1.5 px-8 font-gilroy_regular text-[15px] text-custom bg-[var(--modal-color)] hover:opacity-80 transition-all border border-[var(--border-color)]"
-    onClick={() => openEditProfile(true)}
-  >
-    <TextTranslate text="Edit Profile" />
-  </button>
-</div>
-          
-          <div className="w-full flex justify-center max-w-[1050px]">
-            <Highlight />
-          </div>
+         {!isOwnProfile && targetUserId && (
+  <div className="absolute top-0 right-0 md:top-4 md:right-4">
+    <button
+      className="p-2 rounded-full hover:bg-white/10 transition-all"
+      onClick={(e) => {
+        e.stopPropagation();
+        toggleReport(targetUserId);
+      }}
+    >
+      <img src="/assets/dots.png" className="w-6 h-6 img-theme" />
+    </button>
+    
+    {openReport[targetUserId] && (
+      <div
+        ref={reportRef}
+        className="absolute right-0 top-12 z-[999] bg-[var(--modal-color)] border border-[var(--border-color)] shadow-xl rounded-xl p-2 w-48 animate-in fade-in zoom-in duration-200"
+      >
+        <ReportProfile
+  userId={targetUserId}
+  userName={profileToShow?.username}
+ 
+/>
+      </div>
+    )}
+  </div>
+)}
+        </header>
 
-          <div className="flex justify-around w-full max-w-[1050px] border-b border-[var(--border-color)] relative">
+        <div className="border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] -mt-8 w-full">
+          <div className="flex justify-center gap-12 md:gap-20 ">
+            
             <button
               onClick={() => setActiveTab("post")}
-              className={`relative text-base font-semibold px-6 py-2 transition-all ${
-                activeTab === "post" ? "text-custom" : "text-[var(--text-secondary)]"
+              className={`flex items-center justify-center py-4 px-8 transition-all border-b-[2px]  ${
+                activeTab === "post"
+                  ? "text-[var(--text-primary)] border-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] border-transparent opacity-50"
               }`}
             >
-              <TextTranslate text="Posts" />({MyPostData?.post.length})
-              {activeTab === "post" && (
-                <span className="absolute left-1/2 -translate-x-1/2 bottom-0 w-20 h-[2px] bg-custom rounded-t-lg"></span>
-              )}
+              <BsGrid3X3GapFill size={22} />
             </button>
 
             <button
               onClick={() => setActiveTab("reel")}
-              className={`relative text-base font-semibold px-6 py-2 transition-all ${
-                activeTab === "reel" ? "text-custom" : "text-[var(--text-secondary)]"
+              className={`flex items-center justify-center py-4 px-8 transition-all border-b-[2px]  ${
+                activeTab === "reel"
+                  ? "text-[var(--text-primary)] border-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] border-transparent opacity-50"
               }`}
             >
-              <TextTranslate text="Reels" />({MyReelData?.reels.length})
-              {activeTab === "reel" && (
-                <span className="absolute left-1/2 -translate-x-1/2 bottom-0 w-20 h-[2px] bg-custom rounded-t-lg"></span>
-              )}
+              <BsBookmarkFill size={22} />
             </button>
 
             <button
               onClick={() => setActiveTab("tag")}
-              className={`relative text-base font-semibold px-6 py-2 transition-all ${
-                activeTab === "tag" ? "text-custom" : "text-[var(--text-secondary)]"
+              className={`flex items-center justify-center py-4 px-8 transition-all border-b-[2px]  ${
+                activeTab === "tag"
+                  ? "text-[var(--text-primary)] border-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] border-transparent opacity-50"
               }`}
             >
-              <TextTranslate text="Tag" />({MyTagPost?.post.length})
-              {activeTab === "tag" && (
-                <span className="absolute left-1/2 -translate-x-1/2 bottom-0 w-20 h-[2px] bg-custom rounded-t-lg"></span>
-              )}
+              <BsPersonSquare size={22} />
             </button>
-          </div>
 
-          {/* Updated Content Area for Responsiveness */}
-          <div className="w-full max-w-[1050px]">
-            {activeTab === "post" && <Post />}
-            {activeTab === "reel" && <Reel />}
-            {activeTab === "tag" && <Tag />}
           </div>
         </div>
-      ) : (
-        <div className="flex flex-col items-center bg-[var(--bg-primary)] min-h-screen transition-colors duration-300 w-full overflow-x-hidden">
-          <div className="relative w-full max-w-[1050px] mx-auto">
-            {/* Cover Image */}
-           <div className="relative w-full md:h-[300px] h-[220px]">
-  <img
-    src="/assets/Profile_Background.png"
-    className="absolute w-full h-full object-cover dark:hidden"
-    alt="Profile Background"
-  />
-  <div className="absolute inset-0 h-28 dark:hidden">
-    <img
-      src="/assets/Profile_Shadow.png"
-      className="absolute inset-[-2] opacity-80"
-      alt=""
-    />
-  </div>
-</div>
 
-            {/* Top-left Name Label */}
-            {!Loading && (
-              <p className="absolute sm:top-8 sm:left-4 top-[40%] left-1/2 transform -translate-x-1/2 sm:translate-x-0 font-semibold font-gilroy_semibold text-base items-center text-[var(--text-primary)]">
-                {allPosts?.first_name} {allPosts?.last_name}
-              </p>
-            )}
-
-            <div>
-              <button
-                className="absolute top-8 right-10 p-2 rounded-full hover:bg-white/20 transition-all"
-                onClick={() => toggleReport(userId)}
-              >
-                <img src="/assets/dots.png" className="w-6 h-6 img-theme" />
-              </button>
-              {openReport[userId] && (
-                <div
-                  ref={reportRef}
-                  className="absolute right-3 top-16 z-[999] bg-[var(--modal-color)] border border-[var(--border-color)] shadow-xl rounded-xl p-2 w-48 animate-in fade-in zoom-in duration-200"
-                >
-                  <ReportProfile
-                    userId={userId}
-                    userName={allPosts?.username}
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Profile Picture & Details */}
-            <div className="absolute sm:bottom-5 bottom-[-50px] w-full flex flex-col items-center">
-              <div className="flex items-center justify-around w-full sm:px-24">
-                <button
-                  className="text-center group"
-                  onClick={() => setOpenFollower(true)}
-                >
-                  {!Loading && (
-                    <p className="text-[var(--text-primary)] font-gilroy_md font-semibold text-lg">
-                      {allPosts?.followers}
-                    </p>
-                  )}
-                  <p className="text-[var(--text-primary)] opacity-70 font-gilroy_md text-base font-medium">
-                    <TextTranslate text="Followers" />
-                  </p>
-                </button>
-
-                <div className="w-32 h-32 bg-[var(--modal-color)] border border-[var(--border-color)] rounded-full flex items-center justify-center shadow-lg">
-                  {Loading ? (
-                    <div className="w-28 h-28 rounded-full">
-                      <RoundedShimmer />
-                    </div>
-                  ) : (
-                    <img
-                      src={allPosts?.profile_pic}
-                      width={100}
-                      height={100}
-                      alt="profile"
-                      className="rounded-full w-28 h-28 object-cover"
-                    />
-                  )}
-                </div>
-
-                <button
-                  className="text-center group"
-                  onClick={() => setOpenFollowing(true)}
-                >
-                  {!Loading && (
-                    <p className="text-[var(--text-primary)] font-gilroy_md font-semibold text-lg">
-                      {allPosts?.following}
-                    </p>
-                  )}
-                  <p className="text-[var(--text-primary)] opacity-70 font-gilroy_md text-base font-medium">
-                    <TextTranslate text="Following" />
-                  </p>
-                </button>
-              </div>
-
-              {!Loading && (
-                <p className="sm:mt-4 font-semibold text-lg font-gilroy_semibold text-center text-[var(--text-primary)]">
-                  {allPosts?.username}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className=" text-center mt-16 sm:mt-0 w-full max-w-[1050px] px-4">
-            {!Loading && (
-              <p className="font-gilroy_regular text-base text-[var(--text-secondary)] text-center max-w-[400px] mx-auto">
-                {allPosts?.bio}
-              </p>
-            )}
-          </div>
-
-          <div className="flex sm:gap-6 gap-3 py-5 px-4 w-full justify-center max-w-[1050px]">
-            {loading ? (
-              <>
-                <div className="sm:w-[180px] w-[150px] h-[42px] rounded-lg bg-[var(--border-color)] animate-pulse"></div>
-                <div className="sm:w-[180px] w-[150px] h-[42px] rounded-lg bg-[var(--border-color)] animate-pulse"></div>
-              </>
-            ) : (
-              <>
-                <button
-                  className={`sm:w-[180px] w-[150px] rounded-lg font-gilroy_semibold text-base py-2 transition-all border border-[var(--border-color)] ${
-                    allPosts?.is_followers === "1" 
-                    ? "bg-[var(--modal-color)] text-[var(--text-primary)]" 
-                    : "bg-gradient-custom text-white"
-                  }`}
-                  onClick={() => handleFollowToggle()}
-                >
-                  {allPosts?.is_followers === "1" ? (
-                    <TextTranslate text="Following" />
-                  ) : (
-                    <TextTranslate text="Follow" />
-                  )}
-                </button>
-
-                <button
-                  className="sm:w-[180px] w-[150px] text-center rounded-lg font-gilroy_semibold text-base py-2 text-[var(--text-primary)] border border-[var(--border-color)] bg-[var(--modal-color)] hover:opacity-80 transition-all"
-                  onClick={() => handleMessageOpen(allPosts)}
-                >
-                  <TextTranslate text="Message" />
-                </button>
-              </>
-            )}
-          </div>
-
-          <div className="w-full flex justify-center max-w-[1050px]">
-            <Highlight />
-          </div>
-
-          {/* Tabs Section - Fixed for Equal Column Distribution */}
-          <div className="w-full max-w-[1050px] border-b border-[var(--border-color)]">
-            <div className="grid grid-cols-3 w-full">
-              <button
-                onClick={() => setActiveTab("post")}
-                className={`relative text-sm sm:text-base font-semibold py-3 transition-all flex items-center justify-center gap-1 ${
-                  activeTab === "post" ? "text-custom" : "text-[var(--text-secondary)]"
-                }`}
-              >
-                <TextTranslate text="Posts" />({allPosts?.total_posts || 0})
-                {activeTab === "post" && (
-                  <span className="absolute bottom-0 w-full h-[2px] bg-custom rounded-t-lg"></span>
-                )}
-              </button>
-
-              <button
-                onClick={() => setActiveTab("reel")}
-                className={`relative text-sm sm:text-base font-semibold py-3 transition-all flex items-center justify-center gap-1 ${
-                  activeTab === "reel" ? "text-custom" : "text-[var(--text-secondary)]"
-                }`}
-              >
-                <TextTranslate text="Reels" />({allPosts?.total_reels || 0})
-                {activeTab === "reel" && (
-                  <span className="absolute bottom-0 w-full h-[2px] bg-custom rounded-t-lg"></span>
-                )}
-              </button>
-
-              <button
-                onClick={() => setActiveTab("tag")}
-                className={`relative text-sm sm:text-base font-semibold py-3 transition-all flex items-center justify-center gap-1 ${
-                  activeTab === "tag" ? "text-custom" : "text-[var(--text-secondary)]"
-                }`}
-              >
-                <TextTranslate text="Tag" />({allPosts?.total_tags || 0})
-                {activeTab === "tag" && (
-                  <span className="absolute bottom-0 w-full h-[2px] bg-custom rounded-t-lg"></span>
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Content Area - Standardized Width */}
-          <div className="w-full max-w-[1050px] min-h-[400px]">
-            {activeTab === "post" && <Post />}
-            {activeTab === "reel" && <Reel />}
-            {activeTab === "tag" && <Tag />}
-          </div>
+        <div className="w-full pt-6">
+          {activeTab === "post" && <Post />}
+          {activeTab === "reel" && <Reel />}
+          {activeTab === "tag" && <Tag />}
         </div>
-      )}
+      </div>
 
-      {/* Popups & Modals */}
       {openFollower && <Followers onClose={() => setOpenFollower(false)} />}
       {openFollowing && <Following onClose={() => setOpenFollowing(false)} />}
-      {openMyFollower && (
-        <MyFollowers onClose={() => setOpenMyFollower(false)} />
-      )}
-      {openMyFollowing && (
-        <MyFollowing onClose={() => setOpenMyFollowing(false)} />
-      )}
-      {editProfile && (
-        <EditProfile
-  isOpen={editProfile}
-  onClose={() => openEditProfile(false)}
-/>
-      )}
-    </>
+      {openMyFollower && <MyFollowers onClose={() => setOpenMyFollower(false)} />}
+      {openMyFollowing && <MyFollowing onClose={() => setOpenMyFollowing(false)} />}
+    </div>
   );
 }
 

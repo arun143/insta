@@ -17,6 +17,8 @@ import { useRouter } from "next/navigation";
 import TextTranslate from "../utils/TextTranslate";
 import { useTheme } from "./ThemeContext";
 import { IoMoonOutline, IoSunnyOutline } from "react-icons/io5";
+import { setUserId } from "../store/Slice/SetUserIdForChatOpen";
+
 
 const Settings = () => {
   const [selectedOption, setSelectedOption] = useState("SavedBookmark");
@@ -56,10 +58,13 @@ const Settings = () => {
   const activePanel = useAppSelector((state) => state.hideOption.activePanel)
 
   const isLanguageModalVisible = useAppSelector((state) => state.modals.Language)
-
-  const handleUsernameClick = (userId: string) => {
-    router.push("/Profile");
-  };
+const handleUsernameClick = (user: any) => {
+  if (!user?.username) {
+    console.error("Username missing:", user);
+    return;
+  }
+  router.push(`/Profile/${user.username}`);
+};
   useEffect(() => {
     const handleClose = () => setIsDelete(false);
     window.addEventListener("closeDeleteModal", handleClose);
@@ -84,28 +89,26 @@ const Settings = () => {
             md:w-[380px] and lg:w-[400px] are applied here. 
             'shrink-0' is vital to prevent the detail screen from squishing this panel.
         */}
-        {activePanel !== "Notification" && activePanel !== "Search" &&
-          <div
-            className={`flex flex-col pb-10 xl:pb-0 justify-between min-h-screen bg-[var(--bg-primary)] border-r border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] shadow-lg ${selectedOption ? "hidden sm:block" : "block"}
-              } w-full md:w-[300px] lg:w-[400px] shrink-0`}
-          >
+     <div
+  className={`flex flex-col pb-10 xl:pb-0 justify-between min-h-screen bg-[var(--bg-primary)] border-r border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] shadow-lg ${selectedOption ? "hidden sm:block" : "block"} } w-full md:w-[300px] lg:w-[400px] shrink-0`}
+>
             <div className="w-full">
               <div className="text-center mb-6 ">
                 <div className="relative h-[250px] w-full">
                   <div className="relative w-full sm:h-[300px] h-[250px]">
                     {/* Hide the background image in dark mode */}
-                    <img
+                    {/* <img
                       src="/assets/SettingsProfileBackground.png"
                       className="absolute w-full h-full object-cover img-theme dark:hidden"
                       alt="Profile Background"
-                    />
+                    /> */}
                     {/* Hide the shadow container and image in dark mode */}
                     <div className="absolute inset-0 h-28 dark:hidden">
-                      <img
+                      {/* <img
                         src="/assets/SettingsShadowProfile.png"
                         className="absolute inset-0 img-theme"
                         alt=""
-                      />
+                      /> */}
                     </div>
                   </div>
                   <div className="absolute sm:bottom-[-90px] bottom-[-80px] w-full flex flex-col items-center ">
@@ -118,9 +121,9 @@ const Settings = () => {
                     </div>
 
                     <div className="py-3 flex flex-col items-center">
-                      <p className="font-semibold text-[var(--text-primary)] text-center cursor-pointer text-lg" onClick={() => handleUsernameClick(String(user_profile?.id))}>
-                        {user_profile?.username}
-                      </p>
+                     <p className="font-semibold text-[var(--text-primary)] text-center cursor-pointer text-lg" onClick={() => handleUsernameClick(user_profile)}>
+  {user_profile?.username}
+</p>
                       <div className="flex bg-[var(--bg-secondary)] rounded-full place-items-center gap-1.5 px-3 py-1 mt-2 border border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_05%)]">
                         <img src="/assets/online.png" className="w-2.5 h-2.5" />
                         <p className="font-gilroy_md text-center text-xs text-[var(--text-primary)]">Online</p>
@@ -271,17 +274,16 @@ const Settings = () => {
             </div>
 
 
-            <div className="pb-6 sm:mt-10 flex justify-center">
-              <button
-                className="py-3 mt-5 rounded-xl text-white font-gilroy_md     text-base hover:opacity-90 w-[60%] bg-gradient-custom"
-                onClick={() => setIsDelete(true)}
-              >
-                <TextTranslate text="Delete Account" />
-              </button>
-            </div>
+           <div className="pb-6 sm:mt-10 flex justify-center">
+  <button
+    className="py-3 mt-5 rounded-xl text-[#FF2525] border border-[#FF2525] bg-transparent font-gilroy_md text-base hover:bg-[#FF2525]/5 transition-colors w-[60%] active:scale-95"
+    onClick={() => setIsDelete(true)}
+  >
+    <TextTranslate text="Delete Account" />
+  </button>
+</div>
           </div>
-        }
-
+      
         {/* Detail Content Section */}
         <div
           className={`mt-8 px-2 md:px-6 rounded-lg w-full flex justify-center overflow-y-auto ${selectedOption ? "block" : "hidden sm:block"}

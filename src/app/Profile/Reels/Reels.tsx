@@ -9,7 +9,9 @@ import MyAllReels from "./MyReels";
 
 function Reels() {
   const token = Cookies.get("Snapta_auth_token");
-  const userId = useAppSelector((state) => state.userid.userId);
+  // Change: Use viewedUser slice to determine which component to show
+  const viewedUserId = useAppSelector((state) => state.viewedUser.viewedUserId);
+  const isOwnProfile = useAppSelector((state) => state.viewedUser.isOwnProfile);
   const dispatch = useAppDispatch();
 
   // Fetch My Reels via RTK Query
@@ -17,7 +19,8 @@ function Reels() {
 
   // Update Reel Count Cookie and Redux State for thumbnails
   useEffect(() => {
-    if (!userId && MyReelsData?.reels) {
+    // Change: Logic now depends on isOwnProfile flag
+    if (isOwnProfile && MyReelsData?.reels) {
       // Set total count for current user
       Cookies.set("reel_count", String(MyReelsData.reels.length || "0"));
       
@@ -30,11 +33,12 @@ function Reels() {
         dispatch(setFirstReelThumbnail(firstThumbnail));
       }
     }
-  }, [userId, MyReelsData, dispatch]);
+  }, [isOwnProfile, MyReelsData, dispatch]);
 
   return (
     <div className="w-full flex justify-center">
-      {!userId ? (
+      {/* Change: Render based on isOwnProfile flag */}
+      {isOwnProfile ? (
         <MyAllReels />
       ) : (
         <SecondUserAllReels />

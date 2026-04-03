@@ -8,21 +8,25 @@ import { useAppSelector } from '@/app/hooks/hooks'
 
 function TaggedPost() {
   const token = Cookies.get("Snapta_auth_token")
-  const userId = useAppSelector((state) => state.userid.userId)
+  
+  // Updated logic: Use viewedUser slice instead of generic userId
+  const viewedUserId = useAppSelector((state) => state.viewedUser.viewedUserId)
+  const isOwnProfile = useAppSelector((state) => state.viewedUser.isOwnProfile)
   
   // Fetch My Tagged Posts via RTK Query
   const { data: MyTagPost } = useGetMyAllTagPostQuery({ token: token || "" });
 
   // Update Tag Post Count Cookie whenever data changes
   useEffect(() => {
-    if (MyTagPost?.post) {
+    if (isOwnProfile && MyTagPost?.post) {
       Cookies.set("tag_post_count", String(MyTagPost.post.length));
     }
-  }, [MyTagPost]);
+  }, [MyTagPost, isOwnProfile]);
 
   return (
     <div className="w-full flex justify-center">
-      {!userId ? (
+      {/* Logic changed to check isOwnProfile flag */}
+      {isOwnProfile ? (
         <MyTaggedPost />
       ) : (
         <SecondUserTaggedPost />

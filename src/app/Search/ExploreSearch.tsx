@@ -14,6 +14,7 @@ import { RiHashtag } from "react-icons/ri";
 import { usePathname } from "next/navigation";
 import TextTranslate from "../utils/TextTranslate";
 import { useTranslateText } from "../hooks/useTranslate";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 
 function Search() {
   const { data, postData, loading } = useApiPost();
@@ -69,45 +70,49 @@ function Search() {
       setSearchResults([]);
     }
   } catch (error) {
-    toast.error("Error fetching search results.");
+    showErrorToast("Error fetching search results.");
   }
 };
 
-  const handleHashtagSearch = async () => {
-    try {
-      const response = await postData("/get_all_hashtag_pagination", {
-        search: text,
-      });
-      if (response?.response_code === "1") {
-        const hashtags = (response?.tag_users || []).map((tag) => ({
-          ...tag,
-          type: "hashtag",
-        }));
-        setSearchResults(hashtags);
-      } else {
-        setSearchResults([]);
-      }
-    } catch (error) {
-      toast.error(data?.error || "Error fetching hashtag data");
+ const handleHashtagSearch = async () => {
+  try {
+    const response = await postData("/get_all_hashtag_pagination", {
+      search: text,
+    });
+    if (response?.response_code === "1") {
+      const hashtags = (response?.tag_users || []).map((tag) => ({
+        ...tag,
+        type: "hashtag",
+      }));
+      setSearchResults(hashtags);
+    } else {
+      setSearchResults([]);
     }
-  };
+  } catch (error) {
+    showErrorToast(data?.error || "Error fetching hashtag data");
+  }
+};
 
-  const handleUsernameClick = (user) => {
-    dispatch(setUserId(user.id));
-    router.push("/Profile");
-    updateRecentSearch(user);
-    resetSearch();
-  };
+const handleUsernameClick = (user) => {
+  if (!user?.username) {
+    console.error("Username missing:", user);
+    return;
+  }
+  router.push(`/Profile/${user.username}`);
+  updateRecentSearch(user);
+  resetSearch();
+};
 
-  const handleHashtagClick = (tag) => {
+const handleHashtagClick = (tag) => {
   const cleanTagName = tag.text.replace(/^#/, "");
+  const encodedTagName = encodeURIComponent(cleanTagName);
 
   dispatch(setHashtagId({ 
     hashtagId: tag.id, 
     hashtagName: cleanTagName 
   }));
   
-  router.push("/Hashtag");
+  router.push(`/Hashtag/${encodedTagName}`);
   updateRecentSearch(tag);
   resetSearch();
 };
@@ -140,14 +145,14 @@ function Search() {
     <>
       <div className="relative md:px-4 px-4">
 
-        <div className="flex flex-col md:pt-8 pt-0">
+        <div className="flex flex-col  pt-8">
           <div className="relative">
             {/* Left icon - Themed with invert filter for visibility */}
             <div className="absolute left-2 top-1/2 transform -translate-y-1/2 p-2 flex items-center">
               <img
                 src="/assets/tag_search.png"
                 alt="Search"
-                className="w-5 h-5 invert brightness-200   "
+                className="w-5 h-5 invert brightness-200 img-theme  "
               />
             </div>
 
@@ -156,7 +161,7 @@ function Search() {
               ref={inputRef}
               type="text"
               placeholder={translate("Search for Username or Hashtag")}
-              className="pl-12 pr-10 border w-full py-1.5 border border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)] placeholder:text-[var(--text-secondary)] placeholder:text-opacity-40 placeholder:text-sm rounded-lg bg-[var(--bg-secondary)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-secondary)]/30 transition-all"
+              className="pl-12 pr-10 border w-full py-1.5  border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)] placeholder:text-[var(--text-secondary)] placeholder:text-opacity-40 placeholder:text-sm rounded-lg bg-[var(--bg-secondary)] text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--text-secondary)]/30 transition-all"
               value={text}
               onChange={(e) => setText(e.target.value)}
               onFocus={() => setIsSearchOpen(true)}
@@ -176,8 +181,7 @@ function Search() {
 
         {/* Result list - Updated to Modal Color Surface */}
         {isSearchOpen && (
-          <div className="absolute md:px-0 z-[60] border border-[var(--border-color)] left-0 w-full bg-[var(--modal-color)] shadow-xl rounded-xl mt-2 max-h-[400px] overflow-y-auto scrollbar-hide animate-in fade-in slide-in-from-top-2 duration-200">
-            {searchResults.length > 0 ? (
+          <div className="absolute z-[60] border border-[var(--border-color)] left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] md:w-full md:left-0 md:translate-x-0 bg-[var(--modal-color)] shadow-xl rounded-xl mt-2 max-h-[400px] overflow-y-auto scrollbar-hide animate-in fade-in slide-in-from-top-2 duration-200">    {searchResults.length > 0 ? (
               searchResults.map((item) =>
                 item.type === "user" ? (
                   <div
@@ -281,12 +285,12 @@ function Search() {
                       </div>
                       <button
                         onClick={() => handleRemoveRecent(item.id)}
-                        className="p-2 opacity-40 hover:opacity-100 transition-opacity"
+                        className="p-2 opacity-40 hover:opacity-100 transition-opacity img-theme"
                       >
                         <img
                           src="/assets/searchCrossIcon.png"
                           alt="Remove"
-                          className="w-3 h-3 invert brightness-200"
+                          className="w-3 h-3 invert brightness-200 img-theme"
                         />
                       </button>
                     </div>

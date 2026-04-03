@@ -14,6 +14,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Cookies from "js-cookie";
 import toast from "react-hot-toast";
 import TextTranslate from "@/app/utils/TextTranslate";
+import { showSuccessToast } from "@/app/components/Toast/SuccessToast";
 
 function Page() {
   const [showOTP, setShowOTP] = useState(false);
@@ -53,7 +54,7 @@ function Page() {
           router.push("/Signup");
         } else {
           router.push("/Home");
-          toast.success("User login successful!");
+          showSuccessToast("User login successful!", "Welcome back!");
         }
       } catch (error) {
         console.error("Google login failed", error);
@@ -151,11 +152,11 @@ function Page() {
                 {IS_DEMO && (
                 <>
                   {selectedOption === "email" ? (
-                    <div className="bg-[var(--modal-color)] border-[var(--border-colordark)]   dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] border rounded-[10px] mt-7 w-full 2xl:max-w-lg max-w-lg">
+                    <div className="bg-[#8963D7]/5 dark:bg-[#8963D7]/10 border border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_01%)] rounded-[10px] mt-7 w-full 2xl:max-w-lg max-w-lg">
                       <h2 className="text-[var(--text-primary)] font-poppins font-semibold px-4 pt-3 pb-1">
                         For Demo
                       </h2>
-                      <hr className="border-[var(--border-colordark)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] h-0.5 " />
+                      <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_01%)] h-0.5 " />
                       <div
                         className="flex flex-col px-4 py-4 gap-2 cursor-pointer  transition-colors rounded-b-lg"
                         onClick={() =>
@@ -175,12 +176,12 @@ function Page() {
                       </div>
                     </div>
                   ) : (
-                    <div className="bg-[var(--modal-color)] border-[var(--border-colordark)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] border rounded-[10px] mt-7 w-full 2xl:max-w-lg max-w-lg">
+                   <div className="bg-[#8963D7]/5 dark:bg-[#8963D7]/10 border border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_01%)] rounded-[10px] mt-7 w-full 2xl:max-w-lg max-w-lg">
                       <h2 className="text-[var(--text-primary)] font-poppins font-semibold px-4 pt-3 pb-1" >
                         For Demo
                       </h2>
-                      <hr className="border-[var(--border-colordark)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]  h-0.5 " />
-                      <div
+                     <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_01%)] h-0.5 " />
+                       <div
                         className="flex flex-col px-4 py-4 gap-2 cursor-pointer  transition-colors rounded-b-lg"
                         onClick={() =>
                           setDemoValue({ type: "phone", value: "14673974998" })

@@ -84,14 +84,20 @@ const Sidebar = () => {
     handleRouteReset();
   };
 
-  const handleMyProfileRoute = () => {
-    handleRouteReset();
-    Cookies.remove("user_id");
-    Cookies.remove("post_count");
-    Cookies.remove("reel_count");
-    Cookies.remove("tag_post_count");
-    router.push("/Profile");
-  };
+const handleMyProfileRoute = () => {
+  dispatch(clearUserId());
+
+  if (user_profile?.username) {
+    router.push(`/Profile/${user_profile.username}`);
+  } else {
+    router.push("/Profile"); // fallback
+  }
+
+  Cookies.remove("user_id");
+  Cookies.remove("post_count");
+  Cookies.remove("reel_count");
+  Cookies.remove("tag_post_count");
+};
 
   const options = [
     { name: "Home", src: "/assets/home.png", src1: "/assets/home1.png", route: "/Home" },
@@ -150,7 +156,7 @@ const Sidebar = () => {
                       <img
                         src={isActive ? option.src1 : option.src}
                         alt={option.name}
-                        className="w-6 h-6"
+                        className="w-6 h-6 img-theme"
                       />
                       {option.name === "Notification" &&
                         Number(UserReadCount?.unread_notification) > 0 && (
@@ -238,7 +244,7 @@ const Sidebar = () => {
                   <img
                     src={isActive ? option.src1 : option.src}
                     alt={option.name}
-                    className="w-6 h-6"
+                    className="w-6 h-6 img-theme"
                   />
                   {option.name === "Notification" &&
                     Number(UserReadCount?.unread_notification) > 0 && (

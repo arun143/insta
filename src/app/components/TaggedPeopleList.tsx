@@ -66,7 +66,7 @@ function TaggedPeopleList() {
         <div className="relative flex items-center justify-center px-4 py-4 border-b border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
           <button
             onClick={close}
-            className="absolute left-6 text-[var(--text-primary)]/80 hover:text-[var(--text-primary)]  "
+            className="absolute left-4 text-[var(--text-primary)]/80 hover:text-[var(--text-primary)]  "
           >
             <X size={24} />
           </button>

@@ -40,16 +40,20 @@ const SelectLanguageModal: React.FC = () => {
 
   const handleSave = async () => {
     setIsLoading(true);
-    try {
-      Cookies.set("status_id", status_id.toString());
-      const res = await fetchLanguageText({ status_id: status_id.toString() });
-      
-      if ("data" in res) {
-        dispatch(updateLanguageTextList(res.data));
-      }
+   try {
+  Cookies.set("status_id", status_id.toString());
+  const res = await fetchLanguageText({ status_id: status_id.toString() });
+  
+  // Check if "data" exists in res AND that res.data itself is not undefined
+  if ("data" in res && res.data) {
+    dispatch(updateLanguageTextList(res.data));
+  } else {
+    // Optional: Handle the case where data is missing
+    console.error("Language data was undefined");
+  }
 
-      dispatch(hideModal("Language"));
-    } catch (err) {
+  dispatch(hideModal("Language"));
+}catch (err) {
       console.error("Error fetching language text:", err);
     } finally {
       setIsLoading(false);
@@ -64,7 +68,7 @@ const SelectLanguageModal: React.FC = () => {
        
         {/* Header */}
         <div className="relative flex items-center justify-center px-4 py-4 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]">
-          <button onClick={handleCloseModal} className="absolute left-6 text-[var(--text-primary)] hover:text-[var(--text-primary)] transition-colors">
+          <button onClick={handleCloseModal} className="absolute left-5 text-[var(--text-primary)] hover:text-[var(--text-primary)] transition-colors">
             <X size={24} />
           </button>
           <h2 className="text-[var(--text-primary)] font-medium text-[16px] translate-y-0.5">
@@ -85,7 +89,7 @@ const SelectLanguageModal: React.FC = () => {
                   <div
                     key={e.status_id}
                     onClick={() => setStatus_id(e.status_id)}
-                    className="flex items-center px-6 py-4 cursor-pointer hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] "
+                    className="flex items-center px-4 sm:px-6 py-4 cursor-pointer hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] "
                   >
                     <div className="w-8 flex justify-start">
                       {e.status_id === status_id ? (
@@ -104,11 +108,11 @@ const SelectLanguageModal: React.FC = () => {
           </div>
 
           {/* Action Button Section matching ReportSuccessModal close button style */}
-          <div className=" mt-2 -mb-2">
+          <div className="px-4 sm:px-6 mt-2 -mb-2">
             <button
               onClick={handleSave}
               disabled={IsLoading}
-              className="w-[250px] mx-auto py-2.5 bg-[#341F60] hover:bg-[#6C47B7] text-white font-gilroy_semibold font-medium rounded-xl text-[15px] transition-all active:scale-[0.98] flex justify-center items-center gap-2"
+              className="w-full  py-2.5 bg-[#341F60] hover:bg-[#6C47B7] text-white font-gilroy_semibold font-medium rounded-xl text-[15px] transition-all active:scale-[0.98] flex justify-center items-center gap-2"
             >
               {IsLoading ? (
                 <ClipLoader color="#FFFFFF" size={18}/>

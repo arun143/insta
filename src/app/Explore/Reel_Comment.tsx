@@ -5,7 +5,7 @@ import Cookies from "js-cookie";
 import { useGetAllPostReelsQuery } from "../store/api/GetAllPostReel";
 import useApiPost from "../hooks/postData";
 import toast from "react-hot-toast";
-import EmojiPicker from "emoji-picker-react";
+import EmojiPicker, { Theme } from "emoji-picker-react";
 import formatTimeAgo from "../components/FormatDateTime";
 import { useGetAllStoryQuery } from "../store/api/GetStoryByUser";
 import { ClipLoader } from "react-spinners";
@@ -18,15 +18,18 @@ import formatDateTime from "../components/formatDateMonthTime";
 import { getGlobalMuted, setGlobalMuted } from "../utils/globalMute";
 import TextTranslate from "../utils/TextTranslate";
 import { useTranslateText } from "../hooks/useTranslate";
-
+import { showErrorToast } from "../components/Toast/ErrorToast";
+import { showSuccessToast } from "../components/Toast/SuccessToast";
+import { setUserId } from "../store/Slice/SetUserIdForChatOpen";
+import { useRouter } from "next/navigation";
 // ===========================================
 interface DialogBoxProps {
   videoSrc: string;
-  postId:string;
-  isMuted:boolean
+  postId: string;
+  isMuted: boolean
   onClose: () => void;
   onMuteToggle: (isMuted: boolean) => void;
-  onCommentSuccess:() => void
+  onCommentSuccess: () => void
 }
 
 const ReelComment: React.FC<DialogBoxProps> = ({
@@ -36,9 +39,82 @@ const ReelComment: React.FC<DialogBoxProps> = ({
   onMuteToggle,
   onClose,
   onCommentSuccess,
- 
+
 
 }) => {
+  const router = useRouter();
+  const [previousUrl, setPreviousUrl] = useState<string>('');
+
+  // Update URL when component mounts
+ // Update URL when component mounts
+useEffect(() => {
+  // Store current URL for restoration
+  const currentPath = window.location.pathname + window.location.search;
+  console.log('DEBUG ReelComment - Current path:', currentPath);
+  setPreviousUrl(currentPath);
+  
+  // Only save to localStorage if we're not already on the Reels/[id] page
+  if (!currentPath.includes('/Reels/')) {
+    console.log('DEBUG ReelComment - Saving to localStorage:', currentPath);
+    localStorage.setItem("modalRedirectUrl", currentPath);
+    
+    // Use replaceState instead of pushState to avoid adding to history
+    console.log('DEBUG ReelComment - Changing URL to:', `/Reels/${postId}`);
+    window.history.replaceState({}, '', `/Reels/${postId}`);
+  } else {
+    console.log('DEBUG ReelComment - Already on Reels page, not saving to localStorage');
+  }
+
+  // Handle browser back button - just close modal
+  const handlePopState = () => {
+    handleUrlClose();
+  };
+  
+  window.addEventListener('popstate', handlePopState);
+  
+  // Cleanup - don't restore URL here, let handleUrlClose do it
+  return () => {
+    window.removeEventListener('popstate', handlePopState);
+  };
+}, [postId]); // Remove previousUrl from dependencies
+  // Also restore URL when onClose is called (more reliable)
+// Close modal and restore URL without page reload
+// Prevent body scroll when modal is open
+useEffect(() => {
+  document.body.style.overflow = 'hidden';
+  
+  return () => {
+    document.body.style.overflow = 'unset';
+  };
+}, []);
+const handleUrlClose = () => {
+  console.log('DEBUG ReelComment - handleUrlClose called');
+  
+  // Get the saved URL from localStorage
+  const savedUrl = localStorage.getItem("modalRedirectUrl");
+  console.log('DEBUG ReelComment - Saved URL from localStorage:', savedUrl);
+  
+  // Only restore URL if we have a saved URL and we're on the modal page
+  if (savedUrl && !savedUrl.includes('/Reels/')) {
+    // Use replaceState to change URL without causing page reload
+    console.log('DEBUG ReelComment - Restoring URL to:', savedUrl);
+    window.history.replaceState({}, '', savedUrl);
+  } else {
+    // If we're on the modal page, go back to previous URL
+    const currentPath = window.location.pathname;
+    if (currentPath.includes('/Reels/')) {
+      console.log('DEBUG ReelComment - Using history.back()');
+      window.history.back();
+    }
+  }
+  
+  // Clear the saved redirect URL
+  localStorage.removeItem("modalRedirectUrl");
+  
+  // Call the original onClose prop
+  onClose();
+};
+
   const token = Cookies.get("Snapta_auth_token");
   const {
     data: ReelData,
@@ -62,6 +138,16 @@ const ReelComment: React.FC<DialogBoxProps> = ({
   console.log("Storyyyyy @@@@@", StoryData);
 
   const { data, loading, error, postData } = useApiPost();
+  
+const handleUsernameClick = (username: string) => {
+  // Close the modal first
+  handleUrlClose();
+
+  // Small delay to ensure modal animation completes before navigation
+  setTimeout(() => {
+    router.push(`/Profile/${username}`); // Navigate with username instead of userId
+  }, 100);
+};
 
   // All the variables to handle the comments
   const [text, setText] = useState("");
@@ -119,7 +205,7 @@ const ReelComment: React.FC<DialogBoxProps> = ({
 
   // JSX
 
-   const [muted, setMuted] = useState(isMuted);
+  const [muted, setMuted] = useState(isMuted);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   // Apply mute state and play video
@@ -127,7 +213,7 @@ const ReelComment: React.FC<DialogBoxProps> = ({
     if (videoRef.current) {
       videoRef.current.muted = muted;
       videoRef.current.volume = muted ? 0 : 1;
-      videoRef.current.play().catch(() => {});
+      videoRef.current.play().catch(() => { });
     }
   }, [muted]);
 
@@ -137,22 +223,22 @@ const ReelComment: React.FC<DialogBoxProps> = ({
     onMuteToggle(newMuted);
   };
 
-  const handleClose = () => {
+  const handleCloseVideo = () => {
     if (videoRef.current) {
       videoRef.current.pause();
     }
-    onClose();
+    handleUrlClose(); // Use our handleUrlClose that restores URL
     // dispatch(hideModal("ReelDetail"));
   };
 
   const handleTogglePicker = () => {
     setShowPicker((prev) => !prev);
   };
-  const handleEmojiClick = (emojiObject:{emoji:string}) => {
+  const handleEmojiClick = (emojiObject: { emoji: string }) => {
     setText((prev) => prev + emojiObject.emoji);
   };
   useEffect(() => {
-    const handleClickOutside = (event:MouseEvent) => {
+    const handleClickOutside = (event: MouseEvent) => {
       if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
         setShowPicker(false);
       }
@@ -175,41 +261,75 @@ const ReelComment: React.FC<DialogBoxProps> = ({
     }
   }, [ReelDetails]);
 
-  const handleBookmarkReel = async (postId: number, postType: string) => {
+ const handleBookmarkReel = async (postId: number, postType: string) => {
     if (!localReelDetails) return;
 
-    // Immediately update UI
+    const isCurrentlyBookmarked = localReelDetails.is_bookmark === "1";
+    const nextStatus = isCurrentlyBookmarked ? "0" : "1";
+    const successMessage = isCurrentlyBookmarked ? "Reel Unsaved" : "Reel Saved";
+
+    // Dynamic subline for reels bookmark
+    const successSubline = isCurrentlyBookmarked 
+      ? "Removed from your bookmarks." 
+      : "Added to your bookmarks.";
+
+    // Optimistic UI Update
     setLocalReelDetails({
       ...localReelDetails,
-      is_bookmark: localReelDetails.is_bookmark === "1" ? "0" : "1",
+      is_bookmark: nextStatus,
     });
 
     try {
       await postData("/bookmark_post", { post_id: postId, type: postType });
-      toast.success("Bookmarked Post");
+
+      // Custom Snapta Success Toast with subline
+      showSuccessToast(successMessage, successSubline);
+
     } catch (error) {
-      toast.error("Failed to bookmark");
-      // Optionally revert UI back to previous state
-      setLocalReelDetails(ReelDetails);
+      // Revert UI on failure
+      setLocalReelDetails(localReelDetails);
+
+      // Custom Snapta Error Toast with subline
+      showErrorToast("Failed to update bookmark", "Something went wrong.");
     }
   };
 
   const handleLikeReel = async (postId: number) => {
     if (!localReelDetails) return;
 
+    const isCurrentlyLiked = localReelDetails.is_liked === "1";
+    const nextStatus = isCurrentlyLiked ? "0" : "1";
+    const successMessage = isCurrentlyLiked ? "Reel Unliked" : "Reel Liked";
+
+    // Dynamic subline for reels like
+    const successSubline = isCurrentlyLiked 
+      ? "Like removed from this reel." 
+      : "You liked this reel.";
+
+    // Calculate new like count
+    const currentCount = Number(localReelDetails.total_like) || 0;
+    const nextCount = isCurrentlyLiked ? currentCount - 1 : currentCount + 1;
+
+    // Optimistic UI Update
     setLocalReelDetails({
       ...localReelDetails,
-      is_liked: localReelDetails.is_liked === "1" ? "0" : "1",
-      total_like:
-        localReelDetails.is_liked === "1"
-          ? String(Number(localReelDetails.total_like) - 1)
-          : String(Number(localReelDetails.total_like) + 1),
+      is_liked: nextStatus,
+      total_like: String(Math.max(0, nextCount)),
     });
 
     try {
-      const response = await postData("/like_reel", { reel_id: postId });
-      toast.success(response?.message);
-    } catch (error) {}
+      await postData("/like_reel", { reel_id: postId });
+
+      // Custom Snapta Success Toast with subline
+      showSuccessToast(successMessage, successSubline);
+
+    } catch (error) {
+      // Revert UI on failure
+      setLocalReelDetails(localReelDetails);
+
+      // Custom Snapta Error Toast with subline
+      showErrorToast("Failed to update like", "Something went wrong.");
+    }
   };
 
   // Add the main comment
@@ -234,7 +354,7 @@ const ReelComment: React.FC<DialogBoxProps> = ({
           }));
         }
       } catch (error: any) {
-        toast.error(error?.data?.message || "Failed to fetch replies.");
+        showErrorToast(error?.data?.message  || "Failed to fetch replies.", "Something went wrong.");
       }
     }
   };
@@ -287,22 +407,29 @@ const ReelComment: React.FC<DialogBoxProps> = ({
       setPageNo(totalPages);
       setHasMoreComments(page <= totalPages);
     } catch (error) {
-      toast.error("Failed to fetch comments.");
+      showErrorToast("Failed to fetch comments.");
     }
     setLoadingMore(false);
   };
 
-  const handleLikeComment = async (commentId: string) => {
-    // Optimistically update local comments state
+
+const handleLikeComment = async (commentId: string) => {
+    const targetComment = comments.find(c => c.comment_id === commentId);
+    if (!targetComment) return;
+
+    const isCurrentlyLiked = targetComment.is_like === true;
+    const successMessage = isCurrentlyLiked ? "Comment Unliked" : "Comment Liked";
+    const successSubline = isCurrentlyLiked ? "Removed from your liked comments." : "You liked this comment.";
+
+    // 1. Optimistically update local comments state
     setComments((prevComments) =>
       prevComments.map((comment) => {
         if (comment.comment_id === commentId) {
-          const isLiked = comment.is_like === true;
           return {
             ...comment,
-            is_like: !isLiked,
-            total_like_count: isLiked
-              ? comment.total_like_count - 1
+            is_like: !isCurrentlyLiked,
+            total_like_count: isCurrentlyLiked
+              ? Math.max(0, comment.total_like_count - 1)
               : comment.total_like_count + 1,
           };
         }
@@ -310,16 +437,24 @@ const ReelComment: React.FC<DialogBoxProps> = ({
       })
     );
 
-    // Call backend
     try {
-      const response = await postData("/comment_like_reel", {
+      // 2. Call backend
+      await postData("/comment_like_reel", {
         reel_id: postId,
         reel_comment_id: commentId,
       });
-      toast.success(response?.message);
-      // Optionally, you can refresh comments here by handleGetComments();
+
+      // 3. Custom Snapta Success Toast
+      showSuccessToast(successMessage, successSubline);
+
     } catch (error: any) {
-      toast.error(error?.data?.message || "Failed to like comment.");
+      // 4. Rollback on failure
+      setComments((prevComments) =>
+        prevComments.map((comment) =>
+          comment.comment_id === commentId ? targetComment : comment
+        )
+      );
+      showErrorToast(error?.data?.message || "Failed to update like", "Something went wrong.");
     }
   };
 
@@ -328,17 +463,23 @@ const ReelComment: React.FC<DialogBoxProps> = ({
     subCommentId: string,
     commentId: string
   ) => {
-    // Optimistically update the specific reply inside replies[commentId]
+    const targetReply = replies[commentId]?.find(r => r.reel_sub_comment_id === subCommentId);
+    if (!targetReply) return;
+
+    const isCurrentlyLiked = targetReply.is_like === true;
+    const successMessage = isCurrentlyLiked ? "Reply Unliked" : "Reply Liked";
+    const successSubline = isCurrentlyLiked ? "Like removed from reply." : "You liked this reply.";
+
+    // 1. Optimistically update the specific reply
     setReplies((prevReplies) => ({
       ...prevReplies,
       [commentId]: prevReplies[commentId]?.map((reply) => {
         if (reply.reel_sub_comment_id === subCommentId) {
-          const isLiked = reply.is_like === true;
           return {
             ...reply,
-            is_like: !isLiked,
-            total_like_count: isLiked
-              ? reply.total_like_count - 1
+            is_like: !isCurrentlyLiked,
+            total_like_count: isCurrentlyLiked
+              ? Math.max(0, reply.total_like_count - 1)
               : reply.total_like_count + 1,
           };
         }
@@ -347,14 +488,131 @@ const ReelComment: React.FC<DialogBoxProps> = ({
     }));
 
     try {
-      const response = await postData("/sub_comment_like_reel", {
+      // 2. Call backend
+      await postData("/sub_comment_like_reel", {
         reel_id: postId,
         reel_sub_comment_id: subCommentId,
       });
-      toast.success(response?.message);
+
+      // 3. Custom Snapta Success Toast
+      showSuccessToast(successMessage, successSubline);
+
     } catch (error) {
-      toast.error("Failed to like sub-comment");
-      // Optional: rollback the optimistic update or refetch
+      // 4. Rollback on failure
+      setReplies((prevReplies) => ({
+        ...prevReplies,
+        [commentId]: prevReplies[commentId]?.map((reply) =>
+          reply.reel_sub_comment_id === subCommentId ? targetReply : reply
+        ),
+      }));
+      showErrorToast("Failed to update reply like", "Something went wrong.");
+    }
+  };
+
+  const handleAddComment = async () => {
+    if (!text.trim()) return;
+
+    const currentText = text;
+    setText("");
+
+    const isReply = replyToCommentId || replyToSubcommentId;
+    const successMessage = isReply ? "Reply Added" : "Comment Added";
+    const successSubline = isReply ? "Your reply is now live." : "Your comment is now live.";
+
+    try {
+      setSending(true);
+
+      // Top-Level Comment
+      if (!replyToCommentId && !replyToSubcommentId) {
+        await postData("/reel_add_comment", {
+          reel_id: postId,
+          text: currentText,
+        });
+        await handleGetComments(true);
+      }
+      // Reply to comment (2nd level)
+      else if (replyToCommentId && !replyToSubcommentId) {
+        await postData("/reel_add_subcomment", {
+          reel_id: postId,
+          reel_comment_id: replyToCommentId,
+          text: currentText.replace(`@${replyToUsername}`, "").trim(),
+        });
+        await refreshRepliesForComment(replyToCommentId);
+      }
+      // Nested reply (3rd level - reply to a reply)
+      else if (replyToCommentId && replyToSubcommentId) {
+        await postData("/reel_subcomment_add_reply", {
+          reel_comment_id: replyToCommentId,
+          reel_subcomment_id: replyToSubcommentId,
+          text: currentText.replace(`@${replyToUsername}`, "").trim(),
+        });
+        await refreshNestedReplies(replyToSubcommentId, replyToCommentId);
+      }
+
+      showSuccessToast(successMessage, successSubline);
+      onCommentSuccess();
+      resetReplyState();
+
+    } catch (error: any) {
+      console.error(error);
+      // showErrorToast(error?.data?.message || "Failed to add comment", "Something went wrong.");
+      // setText(currentText);
+    } finally {
+      setSending(false);
+    }
+
+    refetch();
+  };
+
+  const handleLikeSubcommentReply = async (
+    subCommentId: string,
+    replyId: string
+  ) => {
+    const targetReply = subCommentReplies[subCommentId]?.find(r => r.post_reply_id === replyId);
+    if (!targetReply) return;
+
+    const isCurrentlyLiked = targetReply.is_like === true;
+    const successMessage = isCurrentlyLiked ? "Reply Unliked" : "Reply Liked";
+    const successSubline = isCurrentlyLiked ? "Removed from liked replies." : "You liked this reply.";
+
+    // 1. Optimistic UI Update
+    setSubCommentReplies((prevReplies) => ({
+      ...prevReplies,
+      [subCommentId]: prevReplies[subCommentId]?.map((subReply) => {
+        if (subReply.post_reply_id === replyId) {
+          return {
+            ...subReply,
+            is_like: !isCurrentlyLiked,
+            total_like_count: isCurrentlyLiked
+              ? Math.max(0, subReply.total_like_count - 1)
+              : subReply.total_like_count + 1,
+          };
+        }
+        return subReply;
+      }),
+    }));
+
+    try {
+      // 2. Call backend
+      await postData("/reply_like_reel", {
+        reel_subcomment_id: subCommentId,
+        reel_reply_id: replyId,
+      });
+
+      // 3. Custom Snapta Success Toast
+      showSuccessToast(successMessage, successSubline);
+
+    } catch (error) {
+      // 4. Rollback on failure
+      setSubCommentReplies((prevReplies) => ({
+        ...prevReplies,
+        [subCommentId]: prevReplies[subCommentId]?.map((subReply) =>
+          subReply.post_reply_id === replyId ? targetReply : subReply
+        ),
+      }));
+
+      // 5. Custom Snapta Error Toast
+      showErrorToast("Failed to update reply like", "Something went wrong.");
     }
   };
 
@@ -377,40 +635,53 @@ const ReelComment: React.FC<DialogBoxProps> = ({
   const all_comment_list = data?.all_reel_comment;
   console.log("response of Comments", all_comment_list);
 
-  const handleToggleSubCommentReplies = async (
-    subcommentId: number,
-    commentId: string,
-    page = 1
-  ) => {
+ const handleToggleSubCommentReplies = async (
+  subcommentId: number,
+  commentId: string
+) => {
+  // Toggle visibility
+  setSubCommentReplies((prev) => ({
+    ...prev,
+    [subcommentId]: prev[subcommentId] ? null : [],
+  }));
+
+  // If already loaded or currently loading, don't fetch again
+  if (subCommentReplies[subcommentId] !== undefined && subCommentReplies[subcommentId] !== null) {
+    return;
+  }
+
+  try {
+    let allReplies: any[] = [];
+    let page = 1;
+    let totalPages = 1;
+
+    do {
+      const response = await postData("/reel_reply_on_comment", {
+        reel_subcomment_id: subcommentId,
+        reel_comment_id: commentId,
+        page_no: page.toString(),
+      });
+
+      if (Array.isArray(response?.all_post_comment) && response.all_post_comment.length > 0) {
+        allReplies = [...allReplies, ...response.all_post_comment];
+      }
+
+      totalPages = response?.total_page || 1;
+      page++;
+    } while (page <= totalPages);
+
+    // Update subCommentReplies with all fetched replies
     setSubCommentReplies((prev) => ({
       ...prev,
-      [subcommentId]: prev[subcommentId] ? null : [],
+      [subcommentId]: allReplies,
     }));
-
-    if (!subCommentReplies[subcommentId] || page > 1) {
-      try {
-        const response = await postData("/reel_reply_on_comment", {
-          reel_subcomment_id: subcommentId,
-          reel_comment_id: commentId,
-          page_no: page.toString(),
-        });
-
-        if (Array.isArray(response?.all_post_comment)) {
-          setSubCommentReplies((prev) => ({
-            ...prev,
-            [subcommentId]:
-              page === 1
-                ? response.all_post_comment
-                : [...prev[subcommentId], ...response.all_post_comment],
-          }));
-        }
-      } catch (error: any) {
-        toast.error(
-          error?.data?.message || "Failed to fetch subcomment replies."
-        );
-      }
-    }
-  };
+  } catch (error: any) {
+    showErrorToast(
+      error?.data?.message || "Failed to fetch subcomment replies.",
+      "Something went wrong."
+    );
+  }
+};
 
   const handleGetReplyComments = async (
     subcommentId: number,
@@ -461,65 +732,62 @@ const ReelComment: React.FC<DialogBoxProps> = ({
     setReplyToUsername(null);
   };
 
-  const [sending, setSending] = useState(false);
-const handleAddComment = async () => {
-  if (!text.trim()) return;
+const [sending, setSending] = useState(false);
 
-  const currentText = text; // store before clearing
-  setText(""); // ✅ clear instantly (better UX)
 
+
+// Helper function to refresh replies for a specific comment
+const refreshRepliesForComment = async (commentId: string) => {
   try {
-    setSending(true);
+    const response = await postData("/reel_on_comment", {
+      reel_id: postId,
+      page_no: "1",
+      comment_id: commentId,
+    });
 
-    // Top-Level Comment
-    if (!replyToCommentId && !replyToSubcommentId) {
-      await postData("/reel_add_comment", {
-        reel_id: postId,
-        text: currentText,
-      });
-
-      handleGetComments(true);
-
-    } 
-    // Reply to comment
-    else if (replyToCommentId && !replyToSubcommentId) {
-      await postData("/reel_add_subcomment", {
-        reel_id: postId,
-        reel_comment_id: replyToCommentId,
-        text: currentText.replace(`@${replyToUsername}`, "").trim(),
-      });
-
-      handleGetComments(true);
-
-    } 
-    // Nested reply
-    else if (replyToCommentId && replyToSubcommentId) {
-      await postData("/reel_subcomment_add_reply", {
-        reel_comment_id: replyToCommentId,
-        reel_subcomment_id: replyToSubcommentId,
-        text: currentText.replace(`@${replyToUsername}`, "").trim(),
-      });
-
-      handleGetReplyComments(replyToSubcommentId, replyToCommentId, true);
+    if (response?.all_reel_comment) {
+      setReplies((prevReplies) => ({
+        ...prevReplies,
+        [commentId]: response.all_reel_comment,
+      }));
     }
-
-    toast.success("Comment Added Successfully!");
-    onCommentSuccess();
-    resetReplyState();
-
-  } catch (error: any) {
-    console.error(error);
-
-    // ❗ restore text if failed
-    setText(currentText);
-
-    toast.error("Failed to add comment.");
-  } finally {
-    setSending(false);
+  } catch (error) {
+    console.error("Failed to refresh replies:", error);
   }
-
-  refetch();
 };
+
+// Helper function to refresh nested replies
+// Helper function to refresh nested replies
+const refreshNestedReplies = async (subcommentId: number, commentId: string) => {
+  try {
+    let allReplies: any[] = [];
+    let page = 1;
+    let totalPages = 1;
+
+    do {
+      const response = await postData("/reel_reply_on_comment", {
+        reel_subcomment_id: subcommentId,
+        reel_comment_id: commentId,
+        page_no: page.toString(),
+      });
+
+      if (Array.isArray(response?.all_post_comment) && response.all_post_comment.length > 0) {
+        allReplies = [...allReplies, ...response.all_post_comment];
+      }
+
+      totalPages = response?.total_page || 1;
+      page++;
+    } while (page <= totalPages);
+
+    setSubCommentReplies((prev) => ({
+      ...prev,
+      [subcommentId]: allReplies,
+    }));
+  } catch (error) {
+    console.error("Failed to refresh nested replies:", error);
+  }
+};
+
 
 
   const handleReply = (commentId: number, username: string) => {
@@ -540,60 +808,29 @@ const handleAddComment = async () => {
   };
 
 
-  console.log("Video source 12@3",videoSrc)
+  console.log("Video source 12@3", videoSrc)
 
 
-  const handleLikeSubcommentReply = async (
-    subCommentId: string, // this is the parent key in subCommentReplies
-    replyId: string
-  ) => {
-    setSubCommentReplies((prevReplies) => ({
-      ...prevReplies,
-      [subCommentId]: prevReplies[subCommentId]?.map((subReply) => {
-        if (subReply.post_reply_id === replyId) {
-          const isLiked = subReply.is_like === true;
-          return {
-            ...subReply,
-            is_like: !isLiked,
-            total_like_count: isLiked
-              ? subReply.total_like_count - 1
-              : subReply.total_like_count + 1,
-          };
-        }
-        return subReply;
-      }),
-    }));
 
-    try {
-      const response = await postData("/reply_like_reel", {
-        reel_subcomment_id: subCommentId,
-        reel_reply_id: replyId,
-      });
-      toast.success(response?.message);
-    } catch (error) {
-      toast.error("Failed to like sub-comment reply");
-      // Optionally, rollback here if needed
-    }
-  };
   console.log("Reel Details @#12", getGlobalMuted);
 
   return (
     <>
       <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 ">
         {/* <div className="relative bg-[var(--modal-color)] rounded-lg sm:grid sm:grid-cols-2 w-[100%] sm:w-[60%] h-fit overflow-y-auto sm:overflow-hidden"> */}
-     <div className="relative bg-[var(--modal-color)] border border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] rounded-lg 
+        <div className="relative bg-[var(--modal-color)] border border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] rounded-lg 
 flex flex-col md:flex-col lg:grid lg:grid-cols-2 
 lg:w-[60%] sm:w-[70%] w-[90%] 
 h-[95vh] lg:h-[90vh] 
-overflow-hidden">    
+overflow-hidden">
           <button
             className="absolute top-2 right-2 text-[var(--text-primary)]  rounded-full px-3 py-1"
-            onClick={onClose}
+            onClick={handleUrlClose}
           >
             ✕
           </button>
           {/* Left Section Video */}
-         <div className="relative 
+          <div className="relative 
 hidden md:flex 
 h-[40%] md:h-[40%] lg:h-[90vh] 
 w-full justify-center items-center">    <video
@@ -636,8 +873,8 @@ w-full justify-center items-center">    <video
 
             {/* Mute/Unmute and Play Button */}
             <div className="flex gap-4 absolute bottom-6 right-6">
-  <button
-    className="
+              <button
+                className="
       /* Light Mode: Using a soft dark tint with low opacity for a modern 'glass' look */
       bg-black/30
       
@@ -647,23 +884,23 @@ w-full justify-center items-center">    <video
       backdrop-blur-md rounded-full p-2 transition-all duration-200 
       hover:scale-105 active:scale-95
     "
-    onClick={handleMuteToggle}
-  >
-    <Image
-      src={muted ? "/assets/muted.png" : "/assets/unmuted.png"}
-      alt="mute_unmute"
-      width={20}
-      height={20}
-      /* In light mode (bg-black/10), we want the icon to stay dark.
-         In dark mode, 'img-theme' usually handles the light/dark flip.
-      */
-      className="img-theme dark:invert-0"
-    />
-  </button>
-</div>
+                onClick={handleMuteToggle}
+              >
+                <Image
+                  src={muted ? "/assets/muted.png" : "/assets/unmuted.png"}
+                  alt="mute_unmute"
+                  width={20}
+                  height={20}
+                  /* In light mode (bg-black/10), we want the icon to stay dark.
+                     In dark mode, 'img-theme' usually handles the light/dark flip.
+                  */
+                  className="img-theme dark:invert-0"
+                />
+              </button>
+            </div>
           </div>
 
-        {/* Right Comment Section */}
+          {/* Right Comment Section */}
           <div className="bg-[var(--modal-color)] border-l border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] shadow-[0px_2px_10px_0px_#0000001F] flex flex-col 
 h-[65%] md:h-[60%] lg:h-[90vh] 
 overflow-x-hidden">
@@ -708,9 +945,12 @@ overflow-x-hidden">
                 </div>
               ) : (
                 <div className="px-2 min-w-0">
-                  <h2 className="font-gilroy_semibold text-[var(--text-primary)] font-semibold text-base truncate">
-                    {ReelDetails?.username}
-                  </h2>
+                  <h2 
+  className="font-gilroy_semibold text-[var(--text-primary)] font-semibold text-base truncate cursor-pointer hover:underline"
+  onClick={() => ReelDetails?.username && handleUsernameClick( ReelDetails.username)}
+>
+  {ReelDetails?.username}
+</h2>
                   <p className="font-gilroy_md text-sm text-[var(--text-secondary)] truncate">
                     {ReelDetails?.location}
                   </p>
@@ -760,30 +1000,33 @@ overflow-x-hidden">
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-start gap-2">
                         <div className="min-w-0 flex-1">
-                          <h2 className="font-gilroy_regular font-semibold text-sm text-[var(--text-primary)] truncate">
-                            {comment.username}
-                          </h2>
+                          <h2 
+  className="font-gilroy_regular font-semibold text-sm text-[var(--text-primary)] truncate cursor-pointer hover:underline"
+  onClick={() => handleUsernameClick(comment.username)}
+>
+  {comment.username}
+</h2>
                           <p className="font-gilroy_regular text-xs text-[var(--text-primary)] break-words whitespace-normal">
                             {comment.text}
                           </p>
                         </div>
                         <div className="flex flex-col items-center flex-shrink-0">
                           <button onClick={() => handleLikeComment(comment.comment_id)}>
-                           <img
-  src={
-    comment.is_like
-      ? "/assets/filled_heart.png"
-      : "/assets/heart1.png"
-  }
-  className={`w-[16px] h-[16px] ${!comment.is_like ? "img-theme" : ""}`}
-/>
+                            <img
+                              src={
+                                comment.is_like
+                                  ? "/assets/filled_heart.png"
+                                  : "/assets/heart1.png"
+                              }
+                              className={`w-[16px] h-[16px] ${!comment.is_like ? "img-theme" : ""}`}
+                            />
                           </button>
                           <span className="text-xs text-[var(--text-primary)]">
                             {comment.total_like_count}
                           </span>
                         </div>
                       </div>
-                      
+
                       <div className="text-xs flex justify-between text-[var(--text-secondary)] mt-1">
                         <div className="flex gap-2">
                           <span>{formatTimeAgo(comment.created_at)}</span>
@@ -793,72 +1036,143 @@ overflow-x-hidden">
                         </div>
                       </div>
 
-                     {comment?.total_comment_count > 0 && (
-  <div className="pt-2 flex items-center justify-start">
-    {/* Removed flex-1 and added a fixed width (w-8) to the horizontal lines */}
-    <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] w-8" />
-    
-    <button
-      className="text-xs font-gilroy_semibold text-[var(--text-secondary)] px-2 whitespace-nowrap hover:underline"
-      onClick={() => handleToggleReplies(comment.comment_id)}
-    >
-      {showReplies[comment.comment_id] 
-        ? "Hide Replies" 
-        : `View Replies (${comment.total_comment_count})`}
-    </button>
+                      {comment?.total_comment_count > 0 && (
+                        <div className="pt-2 flex items-center justify-start">
+                          {/* Removed flex-1 and added a fixed width (w-8) to the horizontal lines */}
+                          <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] w-8" />
 
-    <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] w-8" />
-  </div>
-)}
+                          <button
+                            className="text-xs font-gilroy_semibold text-[var(--text-secondary)] px-2 whitespace-nowrap hover:underline"
+                            onClick={() => handleToggleReplies(comment.comment_id)}
+                          >
+                            {showReplies[comment.comment_id]
+                              ? "Hide Replies"
+                              : `View Replies (${comment.total_comment_count})`}
+                          </button>
 
-                      {showReplies[comment.comment_id] && (
-                        <div className="mt-2 pl-3">
-                          {replies[comment.comment_id]?.map((reply) => (
-                            <div key={reply.comment_id} className="flex gap-3 py-2">
-                              <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
-                                <img
-                                  src={reply.profile_pic}
-                                  alt="profile"
-                                  className="w-full h-full object-cover"
-                                />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex justify-between items-start gap-2">
-                                  <div className="min-w-0 flex-1">
-                                    <h2 className="font-semibold text-sm text-[var(--text-primary)] font-gilroy_regular truncate">
-                                      {reply.username}
-                                    </h2>
-                                    <p className="text-xs text-[var(--text-primary)] break-words whitespace-normal">
-                                      {reply.text}
-                                    </p>
-                                  </div>
-                                  <div className="flex flex-col items-center flex-shrink-0">
-                                    <button onClick={() => handleLikeSubComment(postId, reply.reel_sub_comment_id, reply.comment_id)}>
-                                     <img
-  src={
-    reply.is_like
-      ? "/assets/filled_heart.png"
-      : "/assets/heart1.png"
-  }
-  className={`w-[16px] h-[16px] ${!reply.is_like ? "img-theme" : ""}`}
-/>
-                                    </button>
-                                    <span className="text-xs text-[var(--text-primary)] opacity-50">
-                                      {reply.total_like_count}
-                                    </span>
-                                  </div>
-                                </div>
-                                <div className="text-xs text-[var(--text-secondary)] space-x-2 mt-1">
-                                  <span>{formatTimeAgo(reply.created_at)}</span>
-                                  <button onClick={() => handleSubcommentReply(reply.reel_sub_comment_id, reply.comment_id, reply.username)}>
-                                    Reply
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
+                          <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] w-8" />
                         </div>
                       )}
+
+                     {showReplies[comment.comment_id] && (
+  <div className="mt-2 pl-3">
+    {replies[comment.comment_id]?.map((reply) => (
+      <div key={reply.comment_id} className="flex gap-3 py-2">
+        <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
+          <img
+            src={reply.profile_pic}
+            alt="profile"
+            className="w-full h-full object-cover"
+          />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex justify-between items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <h2 
+  className="font-semibold text-sm text-[var(--text-primary)] font-gilroy_regular truncate cursor-pointer hover:underline"
+  onClick={() => handleUsernameClick( reply.username)}
+>
+  {reply.username}
+</h2>
+              <p className="text-xs text-[var(--text-primary)] break-words whitespace-normal">
+                {reply.text}
+              </p>
+            </div>
+            <div className="flex flex-col items-center flex-shrink-0">
+              <button onClick={() => handleLikeSubComment(postId, reply.reel_sub_comment_id, reply.comment_id)}>
+                <img
+                  src={
+                    reply.is_like
+                      ? "/assets/filled_heart.png"
+                      : "/assets/heart1.png"
+                  }
+                  className={`w-[16px] h-[16px] ${!reply.is_like ? "img-theme" : ""}`}
+                />
+              </button>
+              <span className="text-xs text-[var(--text-primary)] opacity-50">
+                {reply.total_like_count}
+              </span>
+            </div>
+          </div>
+          <div className="text-xs text-[var(--text-secondary)] space-x-2 mt-1">
+            <span>{formatTimeAgo(reply.created_at)}</span>
+            <button onClick={() => handleSubcommentReply(reply.reel_sub_comment_id, reply.comment_id, reply.username)}>
+              Reply
+            </button>
+          </div>
+
+          {/* Subcomment show hide button - This is for 3rd level replies */}
+          {reply.total_reply_count > 0 && (
+            <div className="pt-2 flex items-center justify-start">
+              <hr className="border-[var(--border-color)] w-8" />
+              <button
+                className="text-xs font-gilroy_semibold text-[var(--text-secondary)] px-2 whitespace-nowrap hover:underline"
+                onClick={() => handleToggleSubCommentReplies(
+                  reply.reel_sub_comment_id,
+                  reply.comment_id
+                )}
+              >
+                {subCommentReplies[reply.reel_sub_comment_id]
+                  ? "Hide Replies"
+                  : `View Replies (${reply.total_reply_count})`}
+              </button>
+              <hr className="border-[var(--border-color)] w-8" />
+            </div>
+          )}
+
+          {/* Display nested replies (3rd level) */}
+          {subCommentReplies[reply.reel_sub_comment_id]?.map((subReply) => (
+            <div key={subReply.post_reply_id} className="flex gap-3 py-2 pl-8 mt-2">
+              <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0">
+                <img
+                  src={subReply.profile_pic}
+                  alt="profile"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex justify-between items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <h2 
+  className="font-semibold text-sm text-[var(--text-primary)] truncate cursor-pointer hover:underline"
+  onClick={() => handleUsernameClick(subReply.username)}
+>
+  {subReply.username}
+</h2>
+                    <p className="text-xs text-[var(--text-primary)] break-words whitespace-normal">
+                      {subReply.text}
+                    </p>
+                  </div>
+                  <div className="flex flex-col items-center flex-shrink-0">
+                    <button onClick={() => handleLikeSubcommentReply(
+                      String(subReply.reel_subcomment_id),
+                      subReply.post_reply_id
+                    )}>
+                      <img
+                        src={
+                          subReply?.is_like === true
+                            ? "/assets/filled_heart.png"
+                            : "/assets/heart1.png"
+                        }
+                        className={`w-[16px] h-[16px] ${!subReply?.is_like ? "img-theme" : ""}`}
+                      />
+                    </button>
+                    <span className="text-xs text-[var(--text-primary)]">
+                      {subReply?.total_like_count || 0}
+                    </span>
+                  </div>
+                </div>
+                <div className="text-xs text-[var(--text-secondary)] space-x-2 mt-1">
+                  <span>{formatTimeAgo(subReply.created_at)}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    ))}
+  </div>
+)}
                     </div>
                   </div>
                 </div>
@@ -872,30 +1186,29 @@ overflow-x-hidden">
                 <div className="flex gap-4">
                   <div className="flex gap-1 items-center">
                     <button onClick={() => handleLikeReel(localReelDetails?.post_id ?? 0)}>
-                     <img
-  src={
-    localReelDetails?.is_liked === "1"
-      ? "/assets/filled_heart.png"
-      : "/assets/heart1.png"
-  }
-  className={`w-[24px] h-[24px] ${
-    localReelDetails?.is_liked === "1" ? "" : "img-theme"
-  }`}
-/>
+                      <img
+                        src={
+                          localReelDetails?.is_liked === "1"
+                            ? "/assets/filled_heart.png"
+                            : "/assets/heart1.png"
+                        }
+                        className={`w-[24px] h-[24px] ${localReelDetails?.is_liked === "1" ? "" : "img-theme"
+                          }`}
+                      />
                     </button>
-                    <p className="font-gilroy_md text-[var(--text-primary)] text-sm">{localReelDetails?.total_like}</p>
+                    {/* <p className="font-gilroy_md text-[var(--text-primary)] text-sm">{localReelDetails?.total_like}</p> */}
                   </div>
                   <div className="flex gap-1 items-center">
                     <button>
                       <img src="/assets/comment1.png" className="w-[20px] h-[20px] img-theme" />
                     </button>
-                    <p className="font-gilroy_md text-[var(--text-primary)] text-sm">{ReelDetails?.total_comment}</p>
+                    {/* <p className="font-gilroy_md text-[var(--text-primary)] text-sm">{ReelDetails?.total_comment}</p> */}
                   </div>
                   <div className="flex gap-1 items-center">
                     <button onClick={openShareReelModal}>
                       <img src="/assets/send1.png" className="w-[20px] h-[20px] img-theme" />
                     </button>
-                    <p className="font-gilroy_md text-[var(--text-primary)] text-sm">{localReelDetails?.total_share}</p>
+                    {/* <p className="font-gilroy_md text-[var(--text-primary)] text-sm">{localReelDetails?.total_share}</p> */}
                   </div>
                 </div>
                 <button onClick={() => handleBookmarkReel(localReelDetails?.post_id ?? 0, localReelDetails?.post_type ?? "")}>
@@ -911,7 +1224,29 @@ overflow-x-hidden">
                 </button>
                 {showPicker && (
                   <div ref={pickerRef} className="absolute bottom-14 z-50">
-                    <EmojiPicker onEmojiClick={handleEmojiClick} />
+                    <EmojiPicker
+                      onEmojiClick={handleEmojiClick}
+                      // ✅ Update: Make theme dynamic based on your document class
+                      theme={document.documentElement.classList.contains("dark") ? Theme.DARK : Theme.LIGHT}
+                      width="100%"
+                      height={350}
+                      searchDisabled={false}
+                      skinTonesDisabled={true}
+                      previewConfig={{ showPreview: false }}
+                      // ✅ Optimization: Use lazyLoadEmojis for better performance
+                      lazyLoadEmojis={true}
+                      categories={[
+                        { category: "suggested" as any, name: "Recently Used" },
+                        { category: "smileys_people" as any, name: "" },
+                        { category: "animals_nature" as any, name: "" },
+                        { category: "food_drink" as any, name: "" },
+                        { category: "travel_places" as any, name: "" },
+                        { category: "activities" as any, name: "" },
+                        { category: "objects" as any, name: "" },
+                        { category: "symbols" as any, name: "" },
+                        { category: "flags" as any, name: "" },
+                      ]}
+                    />
                   </div>
                 )}
                 <input
@@ -932,7 +1267,7 @@ overflow-x-hidden">
                   onClick={handleAddComment}
                   disabled={sending || !text.trim()}
                 >
-                  {sending ? <ClipLoader loading={sending} size={10} color="#FFFFFF" /> : <TextTranslate text="Send"/>}
+                  {sending ? <ClipLoader loading={sending} size={10} color="#FFFFFF" /> : <TextTranslate text="Send" />}
                 </button>
               </div>
             </div>
@@ -941,9 +1276,11 @@ overflow-x-hidden">
       </div>
 
       {isShareReelModalVisible && (
-        <ShareReelUsersList
-          onShareSuccess={() => incrementShareCount()} reelId={""}        />
-      )}
+  <ShareReelUsersList
+    reelId={String(localReelDetails?.post_id ?? "")}
+    onShareSuccess={incrementShareCount}
+  />
+)}
     </>
   );
 };

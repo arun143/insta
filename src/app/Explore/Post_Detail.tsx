@@ -6,7 +6,7 @@ import useApiPost from "../hooks/postData";
 import toast from "react-hot-toast";
 import { useGetAllPostReelsQuery } from "../store/api/GetAllPostReel";
 import { useGetBookmarkPostListQuery } from "../store/api/BookmarkPostList";
-import EmojiPicker from "emoji-picker-react";
+import EmojiPicker, { Theme } from "emoji-picker-react";
 import formatTimeAgo from "../components/FormatDateTime";
 import { useGetAllStoryQuery } from "../store/api/GetStoryByUser";
 import CommentReport from "./Add_Comment_Report";
@@ -21,6 +21,9 @@ import { useRouter } from "next/navigation";
 import { setUserId } from "../store/Slice/SetUserIdForChatOpen";
 import TextTranslate from "../utils/TextTranslate";
 import { useTranslateText } from "../hooks/useTranslate";
+import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
+import { showSuccessToast } from "../components/Toast/SuccessToast";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 
 interface DialogBoxProps {
   images: string[];
@@ -30,6 +33,70 @@ interface DialogBoxProps {
 
 const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const router = useRouter();
+  const [previousUrl, setPreviousUrl] = useState<string>('');
+
+  // Update URL when component mounts
+ // Update URL when component mounts
+useEffect(() => {
+  // Store current URL for restoration
+  const currentPath = window.location.pathname + window.location.search;
+  setPreviousUrl(currentPath);
+
+  // Only save to localStorage if we're not already on the Post/[id] page
+  if (!currentPath.includes('/Post/')) {
+    localStorage.setItem("modalRedirectUrl", currentPath);
+    
+    // Use replaceState to change URL without adding to history
+    window.history.replaceState({}, '', `/Post/${postId}`);
+  }
+
+  // Handle browser back button - just close modal
+  const handlePopState = () => {
+    handleClose();
+  };
+  
+  window.addEventListener('popstate', handlePopState);
+  
+  // Cleanup - don't restore URL here, let handleClose do it
+  return () => {
+    window.removeEventListener('popstate', handlePopState);
+  };
+}, [postId]); // Remove previousUrl from dependencies
+  // Also restore URL when onClose is called (more reliable)
+ // Close modal and restore URL without page reload
+
+ // Prevent body scroll when modal is open
+useEffect(() => {
+  document.body.style.overflow = 'hidden';
+  
+  return () => {
+    document.body.style.overflow = 'unset';
+  };
+}, []);
+const handleClose = () => {
+  // Get the saved URL from localStorage
+  const savedUrl = localStorage.getItem("modalRedirectUrl");
+  
+  // Only restore URL if we have a saved URL and we're on the modal page
+  if (savedUrl && !savedUrl.includes('/Post/')) {
+    // Use replaceState to change URL without causing page reload
+    window.history.replaceState({}, '', savedUrl);
+  } else {
+    // If we're on the modal page, go back to previous URL
+    const currentPath = window.location.pathname;
+    if (currentPath.includes('/Post/')) {
+      // Try to get the previous URL from history
+      window.history.back();
+    }
+  }
+  
+  // Clear the saved redirect URL
+  localStorage.removeItem("modalRedirectUrl");
+  
+  // Call the original onClose prop
+  onClose();
+};
 
   const handleNext = () => {
     setCurrentIndex((prevIndex) => (prevIndex + 1) % images.length);
@@ -85,24 +152,72 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
   } = useGetAllPostReelsQuery({
     token: token || "",
   });
+
+  // State for directly fetched post details (for deep linking)
+  const [directPostDetails, setDirectPostDetails] = useState<any>(null);
+  const [isFetchingDirect, setIsFetchingDirect] = useState(false);
+
+  // Fetch post directly if not found in allData
+  useEffect(() => {
+    const fetchPostDirectly = async () => {
+      if (!postId) return;
+
+      // If we already have the post in allData, use it
+      if (allData?.recent_content) {
+        const foundPost = allData.recent_content.find(
+          (post) => Number(post.post_id) === Number(postId)
+        );
+        if (foundPost) {
+          setDirectPostDetails(null);
+          return;
+        }
+      }
+
+      // If not found, fetch directly from API
+      if (!isFetchingDirect && !directPostDetails) {
+        setIsFetchingDirect(true);
+        try {
+          const response = await postData("/get_user_post_details", {
+            post_id: postId,
+          });
+          if (response?.post_details) {
+            setDirectPostDetails(response.post_details);
+          }
+        } catch (error) {
+          console.error("Error fetching post details:", error);
+          showErrorToast("Failed to load post", "The post may have been deleted.");
+        } finally {
+          setIsFetchingDirect(false);
+        }
+      }
+    };
+
+    fetchPostDirectly();
+  }, [postId, allData, directPostDetails]);
+
+  // Use either the found post from allData or the directly fetched post
   const postDetails = allData?.recent_content?.find(
     (post) => Number(post.post_id) === Number(postId)
-  );
-
+  ) || directPostDetails;
   const [showPicker, setShowPicker] = useState(false);
-  const pickerRef = useRef(null);
+  const pickerRef = useRef<HTMLDivElement | null>(null);
 
   const [openReport, setOpenReport] = useState(false);
 
   const handleTogglePicker = () => {
     setShowPicker((prev) => !prev);
   };
-  const handleEmojiClick = (emojiObject) => {
+  const handleEmojiClick = (emojiObject: { emoji: string; }) => {
     setText((prev) => prev + emojiObject.emoji);
   };
+  // 1. Add the type to your useRef (HTMLElemenet or the specific tag like HTMLDivElement)
+
+
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (pickerRef.current && !pickerRef.current.contains(event.target)) {
+    // 2. Type the event as MouseEvent
+    const handleClickOutside = (event: MouseEvent) => {
+      // 3. Cast event.target as a Node so .contains() is recognized
+      if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
         setShowPicker(false);
       }
     };
@@ -115,7 +230,6 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
 
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [showPicker]);
-
   useEffect(() => {
     if (postId) {
       refetch();
@@ -148,7 +262,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
           }));
         }
       } catch (error: any) {
-        toast.error(error?.data?.message || "Failed to fetch replies.");
+        showErrorToast(error?.data?.message || "Failed to fetch replies.");
       }
     }
   };
@@ -173,7 +287,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
   //         }));
   //       }
   //     } catch (error: any) {
-  //       toast.error(error?.data?.message || "Failed to fetch replies.");
+  //       showErrorToast(error?.data?.message  || "Failed to fetch replies.");
   //     }
   //   }
   // };
@@ -207,7 +321,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
           }));
         }
       } catch (error: any) {
-        toast.error(
+        showErrorToast(
           error?.data?.message || "Failed to fetch subcomment replies."
         );
       }
@@ -262,10 +376,10 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
         post_id: postId,
         post_comment_id: commentId,
       });
-      toast.success(response?.message);
+      showSuccessToast(response?.message);
       // Optionally, you can refresh comments here by handleGetComments();
     } catch (error: any) {
-      toast.error(error?.data?.message || "Failed to like comment.");
+      showErrorToast(error?.data?.message || "Failed to like comment.", "Something went wrong.");
     }
   };
 
@@ -297,9 +411,9 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
         post_id: postId,
         post_sub_comment_id: subCommentId,
       });
-      toast.success(response?.message);
+      showSuccessToast(response?.message);
     } catch (error) {
-      toast.error("Failed to like sub-comment");
+      showErrorToast("Failed to like sub-comment", "Something went wrong.");
       // Optional: rollback the optimistic update or refetch
     }
   };
@@ -331,9 +445,9 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
         post_subcomment_id: subCommentId,
         post_reply_id: replyId,
       });
-      toast.success(response?.message);
+      showSuccessToast(response?.message);
     } catch (error) {
-      toast.error("Failed to like sub-comment reply");
+      showErrorToast("Failed to like sub-comment reply", "Something went wrong.");
       // Optionally, rollback or re-fetch if needed
     }
   };
@@ -346,7 +460,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
   //       post_id: postId,
   //       type: postType,
   //     });
-  //     toast.success(response?.message);
+  //     showSuccessToast(response?.message);
   //   } catch (error: any) {}
   //   refetch();
   // };
@@ -361,38 +475,73 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
   const handleBookmarkPost = async (postId: string, postType: string) => {
     if (!localPostDetails) return;
 
-    // Immediately update UI
+    // Determine the next state and the message to show
+    const isCurrentlyBookmarked = localPostDetails.is_bookmark === "1";
+    const nextStatus = isCurrentlyBookmarked ? "0" : "1";
+    const successMessage = isCurrentlyBookmarked ? "Post Unsaved" : "Post Saved";
+
+    // Dynamic subline for bookmarks
+    const successSubline = isCurrentlyBookmarked
+      ? "Removed from your bookmarks."
+      : "Added to your bookmarks.";
+
+    // Immediately update UI (Optimistic Update)
     setLocalPostDetails({
       ...localPostDetails,
-      is_bookmark: localPostDetails.is_bookmark === "1" ? "0" : "1",
+      is_bookmark: nextStatus,
     });
 
     try {
       await postData("/bookmark_post", { post_id: postId, type: postType });
-      toast.success("Bookmarked Post");
+
+      // Use your custom Snapta Success Toast with subline
+      showSuccessToast(successMessage, successSubline);
+
     } catch (error) {
-      toast.error("Failed to bookmark");
-      // Optionally revert UI back to previous state
-      setLocalPostDetails(postDetails);
+      // Use your custom Snapta Error Toast with subline
+      showErrorToast("Failed to update bookmark", "Something went wrong.");
+
+      // Revert UI back to previous state on failure
+      setLocalPostDetails(localPostDetails);
     }
   };
 
   const handleLikePost = async (postId: string) => {
     if (!localPostDetails) return;
 
+    const isCurrentlyLiked = localPostDetails.is_liked === "1";
+    const nextStatus = isCurrentlyLiked ? "0" : "1";
+    const successMessage = isCurrentlyLiked ? "Post Unliked" : "Post Liked";
+
+    // Dynamic subline for likes
+    const successSubline = isCurrentlyLiked
+      ? "Like removed from this post."
+      : "You liked this post.";
+
+    // Calculate new like count
+    const currentCount = Number(localPostDetails.total_like) || 0;
+    const nextCount = isCurrentlyLiked ? currentCount - 1 : currentCount + 1;
+
+    // Immediately update UI (Optimistic Update)
     setLocalPostDetails({
       ...localPostDetails,
-      is_liked: localPostDetails.is_liked === "1" ? "0" : "1",
-      total_like:
-        localPostDetails.is_liked === "1"
-          ? String(Number(localPostDetails.total_like) - 1)
-          : String(Number(localPostDetails.total_like) + 1),
+      is_liked: nextStatus,
+      total_like: String(nextCount >= 0 ? nextCount : 0),
     });
 
     try {
       await postData("/like_post", { post_id: postId });
-      toast.success("Liked!");
-    } catch (error) { }
+
+      // Use your custom Snapta Success Toast with subline
+      showSuccessToast(successMessage, successSubline);
+
+    } catch (error) {
+      // Revert UI back to previous state on failure
+      setLocalPostDetails(localPostDetails);
+
+      // Show error toast with subline
+      showErrorToast("Failed to update like", "Something went wrong.");
+    }
   };
 
   console.log("Comments @@@111", replies);
@@ -404,14 +553,14 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
   };
 
   // route to users profile
-  const router = useRouter();
-  const handleUsernameClick = (userId: string) => {
-    // setSelectedUserId(userId);
-    // Cookies.set("user_id",userId)
-    dispatch(setUserId(userId));
-    router.push("/Profile");
-  };
+  // route to users profile
+  const handleUsernameClick = (username: string) => {
+    handleClose();
 
+    setTimeout(() => {
+      router.push(`/Profile/${username}`); // ✅ correct
+    }, 100);
+  };
   console.log("Replies @@@@ Comment !!!!", comments);
 
   const handleGetReplyComments = async (
@@ -451,7 +600,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
 
       setPageNo(totalPages);
       setHasMoreComments(page <= totalPages);
-    } catch (error) {
+    } catch (error: any) {
       toast?.error(error?.data?.message || "Failed to fetch replies.");
     }
     setLoadingMore(false);
@@ -481,7 +630,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
         });
 
         // Fetch all replies for the comment after adding
-        handleGetComments(true, replyToCommentId);
+        handleGetComments(true);
 
         // Subcomment Reply (Nested Reply)
       } else if (replyToCommentId && replyToSubcommentId) {
@@ -496,11 +645,11 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
       }
 
       // Reset input and show toast
-      toast.success("Comment Added Successfully!");
+      showSuccessToast("Comment Added Successfully!", "Your comment is now visible.");
       setText("");
       resetReplyState();
-    } catch (error: any) {
-      toast.error(error?.data?.message || "Failed to add comment.");
+    } catch (err: any) {
+      showErrorToast(err?.data?.message || "Failed to add comment.", "Something went wrong.");
     } finally {
       setSending(false);
     }
@@ -516,7 +665,7 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
 
   const incrementShareCount = () => {
     if (!localPostDetails) return;
-    setLocalPostDetails((prev) => ({
+    setLocalPostDetails((prev: { total_share: any; }) => ({
       ...localPostDetails,
       total_share: String(Number(prev?.total_share || "0") + 1),
     }));
@@ -560,8 +709,8 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
       setComments(allComments);
       setPageNo(totalPages);
       setHasMoreComments(page <= totalPages);
-    } catch (error) {
-      toast.error(error?.data?.message || "Failed to fetch comments.");
+    } catch (error: any) {
+      showErrorToast(error?.data?.message || "Failed to fetch comments.", "Something went wrong.");
     }
     setLoadingMore(false);
   };
@@ -586,56 +735,56 @@ const DialogBox: React.FC<DialogBoxProps> = ({ images, postId, onClose }) => {
       <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50 ">
         {/* <div className="relative bg-[var(--modal-color)] rounded-lg sm:grid sm:grid-cols-2 w-[100%] sm:w-[60%] h-fit overflow-y-auto sm:overflow-hidden"> */}
         <div className="relative bg-[var(--modal-color)] rounded-lg 
-  flex flex-col 
-  lg:grid lg:grid-cols-2
-  lg:w-[60%] sm:w-[70%] w-[90%] 
-  h-[95vh] lg:h-[90vh]
-  overflow-hidden">
+          flex flex-col 
+          lg:grid lg:grid-cols-2
+          lg:w-[60%] sm:w-[70%] w-[90%] 
+          h-[95vh] lg:h-[90vh]
+          overflow-hidden">
           {/* Close Button */}
           <button
-            className="absolute top-2 right-2 sm:text-[var(--text-primary)] text-[var(--text-primary)] rounded-full px-3 py-1"
-            onClick={onClose}
+            className="absolute top-2 right-2 sm:text-[var(--text-primary)] text-[var(--text-primary)] rounded-full px-3 py-1 z-50"
+            onClick={(e) => {
+              console.log('DEBUG PostDetail - Close button clicked');
+              e.stopPropagation();
+              handleClose();
+            }}
           >
             ✕
           </button>
 
           {/* Left Image  */}
-         <div className="relative flex h-[40%] lg:h-[90vh] w-full shrink-0 justify-center items-center bg-[var(--modal-color)]">
-  {images.length > 1 && (
-    <button
-      onClick={handlePrev}
-      className="absolute left-4 z-20 flex h-10 w-10 items-center justify-center p-0 rounded-full bg-white/20 text-white backdrop-blur-sm transition-all hover:bg-white/30 active:scale-90"
-    >
-      {/* Added pr-1 (padding-right) to visually center the left-pointing arrow */}
-      <span className="text-xl leading-none select-none flex items-center justify-center pr-1 pb-1">
-        &#10094;
-      </span>
-    </button>
-  )}
+          <div className="relative flex h-[40%] lg:h-[90vh] w-full shrink-0 justify-center items-center bg-[var(--modal-color)]">
+            {images.length > 1 && (
+              <button
+                onClick={handlePrev}
+                className="absolute left-4 z-20 flex h-10 w-10 items-center justify-center p-0 rounded-full bg-white/20 text-white backdrop-blur-sm transition-all hover:bg-white/30 active:scale-90"
+              >
+                {/* Added pr-1 (padding-right) to visually center the left-pointing arrow */}
+                <LuChevronLeft className="w-7 h-7 pr-0.5" />
+              </button>
+            )}
 
-  <img
-    src={images[currentIndex]}
-    alt={`Slide ${currentIndex + 1}`}
-    className="w-full h-full object-contain"
-  />
+            <img
+              src={images[currentIndex]}
+              alt={`Slide ${currentIndex + 1}`}
+              className="w-full h-full object-contain"
+            />
 
-  {images.length > 1 && (
-    <button
-      onClick={handleNext}
-      className="absolute right-4 z-20 flex h-10 w-10 items-center justify-center p-0 rounded-full bg-white/20 text-white backdrop-blur-sm transition-all hover:bg-white/30 active:scale-90"
-    >
-      {/* Added pl-1 (padding-left) to visually center the right-pointing arrow */}
-      <span className="text-xl leading-none select-none flex items-center justify-center pl-1 pb-1">
-        &#10095;
-      </span>
-    </button>
-  )}
-</div>
+            {images.length > 1 && (
+              <button
+                onClick={handleNext}
+                className="absolute right-4 z-20 flex h-10 w-10 items-center justify-center p-0 rounded-full bg-white/20 text-white backdrop-blur-sm transition-all hover:bg-white/30 active:scale-90"
+              >
+                {/* Added pl-1 (padding-left) to visually center the right-pointing arrow */}
+                <LuChevronRight className="w-7 h-7 pl-0.5" />
+              </button>
+            )}
+          </div>
 
           {/* Right Section (Comments) */}
           {/* <div className="bg-[var(--modal-color)]border border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] shadow-[0px_2px_10px_0px_#0000001F] flex flex-col"> */}
           <div className="bg-[var(--modal-color)] 
-border-t lg:border-t-0 lg:border-l border-[var(--border-color)] 
+border-t lg:border-t-0 lg:border-l border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]
 flex flex-col 
 h-[60%] lg:h-[90vh] 
 overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] shadow-[0px_2px_10px_0px_#0000001F] flex flex-col h-full sm:h-[90vh]"> */}
@@ -688,7 +837,7 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                   <>
                     <h2
                       className="font-gilroy_semibold text-[var(--text-primary)] font-semibold text-base cursor-pointer"
-                      onClick={() => handleUsernameClick(postDetails?.user_id)}
+                      onClick={() => handleUsernameClick(String(postDetails?.username ?? ""))}
                     >
                       {postDetails?.username}
                     </h2>
@@ -700,7 +849,7 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
               </div>
             </div>
 
-            <div className="px-5">
+            <div className="px-5 border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] ">
               {isLoading ? (
                 <>
                   <div className="h-3 w-full bg-gray-300 rounded-md mb-2 animate-pulse" />{" "}
@@ -715,20 +864,20 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                   <p className="font-gilroy_regular text-sm text-[var(--text-primary)]">
                     {postDetails?.text}
                   </p>
-                  <p className="text-[var(--text-secondary)] font-poppins text-xs pt-1">
-                    {formatDateTime(postDetails?.created_at)}
+                  <p className="text-[var(--text-secondary)] font-poppins text-xs pt-1 pb-2.5">
+                    {formatDateTime(String(postDetails?.created_at ?? ""))}
                   </p>
                 </>
               )}
             </div>
 
             <div className=" text-[#f0f0f0] pt-1.5">
-              <hr className=" border-[var(--border-color)]   dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] "></hr>
+              {/* <hr className=" border border-[var(--border-color)]   dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] "></hr> */}
             </div>
 
             {/* Scrollable Comments Section */}
             <div
-              className="flex-1 px-5 py-4 overflow-y-auto"
+              className="flex-1 px-5 py-4 overflow-y-auto theme-scrollbar p-3"
               ref={commentsEndRef}
               onScroll={handleScroll}
             >
@@ -737,7 +886,7 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                   {/* Comment */}
                   <div className="flex">
                     {/* Profile Image */}
-                    <div className="w-12 h-12 rounded-full overflow-hidden">
+                    <div className="w-12 h-12 rounded-full border border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] overflow-hidden">
                       <img
                         src={comment?.profile_pic}
                         alt="profile"
@@ -752,9 +901,7 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                         <div className="flex-1 min-w-0">
                           <h2
                             className="font-gilroy_regular font-semibold text-sm text-[var(--text-primary)] cursor-pointer"
-                            onClick={() =>
-                              handleUsernameClick(postDetails?.user_id)
-                            }
+                            onClick={() => handleUsernameClick(comment?.username)}
                           >
                             {comment?.username}
                           </h2>
@@ -795,6 +942,7 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                             onClick={() =>
                               handleReply(comment?.comment_id, comment.username)
                             }
+                            className="hover:underline hover:text-[var(--text-primary)] transition-colors duration-200"
                           >
                             Reply
                           </button>
@@ -815,7 +963,7 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                         <div className="pt-2 px-4 flex items-center">
                           <hr className=" border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] w-[40]" />
                           <button
-                            className="text-xs text-[#656565] px-2"
+                            className="text-xs text-[var(--text-primary)] px-2 hover:underline transition-colors duration-200"
                             onClick={() =>
                               handleToggleReplies(comment.comment_id)
                             }
@@ -837,7 +985,7 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                               className="flex gap-3 py-2"
                             >
                               {/* Profile Image */}
-                              <div className="w-10 h-10 rounded-full overflow-hidden">
+                              <div className="w-10 h-10 rounded-full border border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] overflow-hidden">
                                 <img
                                   src={reply?.profile_pic}
                                   alt="profile"
@@ -851,11 +999,7 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                                   <div>
                                     <h2
                                       className="font-semibold text-sm text-[var(--text-primary)] font-gilroy_regular cursor-pointer"
-                                      onClick={() =>
-                                        handleUsernameClick(
-                                          postDetails?.user_id
-                                        )
-                                      }
+                                      onClick={() => handleUsernameClick(reply?.username)}
                                     >
                                       {reply?.username}
                                     </h2>
@@ -903,6 +1047,7 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                                           reply.username
                                         )
                                       }
+                                      className="hover:underline hover:text-[var(--text-primary)] transition-colors duration-200"
                                     >
                                       Reply
                                     </button>
@@ -926,7 +1071,7 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                                   >
                                     <hr className="border-[var(--border-color)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] w-[40]" />
                                     <button
-                                      className="text-xs text-[#656565] px-2"
+                                      className="text-xs text-[var(--text-primary)] px-2 hover:underline transition-colors duration-200"
                                       onClick={() =>
                                         handleToggleSubCommentReplies(
                                           reply?.post_sub_comment_id,
@@ -953,7 +1098,7 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                                     className="flex gap-3 py-2 pl-8"
                                   >
                                     {/* Profile Image */}
-                                    <div className="w-8 h-8 rounded-full overflow-hidden">
+                                    <div className="w-8 h-8 rounded-full border border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] overflow-hidden">
                                       <img
                                         src={subReply?.profile_pic}
                                         alt="profile"
@@ -966,11 +1111,7 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                                         <div>
                                           <h2
                                             className="font-semibold text-sm text-[var(--text-primary)] cursor-pointer"
-                                            onClick={() =>
-                                              handleUsernameClick(
-                                                subReply?.user_id
-                                              )
-                                            }
+                                            onClick={() => handleUsernameClick(subReply?.username)}
                                           >
                                             {subReply?.username}
                                           </h2>
@@ -1043,8 +1184,9 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                 <div className="flex gap-4">
                   <div className="flex gap-1">
                     <button
-                      onClick={() => handleLikePost(localPostDetails?.post_id)}
+                      onClick={() => handleLikePost(String(localPostDetails?.post_id ?? ""))}
                     >
+
                       <img
                         src={
                           localPostDetails?.is_liked === "1"
@@ -1055,9 +1197,9 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                           }`}
                       />
                     </button>
-                    <p className="font-gilroy_md text-[var(--text-primary)">
+                    {/* <p className="font-gilroy_md text-[var(--text-primary)">
                       {localPostDetails?.total_like}
-                    </p>
+                    </p> */}
                   </div>
                   <div className="flex gap-1">
                     <button>
@@ -1066,9 +1208,9 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                         className="w-[20px] h-[20px]  img-theme "
                       />
                     </button>
-                    <p className="font-gilroy_md text-[var(--text-primary) ">
+                    {/* <p className="font-gilroy_md text-[var(--text-primary) ">
                       {localPostDetails?.total_comment}
-                    </p>
+                    </p> */}
                   </div>
                   <div className="flex gap-1">
                     <button
@@ -1085,16 +1227,16 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                         className="w-[20px] h-[20px]  img-theme "
                       />
                     </button>
-                    <p className="font-gilroy_md text-[var(--text-primary)">
+                    {/* <p className="font-gilroy_md text-[var(--text-primary)">
                       {localPostDetails?.total_share}
-                    </p>
+                    </p> */}
                   </div>
                 </div>
                 <button
                   onClick={() =>
                     handleBookmarkPost(
-                      localPostDetails?.post_id,
-                      localPostDetails?.post_type
+                      String(localPostDetails?.post_id ?? ""),
+                      String(localPostDetails?.post_type ?? "")
                     )
                   }
                 >
@@ -1122,7 +1264,29 @@ overflow-hidden">     {/* <div className="bg-[var(--modal-color)]border border-[
                 {/* Emoji Picker */}
                 {showPicker && (
                   <div ref={pickerRef} className="absolute bottom-14 z-50">
-                    <EmojiPicker onEmojiClick={handleEmojiClick} />
+                    <EmojiPicker
+                      onEmojiClick={handleEmojiClick}
+                      // ✅ Update: Make theme dynamic based on your document class
+                      theme={document.documentElement.classList.contains("dark") ? Theme.DARK : Theme.LIGHT}
+                      width="100%"
+                      height={350}
+                      searchDisabled={false}
+                      skinTonesDisabled={true}
+                      previewConfig={{ showPreview: false }}
+                      // ✅ Optimization: Use lazyLoadEmojis for better performance
+                      lazyLoadEmojis={true}
+                      categories={[
+                        { category: "suggested" as any, name: "Recently Used" },
+                        { category: "smileys_people" as any, name: "" },
+                        { category: "animals_nature" as any, name: "" },
+                        { category: "food_drink" as any, name: "" },
+                        { category: "travel_places" as any, name: "" },
+                        { category: "activities" as any, name: "" },
+                        { category: "objects" as any, name: "" },
+                        { category: "symbols" as any, name: "" },
+                        { category: "flags" as any, name: "" },
+                      ]}
+                    />
                   </div>
                 )}
                 <input

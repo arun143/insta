@@ -8,10 +8,11 @@ import Image from "next/image";
 import NoPostGif from "../../../public/assets/NoPost.png";
 import TextTranslate from "../utils/TextTranslate";
 import { X } from "lucide-react";
+import { showSuccessToast } from "../components/Toast/SuccessToast";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 
 function BlockContacts() {
   const [visible, setVisible] = useState(true);
-  const [isOpen, setIsOpen] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const token = Cookies.get("Snapta_auth_token");
   const { postData } = useApiPost();
@@ -30,10 +31,10 @@ function BlockContacts() {
       const response = await postData("/profile_blocked", {
         block_user_id: userId,
       });
-      toast.success(response?.message || "User unblocked");
+      showSuccessToast(response?.message || "User unblocked" , "You can now send messages.");
       refetch();
     } catch (error: any) {
-      toast.error("Failed to unblock");
+      showErrorToast("Failed to unblock" , "Something went wrong.");
     }
   };
 
@@ -46,17 +47,15 @@ function BlockContacts() {
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-[200] p-4">
-      {/* Container: Matches ChatPopup size and styling */}
       <div className="bg-[var(--modal-color)] rounded-3xl shadow-2xl w-full max-w-[420px] md:max-w-[550px] overflow-hidden pb-6 animate-in fade-in zoom-in duration-200">
 
         {/* Header */}
         <div className="relative flex items-center justify-center px-4 py-4 border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
           <button
             onClick={() => {
-              // We will refresh the parent's state by actually unmounting
               window.dispatchEvent(new CustomEvent("closeBlockList"));
             }}
-            className="absolute left-6 text-[var(--text-primary)]/80 hover:text-[var(--text-primary)]  "
+            className="absolute left-6 text-[var(--text-primary)]/80 hover:text-[var(--text-primary)]"
           >
             <X size={24} />
           </button>
@@ -66,7 +65,7 @@ function BlockContacts() {
         </div>
 
         {/* Search Input Section */}
-        <div className="flex items-center px-6 py-2 mb-2 border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
+        <div className="flex items-center px-4 sm:px-6 py-2 mb-2 border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
           <img
             src="/assets/follower_search.png"
             alt="Search"
@@ -84,11 +83,11 @@ function BlockContacts() {
         {/* Blocked List Area */}
         <div className="max-h-[400px] overflow-y-auto theme-scrollbar">
           {filteredUsers.length > 0 ? (
-            <div className="">
+            <div>
               {filteredUsers.map((user: any) => (
                 <div
                   key={user.user_id}
-                  className="flex items-center justify-between px-6 py-3 cursor-pointer hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)]   group"
+                  className="flex items-center justify-between px-4 sm:px-6 py-3 cursor-pointer hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] group"
                 >
                   <div className="flex items-center gap-3">
                     <img
@@ -102,10 +101,10 @@ function BlockContacts() {
                     </div>
                   </div>
 
-                  {/* Unblock Button styled as a secondary action */}
+                  {/* Unblock Button - Using your Secondary Style */}
                   <button
                     onClick={() => handleUnblockUser(user.user_id)}
-                    className="px-5 py-1.5 rounded-xl group-hover:bg-[var(--text-primary)] group-hover:text-[var(--bg-primary)] bg-transparent text-[var(--text-primary)] border-[0.5px] border-[var(--text-primary)]  font-gilroy_semibold text-[13px]     active:scale-95"
+                    className="px-5 py-1.5 rounded-xl text-[#341F60] dark:text-[var(--text-primary)] bg-transparent border border-[#341F60] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] font-gilroy_semibold text-[13px] transition-all active:scale-95"
                   >
                     <TextTranslate text="Unblock" />
                   </button>
@@ -113,7 +112,7 @@ function BlockContacts() {
               ))}
             </div>
           ) : (
-            <div className="flex flex-col justify-center items-center py-20 px-6 text-center">
+            <div className="flex flex-col justify-center items-center py-20 px-4 sm:px-6 text-center">
               <Image
                 src={NoPostGif}
                 alt="No blocked"
@@ -126,13 +125,11 @@ function BlockContacts() {
           )}
         </div>
 
-        {/* Footer Close Button */}
-        <div className="px-4 mt-4 -mb-3">
+        {/* Footer Done Button - Using your Gradient Style */}
+        <div className="px-4 sm:px-6 mt-4 -mb-3">
           <button
-            onClick={() => {
-              setVisible(false);
-            }}
-            className="w-full py-2.5 bg-[#341F60] hover:bg-[#6C47B7] text-white font-gilroy_semibold font-bold rounded-xl text-[15px]    active:scale-[0.98]"
+            onClick={() => setVisible(false)}
+            className="w-full py-2.5 bg-[#341F60] text-white hover:opacity-90 border border-transparent font-gilroy_semibold font-bold rounded-xl text-[15px] transition-all active:scale-[0.98]"
           >
             <TextTranslate text="Done" />
           </button>

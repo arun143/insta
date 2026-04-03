@@ -8,6 +8,8 @@ import { IoChevronBackOutline } from "react-icons/io5";
 import { useAppDispatch } from "../hooks/hooks";
 import { setUserId } from "../store/Slice/SetUserIdForChatOpen";
 import { useRouter } from "next/navigation";
+import useApiPost from "../hooks/postData";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 
 interface MessageHeaderProps {
   handleBack: () => void;
@@ -16,26 +18,47 @@ interface MessageHeaderProps {
 function MessageHeader({ handleBack }: MessageHeaderProps) {
   const selectedUser = useAppSelector((state) => state.chat.selectedUser);
   const token = Cookies.get("Snapta_auth_token");
+  const { postData } = useApiPost();
+  
   const {
     data: OnlineUserList,
     refetch: OnlineUserListRefetch,
     isLoading,
   } = useGetAllOnlineUserQuery({ token: token || "" });
+  
   const OnlineUsers = OnlineUserList?.online_user;
-  console.log("Online @@1234 #$", selectedUser?.second_id);
-  console.log("User Id @#12 *&", OnlineUsers);
   const dispatch = useAppDispatch();
+  const router = useRouter();
 
   const id = OnlineUsers?.some(
     (user) => user.user_id === Number(selectedUser?.second_id)
   );
-  console.log("Id 2343 $%", id);
-  const router = useRouter();
-  const handleUsernameClick = (userId: string) => {
-    // Cookies.set("user_id", userId);
-    dispatch(setUserId(userId));
 
-    router.push("/Profile");
+  const handleUsernameClick = async (user: any) => {
+    if (!user?.second_id) {
+      console.error("User ID missing:", user);
+      showErrorToast("Unable to open profile");
+      return;
+    }
+
+    try {
+      // Fetch user profile using the user ID from selectedUser
+      const response = await postData("/second_user_profile", { 
+        to_user_id: user.second_id 
+      });
+      
+      const username = response?.user_data?.username;
+      
+      if (username) {
+        router.push(`/Profile/${username}`);
+      } else {
+        console.error("Username not found for user:", user.second_id);
+        showErrorToast("Unable to open profile");
+      }
+    } catch (error) {
+      console.error("Error fetching user profile:", error);
+      showErrorToast("Unable to open profile");
+    }
   };
 
   useEffect(() => {
@@ -49,55 +72,52 @@ function MessageHeader({ handleBack }: MessageHeaderProps) {
   return (
     <>
       {/* Header */}
-      {selectedUser ? (<>
-       <div className="flex justify-between sm:px-6 px-4 py-4 border-b border-[var(--border-color)]">
-        <div className="flex items-center sm:gap-4 gap-1">
-          <button className="md:hidden text-xl mr-2 text-[var(--text-primary)] " onClick={handleBack}>
-            <IoChevronBackOutline />
-          </button>
-          {isLoading ? (
-            <>
+      {selectedUser ? (
+        <div className="flex justify-between sm:px-6 px-4 py-4 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]">
+          <div className="flex items-center sm:gap-4 gap-1">
+            <button className="md:hidden text-xl mr-2 text-[var(--text-primary)]" onClick={handleBack}>
+              <IoChevronBackOutline />
+            </button>
+            {isLoading ? (
               <div className="w-9 h-9">
                 <RoundedShimmer />
               </div>
-            </>
-          ) : (
-            <>
+            ) : (
               <img
                 src={selectedUser?.profile_pic}
                 alt="profile"
-                className="w-12 h-12 rounded-full border border-[var(--border-color)] object-cover"
+                className="w-12 h-12 rounded-full border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] object-cover"
               />
-            </>
-          )}
+            )}
 
-          <div>
-            <h2
-              className="font-semibold text-[var(--text-primary)] font-gilroy_medium cursor-pointer"
-              onClick={() => handleUsernameClick(selectedUser?.second_id)}
-            >
-              {selectedUser?.first_name}
-            </h2>
-            <p
-              className={`font-gilroy_md text-xs ${
-                OnlineUsers?.some(
+            <div>
+              <h2
+                className="font-semibold text-[var(--text-primary)] font-gilroy_medium cursor-pointer "
+                onClick={() => handleUsernameClick(selectedUser)}
+              >
+                {selectedUser?.first_name}
+              </h2>
+              <p
+                className={`font-gilroy_md text-xs ${
+                  OnlineUsers?.some(
+                    (user) => user.user_id === Number(selectedUser?.second_id)
+                  )
+                    ? "text-green-600"
+                    : "text-[var(--text-secondary)]"
+                }`}
+              >
+                {OnlineUsers?.some(
                   (user) => user.user_id === Number(selectedUser?.second_id)
                 )
-                  ? "text-green-600"
-                  : "text-[var(--text-secondary)]"
-              }`}
-            >
-              {OnlineUsers?.some(
-                (user) => user.user_id === Number(selectedUser?.second_id)
-              )
-                ? "Online"
-                : "Offline"}
-            </p>
+                  ? "Online"
+                  : "Offline"}
+              </p>
+            </div>
           </div>
         </div>
-      </div>
-      </>) : (<></>)}
-      
+      ) : (
+        <></>
+      )}
     </>
   );
 }

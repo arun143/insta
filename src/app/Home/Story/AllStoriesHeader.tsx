@@ -118,7 +118,7 @@ function AllStoriesHeader() {
   return (
     <>
       <div className="relative w-full overflow-hidden group">
-       
+
 
         {/* Scrollable container */}
         <div
@@ -156,14 +156,16 @@ function AllStoriesHeader() {
                           myStoryData[0].story_image.length === 1
                             ? undefined
                             : (() => {
-                                const count = myStoryData[0].story_image.length;
-                                const c = 2 * Math.PI * 38;
-                                const dash = (c / count) * 0.85;
-                                const gap = (c / count) * 0.15;
-                                return Array(count)
-                                  .fill(`${dash} ${gap}`)
-                                  .join(" ");
-                              })()
+                              const count = myStoryData[0].story_image.length;
+                              const c = 2 * Math.PI * 38;
+                              const totalGapSpace = count * 4;
+                              const dash = (c - totalGapSpace) / count;
+                              const gap = 4;
+
+                              return Array(count)
+                                .fill(`${dash} ${gap}`)
+                                .join(" ");
+                            })()
                         }
                         transform="rotate(-90 40 40)"
                       />
@@ -235,13 +237,15 @@ function AllStoriesHeader() {
                             count === 1
                               ? undefined
                               : (() => {
-                                  const c = 2 * Math.PI * 38;
-                                  const dash = (c / count) * 0.85;
-                                  const gap = (c / count) * 0.15;
-                                  return Array(count)
-                                    .fill(`${dash} ${gap}`)
-                                    .join(" ");
-                                })()
+                                const c = 2 * Math.PI * 38;
+                                const totalGapSpace = count * 4;
+                                const dash = (c - totalGapSpace) / count;
+                                const gap = 4;
+
+                                return Array(count)
+                                  .fill(`${dash} ${gap}`)
+                                  .join(" ");
+                              })()
                           }
                           transform="rotate(-90 40 40)"
                         />
@@ -282,7 +286,7 @@ function AllStoriesHeader() {
       {isViewOtherUserStoryModalVisible && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm">
           {/* LEFT BUTTON: Visible if there's a previous user */}
-          {userIndex > 0 && (
+          {/* {userIndex > 0 && (
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -292,7 +296,7 @@ function AllStoriesHeader() {
             >
               <FiChevronLeft size={35} />
             </button>
-          )}
+          )} */}
 
           <div className="w-full h-full flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
             <StoryViewer
@@ -301,7 +305,7 @@ function AllStoriesHeader() {
             />
           </div>
 
-          
+
         </div>
       )}
     </>

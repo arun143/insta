@@ -7,6 +7,8 @@ import { hideModal } from "../store/Slice/modalSlice";
 import useApiPost from "../hooks/postData";
 import { useGetBlockedUserListQuery } from "../store/api/BlockedUserList";
 import Cookies from "js-cookie";
+import { showSuccessToast } from "../components/Toast/SuccessToast";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 
 export default function UnblockPopup() {
   const dispatch = useAppDispatch();
@@ -27,11 +29,11 @@ export default function UnblockPopup() {
         block_user_id: user_id,
       });
 
-      toast.success(res?.message || "User unblocked");
+      showSuccessToast(res?.message || "User unblocked", "You can now send messages.");
 
       dispatch(hideModal("UnblockConfirmation"));
     } catch (err) {
-      toast.error("Failed to unblock");
+      showErrorToast("Failed to unblock", "Something went wrong.");
     }
   };
 
