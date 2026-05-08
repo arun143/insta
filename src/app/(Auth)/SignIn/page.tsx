@@ -22,7 +22,7 @@ function Page() {
   const [selectedOption, setSelectedOption] = useState<"email" | "phone">(
     "email"
   );
-  const IS_DEMO = true;
+  const IS_DEMO = false;
   const [demoValue, setDemoValue] = useState<{
     type: "email" | "phone";
     value: string;
