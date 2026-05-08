@@ -23,6 +23,7 @@ function Page() {
     "email"
   );
   const IS_DEMO = false;
+  
   const [demoValue, setDemoValue] = useState<{
     type: "email" | "phone";
     value: string;
