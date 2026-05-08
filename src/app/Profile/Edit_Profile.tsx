@@ -7,14 +7,13 @@ import { useGetUserProfileDetailsQuery } from "../store/api/GetUserProfileDetail
 import Cookies from "js-cookie";
 import TextTranslate from "../utils/TextTranslate";
 import { useTranslateText } from "../hooks/useTranslate";
-import { IoCloseOutline } from "react-icons/io5";
+import { IoChevronBackOutline, IoPersonOutline, IoCalendarOutline } from "react-icons/io5";
 
-function Edit_Profile({ isOpen, onClose }) {
-  if (!isOpen) return null;
+function Edit_Profile({ onClose }: { onClose: () => void }) {
   const fileInputRef = useRef(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const { data, loading, error, postData } = useApiPost();
+  const { loading, postData } = useApiPost();
   const [startDate, setStartDate] = useState<Date | null>(null);
   const translate = useTranslateText();
 
@@ -58,10 +57,19 @@ function Edit_Profile({ isOpen, onClose }) {
     }
   }, [user_profile]);
 
+  const handleFullNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setFullName(value);
+    const names = value.trim().split(/\s+/);
+    setFormData(prev => ({
+      ...prev,
+      first_name: names[0] || "",
+      last_name: names.slice(1).join(" ") || "",
+    }));
+  };
+
   const handleImageClick = () => {
-    if (fileInputRef.current) {
-      fileInputRef.current.click();
-    }
+    if (fileInputRef.current) fileInputRef.current.click();
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -69,9 +77,7 @@ function Edit_Profile({ isOpen, onClose }) {
       const file = e.target.files[0];
       setImageFile(file);
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
+      reader.onloadend = () => setImagePreview(reader.result as string);
       reader.readAsDataURL(file);
     }
   };
@@ -85,20 +91,12 @@ function Edit_Profile({ isOpen, onClose }) {
       formDataToSend.append("last_name", formData.last_name);
       formDataToSend.append("dob", formData.dob || "");
       formDataToSend.append("gender", formData.gender);
-
-      if (imageFile instanceof File) {
-        formDataToSend.append("profile_pic", imageFile);
-      }
+      if (imageFile instanceof File) formDataToSend.append("profile_pic", imageFile);
       
-      const response = await postData("/user_profile", formDataToSend, {
+      await postData("/user_profile", formDataToSend, {
         headers: { "Content-Type": "multipart/form-data" },
       });
-
-      console.log("Profile updated:", response);
-      
-      // Force global update
       window.dispatchEvent(new Event("profileUpdated"));
-      
       refetch();
       onClose();
     } catch (error) {
@@ -107,156 +105,117 @@ function Edit_Profile({ isOpen, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-black/60 z-[100] ">
-      <div className="relative bg-[var(--modal-color)] border border-[var(--border-color)] pt-6 pb-2 rounded-3xl shadow-2xl w-full max-w-[450px] md:max-w-[500px] animate-in fade-in zoom-in duration-200 max-h-[90vh] overflow-y-auto custom-scrollbar">
-        
+    <div className="w-full min-h-screen bg-[var(--bg-primary)] animate-in slide-in-from-right duration-300">
+      {/* Header */}
+      <div className="sticky top-2 z-10 bg-[var(--bg-primary)] px-4 sm:px-6 sm:pt-6 pt-12 pb-6  max-w-[700px] mx-auto flex items-center gap-4">
        
+        <h1 className="text-2xl font-gilroy_bold text-[var(--text-primary)]">
+          <TextTranslate text="Edit profile" />
+        </h1>
+      </div>
 
-        {/* Header */}
-        <div className="relative border-b border-[var(--border-color)] py-2 -mt-6 flex items-center justify-center">
-                 <button 
-                  onClick={onClose}
-                   className="absolute left-4 text-[var(--text-primary)] hover:opacity-70 "
-                 >
-                   <IoCloseOutline size={32} strokeWidth={1} />
-                 </button>
-                 
-                 <h2 className="text-[var(--text-primary)] font-medium text-[17px] mt-1">
-                   Report
-                 </h2>
-               </div>
-
-        {/* Profile Pic Selection */}
-        <div className="flex flex-col items-center mb-6 mt-4">
-          <div 
-            className="relative cursor-pointer group"
-            onClick={handleImageClick}
-          >
-            <div className="w-28 h-28 rounded-full border border-[#6C47B7]  overflow-hidden transition-transform active:scale-95">
+      <div className="max-w-[700px] mx-auto p-4 sm:p-6 space-y-6 -mt-4">
+        {/* Profile Identity Card */}
+        <div className="bg-[var(--modal-color)] rounded-2xl p-4 flex items-center justify-between border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-full overflow-hidden border border-[#6C47B7]">
               <img
                 src={imagePreview || user_profile?.profile_pic || "/assets/default-user.png"}
                 alt="Profile"
-                className="w-full h-full rounded-full object-cover"
+                className="w-full h-full object-cover"
               />
             </div>
-            <div className="absolute bottom-1 right-1 bg-[#6C47B7]  rounded-full border border-[var(--modal-color)] shadow-lg">
-              <img src="/assets/ProfileAdd.png" className="w-4 h-4 invert" alt="add" />
+            <div>
+              <p className="text-[var(--text-primary)] font-gilroy_bold text-[15px] font-medium">{user_profile?.username}</p>
+              <p className="text-[var(--text-secondary)] text-[12px] -translate-x-0.5 -mt-0.5">{fullName}</p>
             </div>
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleImageChange}
-              ref={fileInputRef}
-            />
           </div>
           <button 
-             onClick={handleImageClick}
-             className="mt-2 text-[var(--text-primary)] font-gilroy_semibold text-sm hover:underline"
+            onClick={handleImageClick}
+            className="bg-[#341F60] hover:bg-[#6C47B7] text-white px-5 py-2 rounded-xl text-sm font-gilroy_semibold transition-all"
           >
-            <TextTranslate text="Change Profile Photo"/>
+            <TextTranslate text="Change photo" />
           </button>
+          <input type="file" accept="image/*" className="hidden" onChange={handleImageChange} ref={fileInputRef} />
         </div>
 
         {/* Form Fields */}
-        <form className="px-4 space-y-4">
+        <div className="space-y-6">
           {/* Full Name */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[var(--text-primary)] font-gilroy_md text-sm ml-1">
-              <TextTranslate text="Full Name"/>
-            </label>
-            <div className="relative">
-              {/* <div className="absolute left-3 top-1/2 -translate-y-1/2 bg-[#6C47B7]/10 p-2 rounded-lg">
-                <img src="/assets/profile2.png" className="w-4 h-4 img-theme" alt="user" />
-              </div> */}
+          <div className="space-y-2">
+            <label className="text-[var(--text-primary)] font-gilroy_bold text-[15px] ml-1">Full Name</label>
+            <div className="relative flex items-center">
+              {/* <IoPersonOutline className="absolute left-4 text-[var(--text-secondary)]" size={18} /> */}
               <input
                 type="text"
-                className="w-full bg-transparent border border-[var(--border-color)] rounded-xl py-3.5 px-3 pr-4 text-[var(--text-primary)] font-gilroy_md text-sm focus:border-[#6C47B7] outline-none transition-all placeholder:text-[var(--text-secondary)]/50"
-                placeholder={translate("Enter Full Name")}
                 value={fullName}
-                onChange={(e) => {
-                  setFullName(e.target.value);
-                  const names = e.target.value.trim().split(/\s+/);
-                  setFormData(prev => ({
-                    ...prev,
-                    first_name: names[0] || "",
-                    last_name: names.slice(1).join(" ") || "",
-                  }));
-                }}
+                onChange={handleFullNameChange}
+                className="w-full bg-transparent border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] rounded-xl py-3.5 px-3 pr-4 text-[var(--text-primary)] font-gilroy_md text-sm focus:border-[#6C47B7] outline-none transition-all"
+                placeholder="Full Name"
               />
             </div>
           </div>
 
-        {/* User Name (Read Only) */}
-<div className="flex flex-col gap-1.5">
-  <label className="text-[var(--text-primary)] font-gilroy_md text-sm ml-1 ">
-    <TextTranslate text="User Name"/>
-  </label>
-  <div className="relative">
-    {/* <div className="absolute left-3 top-1/2 -translate-y-1/2 bg-[#6C47B7]/10 p-2 rounded-lg">
-      <img src="/assets/profile2.png" className="w-4 h-4 img-theme" alt="user" />
-    </div> */}
-    <input
-      type="text"
-     className="w-full bg-transparent border border-[var(--border-color)] rounded-xl py-3.5 px-3 pr-4 text-[var(--text-primary)] font-gilroy_md text-sm focus:border-[#6C47B7] outline-none transition-all placeholder:text-[var(--text-secondary)]/50"
-                 value={user_profile?.username}
-      readOnly
-    />
-  </div>
-</div>
-
-          {/* Bio */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[var(--text-primary)] font-gilroy_md text-sm ml-1">
-              <TextTranslate text="Bio"/>
-            </label>
-            <textarea
-              className="w-full bg-transparent border border-[var(--border-color)] rounded-xl py-3 px-4 text-[var(--text-primary)] font-gilroy_md text-sm focus:border-[#6C47B7] outline-none transition-all resize-none h-24 placeholder:text-[var(--text-secondary)]/50"
-              placeholder={translate("Write a short bio...")}
-              value={formData.bio}
-              onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-            />
+          {/* User Name - Non Editable */}
+          <div className="space-y-2">
+            <label className="text-[var(--text-primary)] font-gilroy_bold text-[15px] ml-1">User Name</label>
+            <div className="relative flex items-center">
+              {/* <IoPersonOutline className="absolute left-4 text-[var(--text-secondary)] opacity-50" size={18} /> */}
+              <input
+                type="text"
+                value={formData.username}
+                readOnly
+                className="w-full bg-[var(--modal-color)] border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] rounded-xl py-3.5 px-3 pr-4 text-[var(--text-secondary)] font-gilroy_md text-sm opacity-90 cursor-not-allowed outline-none"
+                placeholder="User Name"
+              />
+            </div>
           </div>
 
-          {/* Birthdate */}
-<div className="flex flex-col gap-1.5">
-  <label className="text-[var(--text-primary)] font-gilroy_md text-sm ml-1">
-    <TextTranslate text="Date Of Birth" />
-  </label>
+          {/* Bio */}
+          <div className="space-y-2">
+            <label className="text-[var(--text-primary)] font-gilroy_bold text-[15px] ml-1">Bio</label>
+            <div className="relative">
+              <textarea
+                maxLength={150}
+                className="w-full bg-transparent border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] rounded-xl py-3 px-3 text-[var(--text-primary)] font-gilroy_md text-sm focus:border-[#6C47B7] outline-none h-24 resize-none transition-all"
+                placeholder="Bio"
+                value={formData.bio}
+                onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+              />
+              <span className="absolute bottom-3 right-3 text-[var(--text-secondary)] text-[10px]">
+                {formData.bio.length} / 150
+              </span>
+            </div>
+          </div>
 
-  <div className="relative edit-profile-datepicker">
-    
-    {/* Icon */}
-    {/* <div className="absolute left-3 top-1/2 -translate-y-1/2 bg-[#6C47B7]/10 p-2 rounded-lg z-10 pointer-events-none">
-      <img src="/assets/calendar.png" className="w-4 h-4 img-theme" alt="date" />
-    </div> */}
-
+          {/* Date Of Birth with DatePicker */}
+          <div className="space-y-2">
+            <label className="text-[var(--text-primary)] font-gilroy_bold text-[15px] ml-1">Date Of Birth</label>
+            <div className="relative flex items-center edit-profile-datepicker">
     <DatePicker
-      selected={startDate}
-      onChange={(date) => {
-        if (date) {
-          setStartDate(date);
-          const formattedDate = date.toISOString().split("T")[0];
-          setFormData(prev => ({ ...prev, dob: formattedDate }));
-        }
-      }}
-      dateFormat="dd/MM/yyyy"
-      placeholderText={translate("Select Date")}
-     className="w-full bg-transparent rounded-xl 
-py-3.5 pl-12 pr-4 text-[var(--text-primary)] 
-font-gilroy_md text-sm outline-none transition-all"
- calendarClassName="custom-datepicker"
-      popperClassName="custom-datepicker-popper"
-    />
-  </div>
-</div>
+  selected={startDate}
+  onChange={(date) => {
+    if (date) {
+      setStartDate(date);
+      const formattedDate = date.toISOString().split("T")[0];
+      setFormData(prev => ({ ...prev, dob: formattedDate }));
+    }
+  }}
+  dateFormat="dd/MM/yyyy"
+  placeholderText="Select Date"
+  popperPlacement="top"
+  fixedHeight // ✅ Add this prop to keep the height constant
+  className="w-full bg-transparent border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] rounded-xl py-3.5 pl-12 pr-4 text-[var(--text-primary)] font-gilroy_md text-sm focus:border-[#6C47B7] outline-none transition-all"
+  calendarClassName="custom-datepicker"
+  popperClassName="custom-datepicker-popper"
+/>
+            </div>
+          </div>
 
-          {/* Gender */}
-          <div className="flex flex-col gap-2">
-            <label className="text-[var(--text-primary)] font-gilroy_md text-sm ml-1">
-              <TextTranslate text="Gender"/>
-            </label>
-            <div className="flex gap-6 ml-1">
+          {/* Gender Select */}
+          <div className="space-y-2">
+            <label className="text-[var(--text-primary)] font-gilroy_bold text-[15px] ml-1">Gender</label>
+            <div className="flex gap-6 pl-1">
               {["Male", "Female"].map((option) => (
                 <label key={option} className="flex items-center gap-2 cursor-pointer group">
                   <input
@@ -264,31 +223,42 @@ font-gilroy_md text-sm outline-none transition-all"
                     name="gender"
                     value={option.toLowerCase()}
                     checked={formData.gender === option.toLowerCase()}
-                    className="w-4 h-4 accent-[#6C47B7] cursor-pointer"
                     onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
+                    className="w-4 h-4 accent-[#6C47B7] cursor-pointer "
                   />
-                  <span className="text-[var(--text-secondary)] font-gilroy_md text-sm group-hover:text-[var(--text-primary)]">
+                  <span className="text-[var(--text-secondary)] font-gilroy_md text-sm group-hover:text-[var(--text-primary)] transition-colors bg-transparent">
                     {option}
                   </span>
                 </label>
               ))}
             </div>
+            <p className="text-[var(--text-secondary)] text-[12px] px-1 opacity-70 mt-2">This won't be part of your public profile.</p>
           </div>
 
-          {/* Action Button */}
-          <button
-            className="w-full py-2.5  bg-[#341F60] hover:bg-[#6C47B7] text-white font-gilroy_bold rounded-xl text-base shadow-lg hover:shadow-[#6C47B7]/20 transition-all active:scale-[0.98] flex justify-center items-center disabled:opacity-50"
-            onClick={handleEditProfile}
-            type="button"
-            disabled={loading}
-          >
-            {loading ? (
-              <img src="/assets/Loader.gif" alt="..." className="w-6 h-6 invert" />
-            ) : (
-              <TextTranslate text="Save Changes"/>
-            )}
-          </button>
-        </form>
+       
+
+          {/* Submit Button */}
+          <div className=" pt-4 flex flex-col gap-3">
+            <button
+              onClick={handleEditProfile}
+              disabled={loading}
+              className="w-full py-3 bg-[#341F60] hover:bg-[#6C47B7] text-white font-gilroy_bold rounded-xl transition-all shadow-lg flex justify-center items-center disabled:opacity-50 active:scale-[0.98]"
+            >
+              {loading ? (
+                <img src="/assets/Loader.gif" alt="..." className="w-6 h-6 invert" />
+              ) : (
+                <TextTranslate text="Save Changes" />
+              )}
+            </button>
+            
+            <button 
+               onClick={onClose}
+               className="text-[var(--text-primary)] text-sm font-gilroy_medium hover:underline transition-colors text-center"
+            >
+               Cancel and go back
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -14,6 +14,8 @@ import "../SignIn/style.css";
 import { ClipLoader } from "react-spinners";
 import TextTranslate from "@/app/utils/TextTranslate";
 import { useTranslateText } from "@/app/hooks/useTranslate";
+import { showSuccessToast } from "@/app/components/Toast/SuccessToast";
+import { showErrorToast } from "@/app/components/Toast/ErrorToast";
 
 function Signup({ OnProfile }: { OnProfile: () => void }) {
   // const [startDate, setStartDate] = useState();
@@ -25,7 +27,11 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
   const [usernameStatus, setUsernameStatus] = useState("");
   const [usernameVerified, setUsernameVerified] = useState(false);
   const token = Cookies.get("Snapta_auth_token");
-  const user_profile = useGetUserProfileDetailsQuery({ token: token || "" });
+
+  const user_profile = useGetUserProfileDetailsQuery(
+    { token: token || "" },
+    { skip: !token } // ✅ ADD THIS
+  );
   const translate = useTranslateText();
 
   const user_profile_data = user_profile?.data?.user_data;
@@ -82,18 +88,18 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
       !formData.username ||
       !formData.first_name
     ) {
-      toast.error("Please enter all the required fields!");
+      showErrorToast("Please enter all the required fields!", "Full Name and Username are required.");
       return;
     }
 
     try {
       const response = await postData("/user_profile", formData);
-      toast.success(response?.message || "Profile updated successfully!");
+      showSuccessToast(response?.message || "Profile updated successfully!" , "Now Choose Avtar");
       OnProfile();
     } catch (error: any) {
-      toast.error(
+      showErrorToast(
         error?.data?.message ||
-          "Email already registered. Please enter another email id"
+        "Email already registered."," Please use a different email or sign in."
       );
       console.error("Profile Update Error:", error);
     }
@@ -179,7 +185,7 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
           {/* Username */}
           <div className="flex flex-col relative">
             <label className="text-[var(--text-primary)] font-gilroy_md text-sm">
-              <TextTranslate text="Username"/><span className="text-red-600 text-sm">*</span>
+              <TextTranslate text="Username" /><span className="text-red-600 text-sm">*</span>
             </label>
             <div className="relative">
               {/* <div className="absolute left-2 top-1/2 transform -translate-y-1/2 p-2 rounded-lg flex items-center justify-center bg-gradient-bg dark:bg-[var(--border-colordark)] h-[34px] w-[34px]">
@@ -218,7 +224,7 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
           {/* Email */}
           <div className="flex flex-col">
             <label className="text-[var(--text-primary)] font-gilroy_md text-sm">
-              <TextTranslate text="Email"/><span className="text-red-600">*</span>
+              <TextTranslate text="Email" /><span className="text-red-600">*</span>
             </label>
             <div className="relative">
               {/* <div className="absolute left-2 top-1/2 transform -translate-y-1/2 p-2 rounded-lg flex items-center justify-center bg-gradient-bg dark:bg-[var(--border-colordark)] h-[34px] w-[34px]">
@@ -234,7 +240,7 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
                 value={
                   !user_profile_data?.email
                     ? formData.email
-                    : user_profile_data?.emailborder-color
+                    : user_profile_data?.email
                 }
                 autoComplete="new-email"
                 autoCorrect="off"
@@ -258,52 +264,52 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
             </div>
           </div>
 
-        {/* Mobile Number */}
-<div className="flex flex-col">
-  <label className="text-[var(--text-primary)] font-gilroy_md text-sm">
-    <TextTranslate text="Mobile Number"/><span className="text-red-600">*</span>
-  </label>
-  {/* Added bg-[var(--modal-color)] here */}
-  <div className="relative border border-[var(--border-colordark)] border-opacity-10 h-[45px] my-1 rounded-lg flex items-center bg-[var(--modal-color)]">
-    
-    <div className="w-full">
-      <PhoneInput
-        placeholder={translate("Enter phone number")}
-        country="in"
-        value={
-          !user_profile_data?.mobile
-            ? `${formData.country_code} ${formData.mobile}`
-            : `${user_profile_data.country_code} ${user_profile_data.mobile}`
-        }
-        onChange={(value, country: any) => {
-          setPhoneNumber(value);
-          setCountryName(country?.name);
-        }}
-        /* Updated styles to ensure transparency and proper alignment */
-        containerClass="!bg-transparent"
-        inputClass="!w-full !h-[45px] !bg-transparent !border-none !text-[var(--text-primary)] !font-gilroy_regular !text-sm !pl-[70px]"
-        buttonClass="!bg-transparent !border-none !pl-0.5"
-        dropdownClass="!bg-[var(--modal-color)] text-black"
-      />
-    </div>
+          {/* Mobile Number */}
+          <div className="flex flex-col">
+            <label className="text-[var(--text-primary)] font-gilroy_md text-sm">
+              <TextTranslate text="Mobile Number" /><span className="text-red-600">*</span>
+            </label>
+            {/* Added bg-[var(--modal-color)] here */}
+            <div className="relative border border-[var(--border-colordark)] border-opacity-10 h-[45px] my-1 rounded-lg flex items-center bg-[var(--modal-color)]">
 
-    {user_profile_data?.mobile && (
-      <img
-        src="/assets/Verified.png"
-        alt="Verified"
-        className="absolute right-3 w-5 h-5 z-10 "
-      />
-    )}
-  </div>
-</div>
+              <div className="w-full">
+                <PhoneInput
+                  placeholder={translate("Enter phone number")}
+                  country="in"
+                  value={
+                    !user_profile_data?.mobile
+                      ? `${formData.country_code} ${formData.mobile}`
+                      : `${user_profile_data.country_code} ${user_profile_data.mobile}`
+                  }
+                  onChange={(value, country: any) => {
+                    setPhoneNumber(value);
+                    setCountryName(country?.name);
+                  }}
+                  /* Updated styles to ensure transparency and proper alignment */
+                  containerClass="!bg-transparent"
+                  inputClass="!w-full !h-[45px] !bg-transparent !border-none !text-[var(--text-primary)] !font-gilroy_regular !text-sm !pl-[70px]"
+                  buttonClass="!bg-transparent !border-none !pl-0.5"
+                  dropdownClass="!bg-[var(--modal-color)] text-black"
+                />
+              </div>
 
-        {/* Birthdate */}
-<div className="flex flex-col">
-  <label className="text-[var(--text-primary)] font-gilroy_md text-sm ">
-    <TextTranslate text="Date of Birth"/>
-  </label>
-  <div className="relative">
-    {/* <div className="absolute left-2 top-1/2 z-10 transform -translate-y-1/2 p-2 rounded-lg flex items-center justify-center bg-gradient-bg dark:bg-[var(--border-colordark)] h-[34px] w-[34px]">
+              {user_profile_data?.mobile && (
+                <img
+                  src="/assets/Verified.png"
+                  alt="Verified"
+                  className="absolute right-3 w-5 h-5 z-10 "
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Birthdate */}
+          <div className="flex flex-col">
+            <label className="text-[var(--text-primary)] font-gilroy_md text-sm ">
+              <TextTranslate text="Date of Birth" />
+            </label>
+            <div className="relative">
+              {/* <div className="absolute left-2 top-1/2 z-10 transform -translate-y-1/2 p-2 rounded-lg flex items-center justify-center bg-gradient-bg dark:bg-[var(--border-colordark)] h-[34px] w-[34px]">
       <img
         src="/assets/calendar.png"
         alt="Calendar Icon"
@@ -311,63 +317,63 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
       />
     </div> */}
 
-    <DatePicker
-      selected={startDate}
-      onChange={(date) => {
-        if (date) {
-          setStartDate(date);
-          const formattedDate = date.toLocaleDateString("en-CA");
-          setFormData((prev) => ({
-            ...prev,
-            dob: formattedDate,
-          }));
-        }
-      }}
-      maxDate={new Date()}
-      dateFormat="dd/MM/yyyy"
-      placeholderText={translate("Enter Date Of Birth")}
-      // Added !bg-[var(--modal-color)] and !text-[var(--text-primary)]
-      className="custom-datepicker-input border border-[var(--border-colordark)] border-opacity-10 rounded-lg w-full h-[45px] my-1 pl-14 !bg-[var(--modal-color)] !text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[#6C47B7]"
-      renderCustomHeader={({ date, changeYear, changeMonth }) => (
-        <div className="flex items-center justify-between px-4 py-2  rounded-t-md">
-         <div className="flex items-center justify-center space-x-2 w-full">
-            <select
-              value={date.getMonth()}
-              onChange={({ target: { value } }) => changeMonth(Number(value))}
-              className="bg-transparent text-black p-1 rounded cursor-pointer outline-none"
-            >
-              {Array.from({ length: 12 }, (_, i) => (
-                <option key={i} value={i} className="bg-[#1a1a1a] text-white">
-                  {new Date(0, i).toLocaleString("default", { month: "long" })}
-                </option>
-              ))}
-            </select>
+              <DatePicker
+                selected={startDate}
+                onChange={(date) => {
+                  if (date) {
+                    setStartDate(date);
+                    const formattedDate = date.toLocaleDateString("en-CA");
+                    setFormData((prev) => ({
+                      ...prev,
+                      dob: formattedDate,
+                    }));
+                  }
+                }}
+                maxDate={new Date()}
+                dateFormat="dd/MM/yyyy"
+                placeholderText={translate("Enter Date Of Birth")}
+                // Added !bg-[var(--modal-color)] and !text-[var(--text-primary)]
+                className="custom-datepicker-input border border-[var(--border-colordark)] border-opacity-10 rounded-lg w-full h-[45px] my-1 pl-14 !bg-[var(--modal-color)] !text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-[#6C47B7]"
+                renderCustomHeader={({ date, changeYear, changeMonth }) => (
+                  <div className="flex items-center justify-between px-4 py-2  rounded-t-md">
+                    <div className="flex items-center justify-center space-x-2 w-full">
+                      <select
+                        value={date.getMonth()}
+                        onChange={({ target: { value } }) => changeMonth(Number(value))}
+                        className="bg-transparent text-black p-1 rounded cursor-pointer outline-none"
+                      >
+                        {Array.from({ length: 12 }, (_, i) => (
+                          <option key={i} value={i} className="bg-[#1a1a1a] text-white">
+                            {new Date(0, i).toLocaleString("default", { month: "long" })}
+                          </option>
+                        ))}
+                      </select>
 
-            <select
-              value={date.getFullYear()}
-              onChange={({ target: { value } }) => changeYear(Number(value))}
-              className="bg-transparent text-black p-1 rounded cursor-pointer outline-none"
-            >
-              {Array.from({ length: 100 }, (_, i) => {
-                const year = new Date().getFullYear() - i;
-                return (
-                  <option key={year} value={year} className="bg-[#1a1a1a] text-white">
-                    {year}
-                  </option>
-                );
-              })}
-            </select>
+                      <select
+                        value={date.getFullYear()}
+                        onChange={({ target: { value } }) => changeYear(Number(value))}
+                        className="bg-transparent text-black p-1 rounded cursor-pointer outline-none"
+                      >
+                        {Array.from({ length: 100 }, (_, i) => {
+                          const year = new Date().getFullYear() - i;
+                          return (
+                            <option key={year} value={year} className="bg-[#1a1a1a] text-white">
+                              {year}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+                  </div>
+                )}
+              />
+            </div>
           </div>
-        </div>
-      )}
-    />
-  </div>
-</div>
 
           {/* Gender Selection */}
           <div className="pb-2">
             <label className="text-[var(--text-primary)] font-gilroy_md text-sm">
-              <TextTranslate text="Gender"/>
+              <TextTranslate text="Gender" />
             </label>
             <div className="flex space-x-6 mt-1">
               {["Male", "Female"].map((option) => (
@@ -405,7 +411,7 @@ function Signup({ OnProfile }: { OnProfile: () => void }) {
             {loading ? (
               <ClipLoader loading={loading} size={15} color="#FFFFFF" />
             ) : (
-              <TextTranslate text="Next"/>
+              <TextTranslate text="Next" />
             )}
           </button>
         </div>

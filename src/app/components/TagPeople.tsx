@@ -80,14 +80,13 @@ const TagPeople: React.FC<TagPeopleProps> = ({ isOpen, onClose }) => {
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-[250] p-4">
-      {/* Container: Matches BlockContacts/ChatPopup sizing exactly */}
-      <div className="bg-[var(--modal-color)] rounded-3xl shadow-2xl w-full max-w-[420px] md:max-w-[550px] overflow-hidden pb-6 animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh]">
+      <div className="bg-[var(--modal-color)] rounded-3xl shadow-2xl w-full max-w-[420px] md:max-w-[550px] overflow-hidden pb-6 animate-in fade-in zoom-in   flex flex-col max-h-[90vh]">
         
         {/* Header */}
         <div className="relative flex items-center justify-center px-4 py-4 border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
           <button
             onClick={onClose}
-            className="absolute left-6 text-[var(--text-primary)]/80 hover:text-[var(--text-primary)] transition-colors"
+            className="absolute left-6 text-[var(--text-primary)]/80 hover:text-[var(--text-primary)]  "
           >
             <X size={24} />
           </button>
@@ -97,11 +96,11 @@ const TagPeople: React.FC<TagPeopleProps> = ({ isOpen, onClose }) => {
         </div>
 
         {/* Search Input Section */}
-        <div className="flex items-center px-6 py-2 mb-2 border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
+        <div className="flex items-center px-4 sm:px-6 py-2 mb-2 border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
           <img
             src="/assets/follower_search.png"
             alt="Search"
-            className="w-4 h-4 mr-3 opacity-50 brightness-0 dark:invert   "
+            className="w-4 h-4 mr-3 opacity-50 brightness-0 dark:invert"
           />
           <input
             type="text"
@@ -112,7 +111,7 @@ const TagPeople: React.FC<TagPeopleProps> = ({ isOpen, onClose }) => {
           />
         </div>
 
-        {/* User List Area: Adjusted height and scrollbar to match ref */}
+        {/* User List Area */}
         <div className="max-h-[400px] overflow-y-auto theme-scrollbar">
           {isLoading ? (
             <div className="py-10 text-center text-[var(--text-secondary)] font-gilroy_md text-[14px]">
@@ -125,7 +124,7 @@ const TagPeople: React.FC<TagPeopleProps> = ({ isOpen, onClose }) => {
                 return (
                   <div
                     key={user.to_user}
-                    className="flex items-center justify-between px-6 py-3  hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] group "
+                    className="flex items-center justify-between px-4 sm:px-5 py-3 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] group"
                   >
                     <div className="flex items-center gap-3">
                       <img
@@ -143,14 +142,18 @@ const TagPeople: React.FC<TagPeopleProps> = ({ isOpen, onClose }) => {
                       </div>
                     </div>
 
-                    {/* Button with exact hover effect: border transitions to solid background */}
+                    {/* Updated Button Styling to match Discover.tsx */}
                     <button
                       onClick={() =>
                         selected
                           ? handleRemoveUser(user.to_user)
                           : handleSelectUser(user)
                       }
-                      className="px-5 py-1.5 rounded-xl cursor-pointer  active:scale-95 border-[0.5px] border-[var(--text-primary)] bg-transparent text-[var(--text-primary)] group-hover:bg-[var(--text-primary)] group-hover:text-[var(--bg-primary)] font-gilroy_semibold text-[13px]"
+                      className={`rounded-xl font-gilroy_semibold text-[12px] h-fit w-[85px] py-1.5   active:scale-95 ${
+                        !selected
+                          ? "bg-gradient-custom text-white hover:opacity-90 border border-transparent"
+                          : "text-[#341F60] dark:text-[var(--text-primary)] bg-transparent border border-[#341F60] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)]"
+                      }`}
                     >
                       <TextTranslate text={selected ? "Remove" : "Add"} />
                     </button>
@@ -165,11 +168,11 @@ const TagPeople: React.FC<TagPeopleProps> = ({ isOpen, onClose }) => {
           )}
         </div>
 
-        {/* Footer Close Button: Styled as "Done" button from ref */}
-        <div className="px-6 mt-2 -mb-3">
+        {/* Footer Submit Button */}
+        <div className="px-4 sm:px-5 mt-2 -mb-3">
           <button
             onClick={handleAddUsers}
-            className="w-full py-2.5 bg-[#341F60] hover:bg-[#6C47B7] text-white font-gilroy_semibold font-bold rounded-xl text-[15px] active:scale-[0.98] transition-all"
+            className="w-full py-2.5 bg-[#341F60] hover:bg-[#6C47B7] text-white font-gilroy_semibold font-bold rounded-xl text-[15px] active:scale-[0.98]  "
             type="button"
           >
             <TextTranslate text="Submit" />

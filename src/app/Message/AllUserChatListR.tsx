@@ -144,7 +144,7 @@ function AllUserChatListR({ isMobile }: { isMobile: boolean }) {
   }, [OnlineUserListRefetch]);
 
   return (
-    <div className="flex flex-col h-full bg-[var(--modal-color)] ">
+    <div className="flex flex-col h-full  ">
       {/* Header */}
       <div className="flex gap-2 sm:p-3 px-3 py-1 flex-shrink-0 sm:-mb-5 ">
         <button onClick={() => router.push("/Home")} className="sm:hidden text-[var(--text-primary)] ">
@@ -162,7 +162,7 @@ function AllUserChatListR({ isMobile }: { isMobile: boolean }) {
         </div>
         <input
           type="text"
-          className=" bg-transparent rounded-lg border border-[var(--border-colordark)] w-full py-1.5 my-1 pl-11 text-[var(--text-primary)]  placeholder:text-sm placeholder:text-[var(--text-secondary)]  focus:outline-none focus:ring-1  focus:ring-[var(--border-color)] ring-1 ring-[var(--border-color)]"
+          className=" bg-transparent rounded-lg border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_15%)] w-full py-1.5 my-1 pl-11 text-[var(--text-primary)]  placeholder:text-sm placeholder:text-[var(--text-secondary)]  focus:outline-none focus:ring-1  focus:ring-[var(--border-color)] ring-1 ring-[var(--border-color)]"
           placeholder={translate("Search for a User")}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}

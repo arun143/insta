@@ -1,13 +1,12 @@
-
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Logo from "../../../public/assets/logo.png";
 import snapta from "../../../public/assets/snapta.png";
 import Cookies from "js-cookie";
 import { useGetUserProfileDetailsQuery } from "../store/api/GetUserProfileDetails";
 import { useRouter, usePathname } from "next/navigation";
-import AddPost from "./AddPost";
+import AddPostModal from "./AddPost";
 import Search from "../Search/Search";
 import Notification from "../Notification/Notification";
 import { clearSelectedUser } from "../store/Slice/chatSlice";
@@ -23,6 +22,7 @@ import { clearSelectedReelId } from "../store/Slice/selectedReelIdSlice";
 import RoundedShimmer from "./RoundedShimmer";
 import { clearUserId } from "../store/Slice/SetUserIdForChatOpen";
 import TextTranslate from "../utils/TextTranslate";
+import { openAddPostModal, closeAddPostModal } from "../store/Slice/AddPostSlice";
 import {
   SetHideOptionNames,
   setActivePanel,
@@ -34,18 +34,35 @@ import {
   setUnreadNotification,
   setUnreadMessage,
 } from "../store/Slice/notificationMessage";
-import useApiPost from "../hooks/postData"; // Add this import
-import { setReelId } from "../store/Slice/ReelIdSlice"; // Add this import
+import useApiPost from "../hooks/postData";
+import { setReelId } from "../store/Slice/ReelIdSlice";
 import { RxCross2 } from "react-icons/rx";
+import { LuImagePlus, LuVideo, LuFileText } from "react-icons/lu";
 
 function Sidebar() {
   const router = useRouter();
   const pathname = usePathname();
   const [selectedButton, setSelectedButton] = useState(pathname);
   const [activeSection, setActiveSection] = useState(null);
+  const [showAddOptions, setShowAddOptions] = useState(false);
+  const [postType, setPostType] = useState<"image" | "video" | "feed" | null>(null);
+  const addOptionsRef = useRef<HTMLDivElement>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const [isMobile, setIsMobile] = useState(false);
 
-  const { postData } = useApiPost(); // Add this hook
-  const [firstReelId, setFirstReelId] = useState<string | null>(null); // Add state
+  const { postData } = useApiPost();
+  const [firstReelId, setFirstReelId] = useState<string | null>(null);
+
+  // Check mobile screen
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
   useEffect(() => {
     const fetchFirstReelId = async () => {
       try {
@@ -58,7 +75,6 @@ function Sidebar() {
         if (firstReel?.post_id) {
           setFirstReelId(firstReel.post_id);
 
-          // Optionally set it in Redux as well
           dispatch(
             setReelId({
               id: firstReel.post_id,
@@ -76,6 +92,30 @@ function Sidebar() {
 
     fetchFirstReelId();
   }, []);
+
+  // Close sub-options when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: any) => {
+      if (
+        addOptionsRef.current &&
+        !addOptionsRef.current.contains(event.target) &&
+        addButtonRef.current &&
+        !addButtonRef.current.contains(event.target)
+      ) {
+        setShowAddOptions(false);
+      }
+    };
+
+    if (showAddOptions) {
+      document.addEventListener("mousedown", handleClickOutside);
+      document.addEventListener("touchstart", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+    };
+  }, [showAddOptions]);
 
   const hideOptionNames = useAppSelector(
     (state) => state.hideOption.hideOptionNames
@@ -99,23 +139,19 @@ function Sidebar() {
     (state) => state.count.unreadMessage
   );
 
-  console.log("UserReadCount @#$%", UserReadCount?.unread_message);
-  console.log("Active Section @#12", activeSection);
-
   useEffect(() => {
     const interval = setInterval(() => {
-      refetch(); // refetch every 5 seconds
+      refetch();
     }, 5000);
 
-    return () => clearInterval(interval); // cleanup on unmount
+    return () => clearInterval(interval);
   }, [refetch]);
 
-  // To open close Add Post Modal
   const dispatch = useAppDispatch();
 
-  const isAddPostModalVisible = useAppSelector(
-    (state) => state.modals.AddPostModal
-  );
+const isAddPostModalVisible = useAppSelector(
+  (state) => state.addPost.isOpen
+);
   const isShareStoryModalVisible = useAppSelector(
     (state) => state.modals.ShareStory
   );
@@ -123,10 +159,15 @@ function Sidebar() {
     (state) => state.modals.TaggedPeopleList
   );
 
-  const open = () => dispatch(showModal("AddPostModal"));
-  const close = () => dispatch(hideModal("AddPostModal"));
-
-  console.log("Post modal visible 12@#", isAddPostModalVisible);
+ const open = (type: "image" | "video" | "feed") => {
+  dispatch(openAddPostModal(type));
+  setShowAddOptions(false);
+};
+// Either remove this function since it's not used
+// Or update it to use the new slice
+const close = () => {
+  dispatch(closeAddPostModal());
+};
 
   useEffect(() => {
     if (UserReadCount) {
@@ -135,17 +176,21 @@ function Sidebar() {
     }
   }, [UserReadCount, dispatch]);
 
-  // Find this block in your Sidebar.tsx and update it
   useEffect(() => {
     dispatch(SetHideOptionNames(false));
-  }, [pathname, dispatch]);// Removed activeSection from dependencies
+  }, [pathname, dispatch]);
 
   const handleButtonClick = (option: any) => {
     setSelectedButton(option.route || option.name);
-    const isMobile = window.innerWidth <= 768;
     const isAlreadyOpen = activeSection === option.name;
 
-    // SEARCH / NOTIFICATION PANEL
+    if (option.name === "Add Post") {
+      setShowAddOptions(!showAddOptions);
+      return;
+    }
+
+    setShowAddOptions(false);
+
     if (option.name === "Search" || option.name === "Notification") {
       if (isAlreadyOpen) {
         setActiveSection(null);
@@ -166,33 +211,31 @@ function Sidebar() {
       return;
     }
 
-    // ADD POST
-    if (option.name === "Add Post") {
-      option.onClick?.();
-      return;
-    }
-
-    // CLOSE SEARCH PANEL WHEN NAVIGATING
     setActiveSection(null);
     dispatch(clearActivePanel());
 
-    // ROUTE NAVIGATION
-    // ROUTE NAVIGATION
     if (option.route) {
-
-      // Special handling for Reels
       if (option.name === "Reels") {
         const reelId = currentReelId || firstReelId;
-
-        // Navigate instantly first
         router.push(reelId ? `/Reels/${reelId}` : "/Reels");
-
         return;
       }
-
       router.push(option.route);
     }
   };
+
+  useEffect(() => {
+  if (activeSection) {
+    document.body.style.overflow = "hidden";
+  } else {
+    document.body.style.overflow = "";
+  }
+
+  return () => {
+    document.body.style.overflow = "";
+  };
+}, [activeSection]);
+
   const options = [
     {
       name: "Home",
@@ -216,7 +259,6 @@ function Sidebar() {
       src: "/assets/post.png",
       src1: "/assets/post1.png",
       route: "",
-      onClick: () => open(),
     },
     {
       name: "Notification",
@@ -245,14 +287,20 @@ function Sidebar() {
     },
   ];
 
-  const handleMyProfileRoute = () => {
-    dispatch(clearUserId());
-    router.push("/Profile");
-    Cookies.remove("user_id");
-    Cookies.remove("post_count");
-    Cookies.remove("reel_count");
-    Cookies.remove("tag_post_count");
-  };
+const handleMyProfileRoute = () => {
+  dispatch(clearUserId());
+
+  if (user_profile?.username) {
+    router.push(`/Profile/${user_profile.username}`);
+  } else {
+    router.push("/Profile"); // fallback
+  }
+
+  Cookies.remove("user_id");
+  Cookies.remove("post_count");
+  Cookies.remove("reel_count");
+  Cookies.remove("tag_post_count");
+};
 
   useEffect(() => {
     setSelectedButton(pathname);
@@ -260,147 +308,263 @@ function Sidebar() {
 
   return (
     <>
+      {/* Background Blur Overlay - Only on desktop when sub-options are open */}
+      {showAddOptions && !isMobile && (
+        <div
+          className="fixed inset-0 bg-black/10 backdrop-blur-sm transition-all duration-200"
+          style={{ zIndex: 10000 }}
+          onClick={() => setShowAddOptions(false)}
+        />
+      )}
+
       {/* Desktop Sidebar */}
       <div
-        className={`hidden md:flex fixed left-0 top-0 h-screen z-[70] flex-col justify-between 
-          transition-all duration-300 ease-in-out bg-[var(--bg-primary)] text-[var(--text-primary)] group
-       w-[80px] hover:w-[270px]
-          `}
+        className={`hidden md:flex fixed left-0 top-0 h-screen flex-col justify-between 
+          transition-all duration-200 ease-in-out bg-[var(--bg-primary)] text-[var(--text-primary)] group
+          ${showAddOptions ? "w-[270px]" : "w-[80px] hover:w-[270px]"}`}
+        style={{ 
+          zIndex: showAddOptions ? 110000 : 50,
+          position: "fixed"
+        }}
       >
-        {/* Logo Section - Fixed at Top */}
         <div className="flex gap-4 px-[22px] items-center h-[100px] flex-shrink-0">
           <div className="flex-shrink-0 flex items-center justify-center w-9">
-            <Image
-              src={Logo}
-              alt="logo"
-              width={30}
-              height={30}
-              className="object-contain "
-            />
-          </div>
-          <div className={`transition-opacity duration-300 flex-shrink-0 
-            ${hideOptionNames && !activeSection ? "hidden" : "opacity-0 group-hover:opacity-100 hidden xl:block"}
-            ${activeSection ? "!block opacity-100" : ""}`}>
-            <Image
-              src={snapta}
-              alt="Snapta"
-              width={80}
-              height={32}
-              className="py-2"
-            />
+            <Image src={Logo} alt="logo" width={30} height={30} className="object-contain" />
           </div>
         </div>
 
-        {/* Menu Options - Centered/Scrollable if height is low */}
         <div className="flex-1 flex flex-col px-3 overflow-y-auto scrollbar-hide py-4">
-          <div className="my-auto flex flex-col space-y-2">
+          <div className="my-auto flex flex-col space-y-1">
             {options.map((option) => {
               const isActive =
                 activeSection === option.name ||
-                (option.route &&
-                  selectedButton === option.route) ||
+                (option.route && selectedButton === option.route) ||
                 (option.route === "/Reels" && pathname.startsWith("/Reels"));
+
+              const shouldBeBlurred = showAddOptions && !isMobile && option.name !== "Add Post";
+              const shouldBeClickable = showAddOptions && !isMobile && option.name !== "Add Post";
+
               return (
-                <button
-                  key={option.name}
-                  className="flex items-center gap-4 px-4 py-3 transition-all duration-200 w-full rounded-lg hover:bg-[var(--bg-secondary)] group/btn flex-shrink-0"
-                  onClick={() => handleButtonClick(option)}
-                >
-                  <div className="relative flex-shrink-0 w-7 h-7 flex items-center justify-center">
-                    <img
-                      src={isActive ? option.src1 : option.src}
-                      className={`w-6 h-6 object-contain transition-transform duration-200 group-hover/btn:scale-105
-                        ${!isActive
-                          ? "dark:invert dark:brightness-150 dark:grayscale dark:opacity-60 opacity-80 img-theme"
-                          : "brightness-100 opacity-100 img-theme"
-                        }`}
-                      alt={option.name}
-                    />
-                    {option.name === "Notification" && unreadNotificationCount > 0 && (
-                      <span className={`absolute top-0 right-0 w-2 h-2 bg-red-600 rounded-full border border-[var(--bg-primary)] `}></span>
-                    )}
-                  </div>
+                <div key={option.name} className="relative">
+                 <button
+  ref={option.name === "Add Post" ? addButtonRef : null}
+  className={`flex items-center gap-4 px-4 py-3 transition-all duration-150 w-full rounded-lg hover:bg-[var(--bg-secondary)] group/btn flex-shrink-0 
+    ${option.name === "Add Post" && showAddOptions ? "bg-[var(--bg-secondary)]" : ""}
+  `}
+  onClick={() => handleButtonClick(option)}
+  style={
+    shouldBeClickable && !(option.name === "Add Post" && showAddOptions)
+      ? { pointerEvents: "none", filter: "blur(2px)", opacity: 0.7 }
+      : { position: "relative", zIndex: 100 }
+  }
+>
+  <div className="relative flex-shrink-0 w-7 h-7 flex items-center justify-center">
+    <img
+      src={isActive ? option.src1 : option.src}
+      className={`w-6 h-6 object-contain transition-transform duration-150 group-hover/btn:scale-105
+        ${
+          !isActive 
+            ? "dark:invert dark:brightness-150 dark:grayscale dark:opacity-60 opacity-80 img-theme" 
+            : "brightness-100 opacity-100" // Removed img-theme here
+        }`}
+      alt={option.name}
+    />
+    {option.name === "Notification" && unreadNotificationCount > 0 && (
+      <span className="absolute top-0 right-0 w-2 h-2 bg-red-600 rounded-full border border-[var(--bg-primary)]"></span>
+    )}
+  </div>
 
-                  <span className={`font-gilroy_md text-[17px] whitespace-nowrap transition-opacity duration-300 flex-shrink-0
-  ${hideOptionNames && !activeSection ? "hidden" : "opacity-0 group-hover:opacity-100 hidden xl:block"}
-  ${activeSection ? "!block opacity-100" : ""}
+  <span className={`font-gilroy_md text-[17px] whitespace-nowrap transition-opacity duration-150 flex-shrink-0
+    ${(showAddOptions || activeSection) ? "!block opacity-100" : "opacity-0 group-hover:opacity-100 hidden xl:block"}
+    ${
+      isActive 
+        ? "text-[#6C47B7]" // Removed dark:text-white to keep it purple in both modes
+        : "text-gray-700 dark:text-gray-400"  // Removed dark:text-[var(--text-secondary)] to keep it gray in both modes
+    }`}>
+    <TextTranslate text={option.name} />
+  </span>
+</button>
 
-  ${isActive
-                      ? "text-[#6C47B7] dark:text-white "
-                      : "text-gray-700 dark:text-[var(--text-secondary)]"
-                    }`}>
-                    <TextTranslate text={option.name} />
-                  </span>
-                </button>
+                  {/* Add Post Sub-menu (Desktop) - Now with 3 options */}
+                  {option.name === "Add Post" && showAddOptions && !isMobile && (
+                    <div 
+                      ref={addOptionsRef}
+                      className="absolute left-0 top-14 w-[244px] bg-[var(--bg-primary)] rounded-[10px] shadow-2xl border border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] overflow-hidden"
+                      style={{ 
+                        zIndex: 1000000,
+                        position: "absolute",
+                        filter: "none",
+                        pointerEvents: "auto"
+                      }}
+                    >
+                      <button 
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          open("image");
+                        }}
+                        className="flex items-center justify-between w-full px-4 py-3 hover:bg-[var(--modal-color)] transition-colors border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] group"
+                      >
+                        <span className="font-gilroy_md text-[16px] text-[var(--text-primary)]">
+                          <TextTranslate text="Photo Post" />
+                        </span>
+                        <LuImagePlus className="text-2xl text-[var(--text-primary)] opacity-80" />
+                      </button>
+                      
+                      <button 
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          open("video");
+                        }}
+                        className="flex items-center justify-between w-full px-4 py-3 hover:bg-[var(--modal-color)] transition-colors border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] group"
+                      >
+                        <span className="font-gilroy_md text-[16px] text-[var(--text-primary)]">
+                          <TextTranslate text="Video/Reel" />
+                        </span>
+                        <LuVideo className="text-2xl text-[var(--text-primary)] opacity-80" />
+                      </button>
+
+                      <button 
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          open("feed");
+                        }}
+                        className="flex items-center justify-between w-full px-4 py-3 hover:bg-[var(--modal-color)] transition-colors group"
+                      >
+                        <span className="font-gilroy_md text-[16px] text-[var(--text-primary)]">
+                          <TextTranslate text="Feed" />
+                        </span>
+                        <LuFileText className="text-2xl text-[var(--text-primary)] opacity-80" />
+                      </button>
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
         </div>
 
-        {/* Profile Section - Fixed at Bottom */}
-        <div className="p-3 mb-4 flex-shrink-0" onClick={handleMyProfileRoute}>
+        {/* Profile Section */}
+        <div 
+          className="p-3 mb-4 flex-shrink-0" 
+          onClick={handleMyProfileRoute}
+          style={
+            showAddOptions && !isMobile
+              ? { pointerEvents: "none", filter: "blur(2px)", opacity: 0.7 }
+              : {}
+          }
+        >
           <div className="flex items-center gap-4 px-4 py-3 rounded-lg hover:bg-[var(--bg-secondary)] transition-all w-full cursor-pointer group/profile">
             <div className="flex-shrink-0">
-              <img
-                src={user_profile?.profile_pic}
-                className="w-7 h-7 rounded-full object-cover transition-transform duration-200 group-hover/profile:scale-105"
-                alt="profile"
-              />
+              <img src={user_profile?.profile_pic} className="w-7 h-7 rounded-full object-cover" alt="profile" />
             </div>
-            <span className={`font-semibold text-[17px] truncate transition-opacity duration-300 flex-shrink-0
-              ${hideOptionNames && !activeSection ? "hidden" : "opacity-0 group-hover:opacity-100 hidden xl:block"}
-              ${activeSection ? "!block opacity-100" : ""}`}>
+            <span className={`font-semibold text-[17px] truncate transition-opacity duration-150
+              ${(showAddOptions || activeSection) ? "!block opacity-100" : "opacity-0 group-hover:opacity-100 hidden xl:block"}`}>
               {user_profile?.username}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Top Navigation for Mobile */}
-      {!["/Message", "/Reels", "/Explore"].includes(pathname) && (
-        <div
-          className={`md:hidden fixed top-0 w-full bg-[var(--bg-primary)] shadow-md z-50 ${activeSection === "Message" ? "hidden" : ""
-            }`}
-        >
-          <div className=" sm:hidden flex justify-between px-5 py-2">
-            {/* Logo */}
+      {/* Mobile Bottom Navigation with Sub-options */}
+      {!["/Message"].includes(pathname) && (
+        <div className="md:hidden fixed bottom-0 w-full bg-[var(--bg-primary)] text-[var(--text-primary)] border-t border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] z-50">
+          <div className="flex justify-around items-center py-3 px-2 relative">
+            {options
+              .filter((option) => ["Home", "Reels", "Add Post", "Explore", "Setting"].includes(option.name))
+              .map((option) => {
+                const isActive = selectedButton === option.route || activeSection === option.name;
+                return (
+                  <div key={option.name} className="relative">
+                    <button
+                      onClick={() => handleButtonClick(option)}
+                      className="flex flex-col items-center justify-center transition-transform active:scale-90"
+                    >
+                      <img
+                        src={isActive ? option.src1 : option.src}
+                        alt={option.name}
+                        className={`w-6 h-6 object-contain transition-all duration-150 ${!isActive ? "dark:invert dark:brightness-200 opacity-100" : "brightness-100 opacity-100"}`}
+                      />
+                    </button>
+
+                    {/* Add Post Sub-menu (Mobile) - Now with 3 options */}
+                    {option.name === "Add Post" && showAddOptions && (
+                      <div 
+                        className="absolute bottom-[50px] left-1/2 -translate-x-1/2 w-[160px] bg-[var(--bg-primary)] rounded-xl shadow-xl border border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] overflow-hidden z-[999999] animate-in slide-in-from-bottom-2 fade-in duration-150"
+                        style={{ filter: "none", pointerEvents: "auto" }}
+                      >
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            open("image");
+                          }} 
+                          className="w-full px-5 py-3.5 text-sm font-gilroy_md border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] active:bg-[var(--bg-secondary)] flex justify-between items-center"
+                        >
+                          <span className="text-[var(--text-primary)]"><TextTranslate text="Photo" /></span>
+                          <LuImagePlus className="text-xl text-[var(--text-primary)]" />
+                        </button>
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            open("video");
+                          }} 
+                          className="w-full px-5 py-3.5 text-sm font-gilroy_md border-b border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] active:bg-[var(--bg-secondary)] flex justify-between items-center"
+                        >
+                          <span className="text-[var(--text-primary)]"><TextTranslate text="Video/Reel" /></span>
+                          <LuVideo className="text-xl text-[var(--text-primary)]" />
+                        </button>
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            open("feed");
+                          }} 
+                          className="w-full px-5 py-3.5 text-sm font-gilroy_md active:bg-[var(--bg-secondary)] flex justify-between items-center"
+                        >
+                          <span className="text-[var(--text-primary)]"><TextTranslate text="Feed" /></span>
+                          <LuFileText className="text-xl text-[var(--text-primary)]" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+            <div 
+              className="cursor-pointer transition-transform active:scale-90" 
+              onClick={handleMyProfileRoute}
+            >
+              {isLoading ? (
+                <div className="w-7 h-7"><RoundedShimmer /></div>
+              ) : (
+                <img src={user_profile?.profile_pic} className="rounded-full w-7 h-7 object-cover border border-transparent" alt="User Profile" />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Top Navigation for Mobile (excluding Message page) */}
+      {!["/Message", "/Reels"].includes(pathname) && (
+        <div className={`md:hidden fixed top-0 w-full bg-[var(--bg-primary)] shadow-md z-50 ${activeSection === "Message" ? "hidden" : ""}`}>
+          <div className="sm:hidden flex justify-between px-2 sm:px-5 py-2">
             <div className="flex justify-center gap-2 place-items-center">
               <img src="/assets/logo.png" alt="logo" height={40} width={30} />
-              <img
-                src="/assets/snapta.png"
-                alt="snapta"
-                width={80}
-                height={30}
-              />
+              <img src="/assets/snapta.png" alt="snapta" width={80} height={30} />
             </div>
-
-            {/* Notification and Message */}
             <div className="flex gap-4">
               {options
-                .filter((option) =>
-                  ["Notification", "Message"].includes(option.name)
-                )
+                .filter((option) => ["Notification", "Message"].includes(option.name))
                 .map((option) => {
-                  const isActive =
-                    activeSection === option.name ||
-                    selectedButton === option.route ||
-                    (option.route === "/Reels" && pathname.startsWith("/Reels"));
+                  const isActive = activeSection === option.name || selectedButton === option.route;
                   return (
-                    <button
-                      key={option.name}
-                      onClick={() => handleButtonClick(option)}
-                      className="flex flex-col items-center"
-                    >
+                    <button key={option.name} onClick={() => handleButtonClick(option)} className="flex flex-col items-center">
                       <div className="relative">
-                        <img
-                          src={isActive ? option.src1 : option.src}
-                          alt={option.name}
-                          className="w-6 h-6"
-                        />
-                        {option.name === "Notification" &&
-                          unreadNotificationCount > 0 && (
-                            <span className="absolute top-0.5 w-2 h-2 bg-red-600 rounded-full"></span>
-                          )}
+                        <img src={isActive ? option.src1 : option.src} alt={option.name} className="w-6 h-6 img-theme" />
+                        {option.name === "Notification" && unreadNotificationCount > 0 && (
+                          <span className="absolute top-0.5 w-2 h-2 bg-red-600 rounded-full"></span>
+                        )}
                       </div>
                     </button>
                   );
@@ -409,97 +573,20 @@ function Sidebar() {
           </div>
         </div>
       )}
-      {/* Bottom Navigation for Mobile */}
-      {!["/Message"].includes(pathname) && (
-        <div
-          className={`md:hidden fixed bottom-0 w-full bg-[var(--bg-primary)] text-[var(--text-primary)] border-t border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]  z-50 ${activeSection === "Message" ? "hidden" : ""
-            }`}
-        >
-          <div className="flex justify-around items-center py-3 px-2">
-            {options
-              .filter((option) =>
-                ["Home", "Reels", "Explore", "Setting"].includes(option.name)
-              )
-              .map((option) => {
-                const isActive =
-                  selectedButton === option.route ||
-                  activeSection === option.name ||
-                  (option.route === "/Reels" && pathname.startsWith("/Reels"));
-                return (
-                  <button
-                    key={option.name}
-                    onClick={() => handleButtonClick(option)}
-                    className="flex flex-col items-center justify-center transition-transform active:scale-90"
-                  >
-                    <img
-                      src={isActive ? option.src1 : option.src}
-                      alt={option.name}
-                      className={`w-6 h-6 object-contain transition-all duration-200 ${!isActive ? "dark:invert dark:brightness-200 opacity-100" : "brightness-100 opacity-100"
-                        }`}
-                    />
-                  </button>
-                );
-              })}
 
-            {/* Profile Section */}
-            <div
-              className="cursor-pointer transition-transform active:scale-90"
-              onClick={handleMyProfileRoute}
-            >
-              {isLoading ? (
-                <div className="w-7 h-7">
-                  <RoundedShimmer />
-                </div>
-              ) : (
-                <img
-                  src={user_profile?.profile_pic}
-                  className="rounded-full w-7 h-7 object-cover border border-transparent hover:border-[var(--text-primary)] transition-all   "
-                  alt="User Profile"
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Search / Notification Overlay - Fixed Overlay Mode */}
-      <div
-        className={`
-    fixed top-0 left-0 h-screen 2xl:w-[450px] w-[380px]
-    bg-[var(--bg-primary)]
-    border-r border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] 
-    /* z-100 ensures it opens ABOVE the sidebar icons as seen in your recording */
-    z-[100] 
-    transition-transform duration-300 ease-in-out
-    ${activeSection ? "translate-x-0" : "-translate-x-full"}
-  `}
+      {/* Search / Notification Overlay */}
+      <div 
+        className={`fixed top-0 left-0 h-screen 2xl:w-[484px] w-[380px] bg-[var(--bg-primary)] border-r border-[var(--border-colordark)] z-[100] transition-transform duration-200 ease-in-out ${activeSection ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="flex flex-col h-full relative">
-          {/* Header Section: Aligns the Title and Close Button on the same line */}
           <div className="flex justify-between items-center pt-6 px-6">
             <h2 className="text-[var(--text-primary)] font-gilroy_semibold font-semibold text-2xl">
               <TextTranslate text={activeSection || ""} />
             </h2>
-            <button
-              onClick={() => {
-                setActiveSection(null);
-                dispatch(clearActivePanel());
-              }}
-              className="relative group rounded-full transition-colors"
-            >
+            <button onClick={() => { setActiveSection(null); dispatch(clearActivePanel()); }} className="relative group rounded-full transition-colors">
               <RxCross2 className="text-[var(--text-primary)] text-2xl" />
-
-              {/* Tooltip */}
-              <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 
-    bg-[var(--text-primary)] text-[var(--bg-primary)] text-xs px-2 py-1  
-    opacity-0 group-hover:opacity-100 
-    transition-all duration-200 whitespace-nowrap z-50">
-                Close
-              </span>
             </button>
           </div>
-
-          {/* Content Area - Ensure Search component inside uses w-full instead of hardcoded px widths */}
           <div className="flex-1 overflow-y-auto scrollbar-hide px-6">
             {activeSection === "Notification" && <Notification />}
             {activeSection === "Search" && <Search />}
@@ -507,32 +594,9 @@ function Sidebar() {
         </div>
       </div>
 
-      {/* Transparent Click-to-Close Backdrop: Prevents interaction with background content */}
-      {activeSection && (
-        <div
-          className="fixed inset-0 z-[90] cursor-default"
-          onClick={() => {
-            setActiveSection(null);
-            dispatch(clearActivePanel());
-          }}
-        />
-      )}
-
-      {/* Transparent Click-to-Close Backdrop */}
-      {activeSection && (
-        <div
-          className="fixed inset-0  z-[90]"
-          onClick={() => {
-            setActiveSection(null);
-            dispatch(SetHideOptionNames(false));
-            dispatch(clearActivePanel());
-          }}
-        />
-      )}
-      {isAddPostModalVisible && <AddPost isOpen={true} onClose={close} />}
-
+     {/* Add Post Modal */}
+{isAddPostModalVisible && <AddPostModal />}
       {isShareStoryModalVisible && <ShareStoryUsersList />}
-
       {isTaggedPeopleModalVisible && <TaggedPeopleList />}
     </>
   );

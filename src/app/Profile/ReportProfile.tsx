@@ -11,12 +11,15 @@ import Cookies from "js-cookie";
 import { useGetMyAllFollowingQuery } from "../store/api/GetMyFollowing";
 import { ClipLoader } from "react-spinners";
 import { IoChevronForward, IoCloseOutline } from "react-icons/io5";
+import { showSuccessToast } from "../components/Toast/SuccessToast";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 
-function ReportProfile({ userId, userName }) {
+
+function ReportProfile({ userId, userName }: { userId: string; userName: string }) {
   const token = Cookies.get("Snapta_auth_token");
   const [confirmAction, setConfirmAction] = useState<string | null>(null);
-  const [report, setReport] = useState<String | null>(null);
-  const [unfollow, setUnfollow] = useState<String | null>(null);
+const [report, setReport] = useState<string | null>(null);
+const [unfollow, setUnfollow] = useState<string | null>(null);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { data: UserData, refetch } = useGetUserProfileDetailsQuery({
@@ -63,34 +66,44 @@ function ReportProfile({ userId, userName }) {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
+const [reportTextList, setReportTextList] = useState<any[]>([]);
 
-  const handleReport = () => {
-    setIsLoading(true);
-    setReport("report");
-    try {
-      const response = postData("/get_report_text", { type: "user" });
-    } catch (error: any) {
-    } finally {
-      setIsLoading(false);
-    }
-  };
-  const Report_Text = data?.all_report_text;
-  console.log("Report Text 111", Report_Text);
+const handleReport = async () => {
+  setIsLoading(true);
+  setReport("report");
+  setSelectedReportId(null); // reset selection
+
+  try {
+    const response = await postData("/get_report_text", { type: "user" });
+    setReportTextList(response?.all_report_text || []);
+  } catch (error) {
+    showErrorToast("Failed to load report options");
+  } finally {
+    setIsLoading(false);
+  }
+};
+ 
+ 
 
  const handleConfirmReport = async () => {
   if (!selectedReportId) return;
 
   try {
-    const response = await postData("/user_add_report", {
+  const response = await postData("/user_add_report", {
       to_user_id: userId,
       report_text_id: selectedReportId,
     });
-    toast.success(response?.message);
 
-    window.dispatchEvent(new Event("profileUpdated")); // ✅ ADD
+    showSuccessToast(response?.message);
+
+    window.dispatchEvent(
+      new CustomEvent("profileUpdated", {
+        detail: { type: "report" },
+      })
+    );
 
   } catch (error) {
-    toast.error("Failed to report.");
+    showErrorToast("Failed to report.", "Something went wrong.");
   }
 
   setIsDialogOpen(false);
@@ -105,16 +118,19 @@ const handleUnfollowUser = async () => {
   setUnfollow(null);
   try {
     const response = await postData("/follow", { to_user: userId });
-    toast.success(response?.message);
+    showSuccessToast(response?.message);
 
-   window.dispatchEvent(
+  window.dispatchEvent(
   new CustomEvent("profileUpdated", {
-    detail: { type: "unfollow" },
+    detail: {
+      type: "unfollow",
+      source: "external", // ✅ IMPORTANT
+    },
   })
-); // ✅ ADD
+);
 
-    refetch();
-    MyFollowingRefetch();
+    // refetch();
+    // MyFollowingRefetch();
   } catch (error: any) {}
 };
 
@@ -125,7 +141,7 @@ const handleBlockUser = async () => {
     const response = await postData("/profile_blocked", {
       block_user_id: userId,
     });
-    toast.success(response?.message);
+    showSuccessToast(response?.message);
 
    window.dispatchEvent(
   new CustomEvent("profileUpdated", {
@@ -138,6 +154,9 @@ const handleBlockUser = async () => {
     setIsLoading(false);
   }
 };
+
+
+
 useEffect(() => {
   if (confirmAction || unfollow || report || isDialogOpen) {
     document.body.style.overflow = "hidden";
@@ -153,38 +172,39 @@ useEffect(() => {
 
   return (
     <>
-      <div className="p-4 space-y-4">
-        {/* Report */}
-        <button
-          className="flex gap-3 cursor-pointer"
-          onClick={() => handleReport()}
-        >
-          <Image src={Report} alt="block" className="w-6 h-6" />
-          <p className="text-[#FF2525] font-gilroy_semibold text-base">
-            Report
-          </p>
-        </button>
+    {/* Remove p-4 from the container and use w-full */}
+<div className="flex flex-col w-full ">
+  {/* Report */}
+  <button
+    className="flex items-center w-full gap-3 px-4 py-3 transition-colors duration-200 cursor-pointer group hover:bg-red-50 dark:hover:bg-red-950/30 hover:rounded-[5px]"
+    onClick={() => handleReport()}
+  >
+    <Image src={Report} alt="report" className="w-6 h-6 transition-transform group-hover:scale-105" />
+    <p className="text-[#FF2525] font-gilroy_semibold text-base">
+      Report
+    </p>
+  </button>
 
-        {/* Block */}
-        <button
-          className="flex gap-3 cursor-pointer"
-          onClick={() => setConfirmAction("block")}
-        >
-          <Image src={Block} alt="block" className="w-6 h-6" />
-          <p className="text-[#FF2525] font-gilroy_semibold text-base">Block</p>
-        </button>
+  {/* Block */}
+  <button
+    className="flex items-center w-full gap-3 px-4 py-3 transition-colors duration-200 cursor-pointer group hover:bg-red-50 dark:hover:bg-red-950/30 hover:rounded-[5px]"
+    onClick={() => setConfirmAction("block")}
+  >
+    <Image src={Block} alt="block" className="w-6 h-6 transition-transform group-hover:scale-105" />
+    <p className="text-[#FF2525] font-gilroy_semibold text-base">Block</p>
+  </button>
 
-        {/* Unfollow */}
-        {followedUsers[userId] && (
-          <button
-            className="flex gap-3 cursor-pointer"
-            onClick={() => setUnfollow("unfollow")}
-          >
-            <Image src={Unfollow} alt="unfollow" className="w-6 h-6 img-theme" />
-            <p className="font-gilroy_md text-base text-[var(--text-primary)]">Unfollow</p>
-          </button>
-        )}
-      </div>
+  {/* Unfollow */}
+  {followedUsers[userId] && (
+    <button
+      className="flex items-center w-full gap-3 px-4 py-3 transition-colors duration-200 cursor-pointer group hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_94%)] hover:rounded-[5px]"
+      onClick={() => setUnfollow("unfollow")}
+    >
+      <Image src={Unfollow} alt="unfollow" className="w-6 h-6 img-theme transition-transform group-hover:scale-105" />
+      <p className="font-gilroy_md text-base text-[var(--text-primary)]">Unfollow</p>
+    </button>
+  )}
+</div>
 
       {/* Confirmation Dialog */}
     {confirmAction && (
@@ -194,12 +214,12 @@ useEffect(() => {
       className="bg-[var(--modal-color)] rounded-[10px] shadow-3xl w-full max-w-[420px] md:max-w-[550px] overflow-hidden animate-in fade-in zoom-in duration-200"
     >
       {/* Header */}
-      <div className="relative border-b border-[var(--border-color)] h-[50px] flex items-center justify-center">
+      <div className="relative  h-[50px] -mb-3 flex items-center justify-center">
         <button 
           onClick={() => setConfirmAction(null)}
           className="absolute left-4 text-[var(--text-primary)] hover:opacity-70 transition"
         >
-          <IoCloseOutline size={32} strokeWidth={1} />
+          {/* <IoCloseOutline size={32} strokeWidth={1} /> */}
         </button>
         <h2 className="text-[var(--text-primary)] font-medium text-[17px] mt-1">
           Block Profile
@@ -207,18 +227,18 @@ useEffect(() => {
       </div>
 
       {/* Body */}
-      <div className="p-6 text-center">
-        <h3 className="text-[var(--text-primary)] font-normal text-[16px]">
-          Are you sure you want to Block <span className="text-[var(--text-secondary)] font-semibold text-[17px] mt-1 ">
+      <div className=" text-center">
+         <h3 className="text-[var(--text-primary)] font-normal text-[16px] p-3 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
+         Are you sure you want to Block <span className="text-[var(--text-secondary)] font-semibold text-[17px] mt-1 ">
           "{userName}"
         </span>
         </h3>
         
 
         {/* Actions */}
-        <div className="flex gap-4 mt-6 justify-center">
+        <div className="flex gap-4  p-4 justify-center">
           <button
-            className="px-10 py-2 rounded-xl text-[var(--text-primary)] font-medium border border-[var(--border-color)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] transition"
+            className="px-10 py-2 rounded-xl text-[var(--text-primary)] font-medium border border-[var(--border-colordark)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] transition"
             onClick={() => setConfirmAction(null)}
           >
             Cancel
@@ -249,12 +269,12 @@ useEffect(() => {
       className="bg-[var(--modal-color)] rounded-[10px] shadow-3xl w-full max-w-[420px] md:max-w-[550px] overflow-hidden animate-in fade-in zoom-in duration-200"
     >
       {/* Header */}
-      <div className="relative border-b border-[var(--border-color)] h-[50px] flex items-center justify-center">
+      <div className="relative  h-[50px] -mb-3 flex items-center justify-center">
         <button 
           onClick={() => setUnfollow(null)}
           className="absolute left-4 text-[var(--text-primary)] hover:opacity-70 transition"
         >
-          <IoCloseOutline size={32} strokeWidth={1} />
+          {/* <IoCloseOutline size={32} strokeWidth={1} /> */}
         </button>
         <h2 className="text-[var(--text-primary)] font-medium text-[17px] mt-1">
           Unfollow Profile
@@ -262,8 +282,8 @@ useEffect(() => {
       </div>
 
       {/* Body */}
-      <div className="p-6 text-center">
-        <h3 className="text-[var(--text-primary)] font-normal text-[16px]">
+      <div className=" text-center">
+        <h3 className="text-[var(--text-primary)] font-normal text-[16px] p-3 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
           Are you sure you want to Unfollow   <span className="text-[var(--text-secondary)] font-semibold text-[17px] mt-1 ">
           "{userName}" ?
         </span>
@@ -271,9 +291,9 @@ useEffect(() => {
       
 
         {/* Actions */}
-        <div className="flex gap-4 mt-6 justify-center">
+        <div className="flex gap-4  p-4 justify-center">
           <button
-            className="px-10 py-2 rounded-xl text-[var(--text-primary)] font-medium border border-[var(--border-color)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] transition"
+            className="px-10 py-2 rounded-xl text-[var(--text-primary)] font-medium border border-[var(--border-colordark)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] transition"
             onClick={() => setUnfollow(null)}
           >
             Cancel
@@ -314,7 +334,7 @@ useEffect(() => {
                 Report Profile
               </h2>
             </div>
-            <div className="px-4 pt-4 pb-2 border-b border-[var(--border-color)]">
+            <div className="px-4 pt-4 pb-2 border-b border-[var(--border-colordark)]">
               <h3 className="text-[var(--text-primary)] font-medium text-[16px]">
                 Why are you reporting this profile?
               </h3>
@@ -325,14 +345,14 @@ useEffect(() => {
                   <ClipLoader color="var(--text-primary)" size={25} />
                 </div>
               ) : (
-                Report_Text?.map((report, index) => (
+               reportTextList?.map((report) => (
                   <button
                     key={report.id}
                     onClick={() => {
                       setSelectedReportId(report.id);
                       setIsDialogOpen(true);
                     }}
-                    className="w-full flex items-center justify-between px-4 border-b border-[var(--border-color)] py-4 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] text-left"
+                    className="w-full flex items-center justify-between px-4 border-b border-[var(--border-colordark)] py-4 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] text-left"
                   >
                     <span className="text-[var(--text-primary)] text-[15px] font-normal">
                       {report.text}
@@ -353,28 +373,28 @@ useEffect(() => {
       className="bg-[var(--modal-color)] rounded-[10px] shadow-3xl w-full max-w-[420px] md:max-w-[550px] overflow-hidden animate-in fade-in zoom-in duration-200"
     >
       {/* Header */}
-      <div className="relative border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] h-[50px] flex items-center justify-center">
+      <div className="relative  h-[50px] flex items-center justify-center">
         <button
           onClick={() => setIsDialogOpen(false)}
           className="absolute left-4 text-[var(--text-primary)] hover:opacity-70"
         >
-          <IoCloseOutline size={32} strokeWidth={1} />
+          {/* <IoCloseOutline size={32} strokeWidth={1} /> */}
         </button>
-        <h2 className="text-[var(--text-primary)] font-medium text-[17px] mt-1">
+        <h2 className="text-[var(--text-primary)] font-medium text-[17px] mt-1 -mb-2">
           Report Confirmation
         </h2>
       </div>
 
       {/* Body */}
-      <div className="p-6 text-center">
-        <p className="text-[var(--text-primary)] font-medium text-[16px]">
-          Are you sure you want to report this user?
-        </p>
+      <div className=" text-center ">
+       <h3 className="text-[var(--text-primary)] font-normal text-[16px] p-3 -mt-2 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
+            Are you sure you want to report this user?
+        </h3>
         
         {/* Actions */}
-        <div className="flex gap-4 mt-6 justify-center">
+        <div className="flex gap-4  p-4 justify-center">
           <button
-            className="px-10 py-2 rounded-xl text-[var(--text-primary)] font-medium border border-[var(--border-color)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] transition"
+            className="px-10 py-2 rounded-xl text-[var(--text-primary)] font-medium border border-[var(--border-colordark)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] transition"
             onClick={() => setIsDialogOpen(false)}
           >
             Cancel

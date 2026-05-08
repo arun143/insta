@@ -1,15 +1,16 @@
 "use client";
 import React, { useState } from "react";
 import { showModal } from "../store/Slice/modalSlice";
-import { setMenuType } from "../store/Slice/ReelIdSlice";
+import { setMenuType, setReelId } from "../store/Slice/ReelIdSlice";
 import { useAppDispatch, useAppSelector } from "../hooks/hooks";
 import ShareMenu from "./ShareMenu";
-import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
+import { showSuccessToast } from "../components/Toast/SuccessToast";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 
 export default function MoreMenu({ onClose }: { onClose: () => void }) {
   const dispatch = useAppDispatch();
-  const { id: currentReelId, currentMenu } = useAppSelector((state) => state.ReelId);
+  const { id: currentReelId, currentMenu, username, user_id } = useAppSelector((state) => state.ReelId);
   const [isSwitching, setIsSwitching] = useState(false);
   const router = useRouter();
 
@@ -29,9 +30,9 @@ export default function MoreMenu({ onClose }: { onClose: () => void }) {
         document.execCommand("copy");
         document.body.removeChild(textarea);
       }
-      toast.success("Link copied!");
+      showSuccessToast("Link copied!", "You can now share it anywhere.");
     } catch (err) {
-      toast.error("Failed to copy link.");
+      showErrorToast("Failed to copy link.", "Something went wrong.");
     }
     onClose();
   };
@@ -46,6 +47,27 @@ export default function MoreMenu({ onClose }: { onClose: () => void }) {
     onClose();
   };
 
+  const handleBlock = () => {
+    // ✅ Make sure username and user_id are set in Redux before opening BlockModal
+    console.log("Opening BlockModal for user:", username, user_id);
+    
+    if (username && user_id) {
+      // Set the username and user_id again to ensure they are in Redux
+      dispatch(
+        setReelId({
+          id: user_id,
+          username: username,
+          share_count: 0,
+          profile_pic: "",
+          user_id: user_id,
+        })
+      );
+    }
+    
+    dispatch(showModal("BlockConfirmation"));
+    onClose();
+  };
+
   const handleOpenShare = () => {
     setIsSwitching(true);
     setTimeout(() => {
@@ -55,7 +77,6 @@ export default function MoreMenu({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    /* Background updated to bg-primary and border to border-color variable */
     <div className="relative w-[240px] bg-[var(--modal-color)] rounded-xl overflow-hidden shadow-2xl border border-[var(--border-color)] transition-all duration-300 ease-in-out">
       
       {/* Container for More Menu */}
@@ -65,28 +86,33 @@ export default function MoreMenu({ onClose }: { onClose: () => void }) {
             isSwitching ? "animate-slide-out-left" : "animate-slide-in-left"
           }`}
         >
-          {/* Hover uses color-mix for the 5% shade effect */}
           <button 
             onClick={handleReport} 
             className="w-full text-left px-4 sm:py-4 py-3 text-[#FF3040] text-sm hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] transition-colors"
           >
             Report
           </button>
+          {/* <button 
+            onClick={handleBlock} 
+            className="w-full text-left px-4 sm:py-4 py-3 text-[#FF3040] text-sm hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] transition-colors"
+          >
+            Block
+          </button> */}
           <button 
             onClick={handleGoToPost} 
-            className="w-full text-left px-4 sm:py-4 py-3 text-[var(--text-primary)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] text-sm transition-colors   "
+            className="w-full text-left px-4 sm:py-4 py-3 text-[var(--text-primary)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] text-sm transition-colors"
           >
             Go to post
           </button>
           <button 
             onClick={handleOpenShare} 
-            className="w-full text-left px-4 sm:py-4 py-3 text-[var(--text-primary)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] text-sm transition-colors   "
+            className="w-full text-left px-4 sm:py-4 py-3 text-[var(--text-primary)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] text-sm transition-colors"
           >
             Share to...
           </button>
           <button 
             onClick={handleCopyLink} 
-            className="w-full text-left px-4 sm:py-4 py-3 text-[var(--text-primary)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] text-sm transition-colors   "
+            className="w-full text-left px-4 sm:py-4 py-3 text-[var(--text-primary)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] text-sm transition-colors"
           >
             Copy link
           </button>

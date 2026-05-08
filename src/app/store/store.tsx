@@ -26,7 +26,7 @@ import { getAllHashtag } from './api/getTrendingHashtag'
 import { getAllLanguage } from './api/useFetchLanguageList';
 import { languageTextApi } from "./api/useFetchDefaultLanguageTextList";
 import  tagUserSlice from './Slice/tagUsersSlice'
-
+import reportReducer from "./Slice/ReportSlice";
 
 // All Slice Files
 import mobileSlice from './Slice/MobileNumber'
@@ -57,7 +57,10 @@ import hideOptionSlice from './Slice/hideOptionSlice'
 import notificationSlice from './Slice/notificationMessage'
 import LanguageTextListSlice from './Slice/LanguageTextListSlice'
 import followStatsSlice from './Slice/MyFollowingSlice'
-
+import AddPostSlice from './Slice/AddPostSlice'
+import viewedUserReducer from './Slice/ViewedUserSlice';
+import viewOnlyReducer from './Slice/ViewOnlySlice';
+// ✅ Fix the Dispatch type export
 export const store = configureStore({
     reducer: {
         // All slice
@@ -90,7 +93,11 @@ export const store = configureStore({
         language: LanguageTextListSlice,
         following: followStatsSlice,
         tagUsers: tagUserSlice,
-
+        addPost: AddPostSlice, // ✅ Correctly added
+        viewedUser: viewedUserReducer,
+        report: reportReducer,
+        viewOnly: viewOnlyReducer,
+        
 
         // All API methods
         [sendOtp.reducerPath]: sendOtp.reducer,
@@ -121,14 +128,7 @@ export const store = configureStore({
 
     middleware: (getDefaultMiddleware) =>
         getDefaultMiddleware({
-            serializableCheck: {
-                // Ignore these action types
-                ignoredActions: ['file/setFile'],
-                // Ignore these field paths in all actions
-                ignoredActionPaths: ['payload'],
-                // Ignore these paths in the state
-                ignoredPaths: ['file.selectedFile'],
-            },
+            serializableCheck: false
         })
         .concat(sendOtp.middleware)
         .concat(sendEmailOtp.middleware)
@@ -158,5 +158,4 @@ export const store = configureStore({
 })
 
 export type RootState = ReturnType<typeof store.getState>;
-export type AppDispatch = typeof store.dispatch
-export type Dispatch = typeof store.getState
+export type AppDispatch = typeof store.dispatch;

@@ -155,7 +155,7 @@ const ReelImagePattern = () => {
   const renderItem = (item: ItemType) => (
     <div
       key={item.id}
-      className={`relative overflow-hidden rounded mb-0.5 group cursor-pointer ${
+      className={`relative overflow-hidden rounded mb-[2px] group cursor-pointer ${
         item.type === "reel" ? "sm:h-[500px]" : "sm:h-[300px] md:h-[350px] h-[calc(100vw/3)]"
       }`}
       onClick={() => handleItemClick(items.findIndex(i => i.id === item.id))}
@@ -202,7 +202,7 @@ const ReelImagePattern = () => {
                       <TextTranslate text="Explore "/>
                     </h2>
         {isInitialLoading ? (
-          <div className="grid grid-cols-3 gap-0.5">
+          <div className="grid grid-cols-3 gap-[2px]">
             <div>{renderShimmerColumn()}</div>
             <div>{renderShimmerColumn()}</div>
             <div>{renderShimmerColumn()}</div>
@@ -216,7 +216,7 @@ const ReelImagePattern = () => {
           </div>
         ) : (
           <InfiniteScroll dataLength={items.length} next={() => fetchData(page)} hasMore={hasMore} loader={null}>
-            <div className="grid grid-cols-3 gap-0.5">
+            <div className="grid grid-cols-3 gap-[2px]">
               <div>{layout.col1.map(renderItem)} {isFetchingMore && renderShimmerColumn()}</div>
               <div>{layout.col2.map(renderItem)} {isFetchingMore && renderShimmerColumn()}</div>
               <div>{layout.col3.map(renderItem)} {isFetchingMore && renderShimmerColumn()}</div>
@@ -231,7 +231,7 @@ const ReelImagePattern = () => {
           {currentIndex !== null && currentIndex > 0 && (
             <button
               onClick={(e) => { e.stopPropagation(); goPrev(); }}
-              className="absolute left-6 top-1/2 -translate-y-1/2 z-[110] bg-white/30 hover:bg-white/40 text-white p-4 rounded-full "
+              className="absolute left-6 top-1/2 -translate-y-1/2 z-[110] bg-black/30 hover:bg-black/40 dark:bg-white/30 dark:hover:bg-white/40 text-white p-4 rounded-full "
             >
               <FiChevronLeft size={30} />
             </button>
@@ -259,7 +259,7 @@ const ReelImagePattern = () => {
           {(currentIndex !== null && (currentIndex < items.length - 1 || hasMore)) && (
             <button
               onClick={(e) => { e.stopPropagation(); goNext(); }}
-              className="absolute right-6 top-1/2 -translate-y-1/2 z-[110] bg-white/30 hover:bg-white/40 text-white p-4 rounded-full "
+              className="absolute right-6 top-1/2 -translate-y-1/2 z-[110] bg-black/30 hover:bg-black/40 dark:bg-white/30 dark:hover:bg-white/40 text-white p-4 rounded-full "
             >
               <FiChevronRight size={30} />
             </button>

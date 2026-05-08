@@ -3,6 +3,8 @@ import React,{useState} from "react"
 import toast from "react-hot-toast";
 import Cookies from "js-cookie";
 import Image from 'next/image'
+import { showSuccessToast } from "@/app/components/Toast/SuccessToast";
+import { showErrorToast } from "@/app/components/Toast/ErrorToast";
 
 function AddHighlight({onClose}) 
 {
@@ -31,10 +33,10 @@ function AddHighlight({onClose})
             });
         
             const responseData = await response.json();
-            toast.success(responseData?.message);
+            showSuccessToast(responseData?.message);
             onClose();
           } catch(error){
-            toast.error(response?.message?.error)
+            showErrorToast(response?.message?.error)
           }
     }
 

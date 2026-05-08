@@ -13,6 +13,8 @@ import Cookies from "js-cookie";
 import { useGetUserProfileDetailsQuery } from "@/app/store/api/GetUserProfileDetails";
 import { ClipLoader } from "react-spinners";
 import TextTranslate from "@/app/utils/TextTranslate";
+import { showErrorToast } from "@/app/components/Toast/ErrorToast";
+import { showSuccessToast } from "@/app/components/Toast/SuccessToast";
 
 function OtpForm() {
   const [sendOTP] = useSendOTPMutation();
@@ -65,7 +67,7 @@ function OtpForm() {
 
     if (email == "") {
       if (otpCode.length !== 4) {
-        toast.error("Please enter a valid 4-digit OTP.");
+       showErrorToast("Please enter a valid 4-digit OTP.");
         return;
       }
 
@@ -75,7 +77,7 @@ function OtpForm() {
 
     if (mobile == "") {
       if (otpCode.length !== 4) {
-        toast.error("Please enter a valid 4-digit OTP.");
+        showErrorToast("Please enter a valid 4-digit OTP.");
         return;
       }
       payload = { email: email, otp: otpCode };
@@ -87,7 +89,7 @@ function OtpForm() {
       Cookies.set("USERID", response?.user_id);
 
       if (response?.response_code === "0") {
-        toast.error("Not valid OTP");
+        showErrorToast("Not valid OTP");
       } else if (
         response?.first_name === "" &&
         response?.response_code === "1"
@@ -95,10 +97,10 @@ function OtpForm() {
         router.push("/Signup");
       } else {
         window.location.replace("/Home")
-        toast.success(response?.message);
+        showSuccessToast(response?.message);
       }
     } catch (error: any) {
-      toast.error(error?.data?.message || "Failed to send OTP.");
+      showErrorToast(error?.data?.message || "Failed to send OTP.");
       console.error("OTP Sending Error:", error);
     }
   };
@@ -126,10 +128,10 @@ function OtpForm() {
             mobile: mobile,
             country_code: country_code,
           });
-          toast.success("OTP Resent Successfully!");
+          showSuccessToast("OTP Resent Successfully!" , "Please check your inbox.");
         } else {
           await sendEmailOTP({ email: email });
-          toast.success("OTP Resent Successfully");
+          showSuccessToast("OTP Resent Successfully" , "Please check your inbox.");
         }
       } catch (error: any) {}
     }
@@ -207,7 +209,7 @@ function OtpForm() {
                   value={value}
                   maxLength={1}
                   disabled={loading}
-                  className={`border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] bg-[var(--modal-color)] text-[var(--text-primary)] rounded-xl w-12 h-12 sm:w-14 sm:h-14 text-center text-xl font-bold font-gilroy_md focus:border-[#6C47B7] focus:ring-1 focus:ring-[#6C47B7] outline-none transition-all ${
+                  className={`border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] bg-[var(--modal-color)] text-[var(--text-primary)] rounded-xl w-12 h-12 sm:w-14 sm:h-14 text-center text-xl font-medium font-gilroy_md focus:border-[#6C47B7] focus:ring-1 focus:ring-[#6C47B7] outline-none transition-all ${
                     loading ? "opacity-70 cursor-not-allowed" : ""
                   }`}
                   onChange={(e) => {

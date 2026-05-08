@@ -22,6 +22,9 @@ import SharePostUsersList from "./SharePost";
 import { setUserId } from "@/app/store/Slice/SetUserIdForChatOpen";
 import { setHashtagName } from "@/app/store/Slice/hashtagIdSlice";
 import TextTranslate from "@/app/utils/TextTranslate";
+import LikeModal from "../../Explore/LikeModal";
+import { showSuccessToast } from "@/app/components/Toast/SuccessToast";
+import { showErrorToast } from "@/app/components/Toast/ErrorToast";
 
 function Post() {
   const token = Cookies.get("Snapta_auth_token");
@@ -52,7 +55,9 @@ function Post() {
   const router = useRouter();
   const isRefetchingAfterPost = useRef(false);
   const isFetchingRef = useRef(false);
-
+  const isLikeModalVisible = useAppSelector(
+    (state) => state.modals.LikeModal
+  );
   // Refetch posts after adding new post
   useEffect(() => {
     if (!isAddPostModalVisible && isRefetchingAfterPost.current) {
@@ -103,30 +108,32 @@ function Post() {
     }
   };
 
-  function handleHashtagRoute(name: string) {
-    dispatch(setHashtagName({ hashtagName: name }));
-    router.push("/Hashtag");
-  }
+function handleHashtagRoute(name: string) {
+  // Remove any # symbol if present and encode for URL
+  const cleanHashtag = name.replace(/^#/, '');
+  dispatch(setHashtagName({ hashtagName: cleanHashtag }));
+  router.push(`/Hashtag/${encodeURIComponent(cleanHashtag)}`);
+}
   // to setHahstag name
-  const renderTextWithHashtags = (text: string) => {
-    const parts = text.split(/(#\w+)/g); // keeps hashtags
+const renderTextWithHashtags = (text: string) => {
+  const parts = text.split(/(#\w+)/g); // keeps hashtags
 
-    return parts.map((part, i) => {
-      if (/#\w+/.test(part)) {
-        return (
-          <span
-            key={i}
-            onClick={() => handleHashtagRoute(part.slice(1))}
-            className="text-[#452B7A] dark:text-[var(--text-secondary)] cursor-pointer"
-          >
-            {part}
-          </span>
-        );
-      } else {
-        return <span key={i}>{part}</span>;
-      }
-    });
-  };
+  return parts.map((part, i) => {
+    if (/#\w+/.test(part)) {
+      return (
+        <span
+          key={i}
+          onClick={() => handleHashtagRoute(part.slice(1))} // Remove # and pass hashtag name
+          className="text-[#452B7A] dark:text-[var(--text-secondary)] cursor-pointer hover:underline"
+        >
+          {part}
+        </span>
+      );
+    } else {
+      return <span key={i}>{part}</span>;
+    }
+  });
+};
 
   // Fetch first page on mount
   useEffect(() => {
@@ -161,7 +168,7 @@ function Post() {
       (entries) => {
         let found = false;
         entries.forEach((entry) => {
-          const index = Number(entry.target.dataset.index);
+           const index = Number((entry.target as HTMLElement).dataset.index);
           const isVideo = videoRefs.current[index] instanceof HTMLVideoElement;
 
           // To view reel
@@ -213,7 +220,7 @@ function Post() {
       if (!ref || !(ref instanceof HTMLVideoElement)) return;
 
       if (index === activeIndex && !isReelDetailOpen) {
-        ref.play().catch(() => {});
+        ref.play().catch(() => { });
         ref.muted = isMuted;
         ref.volume = isMuted ? 0 : 1.0;
       } else {
@@ -262,46 +269,114 @@ function Post() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleUsernameClick = (userId: string) => {
-    setSelectedUserId(userId);
-    dispatch(setUserId(userId));
-    router.push("/Profile");
-  };
-
+ const handleUsernameClick = (username: string) => {
+  router.push(`/Profile/${username}`);
+};
   const [savedPosts, setSavedPosts] = useState<PostReel[]>([]);
 
-  const handleLikePost = async (postId: string) => {
+ const handleLikePost = async (postId: string) => {
+    // 1. Find the current state to determine the message
+    const targetItem = items.find((r) => r.post_id === postId);
+    if (!targetItem) return;
+
+    const isCurrentlyLiked = targetItem.is_liked === "1";
+    const successMessage = isCurrentlyLiked ? "Post Unliked" : "Post Liked";
+    
+    // Dynamic subline for likes
+    const successSubline = isCurrentlyLiked 
+      ? "Like removed from this post." 
+      : "You liked this post.";
+
+    // 2. Optimistic UI Update
     setItems((prev) =>
       prev.map((r) =>
         r.post_id === postId
           ? {
-              ...r,
-              is_liked: r.is_liked === "1" ? "0" : "1",
-              total_like:
-                r.is_liked === "1"
-                  ? String(Number(r.total_like) - 1)
-                  : String(Number(r.total_like) + 1),
-            }
+            ...r,
+            is_liked: r.is_liked === "1" ? "0" : "1",
+            total_like:
+              r.is_liked === "1"
+                ? String(Math.max(0, Number(r.total_like) - 1))
+                : String(Number(r.total_like) + 1),
+          }
           : r
       )
     );
-    toast.success("Post like updated");
-    await postData("/like_post", { post_id: postId });
+
+    try {
+      // 3. API Call
+      await postData("/like_post", { post_id: postId });
+
+      // 4. Show custom Snapta Success Toast with subline
+      showSuccessToast(successMessage, successSubline);
+
+    } catch (error) {
+      // 5. Revert UI on failure (Rollback)
+      setItems((prev) =>
+        prev.map((r) =>
+          r.post_id === postId
+            ? {
+              ...r,
+              is_liked: isCurrentlyLiked ? "1" : "0",
+              total_like: targetItem.total_like,
+            }
+            : r
+        )
+      );
+
+      // Show custom Snapta Error Toast with subline
+      showErrorToast("Failed to update like", "Something went wrong.");
+    }
   };
 
   const handleBookmarkPost = async (postId: string, postType: string) => {
+    // 1. Find the target item to determine current status
+    const targetItem = items.find((r) => r.post_id === postId);
+    if (!targetItem) return;
+
+    const isCurrentlyBookmarked = targetItem.is_bookmark === "1";
+    const successMessage = isCurrentlyBookmarked ? "Post Unsaved" : "Post Saved";
+
+    // Dynamic subline for bookmarks
+    const successSubline = isCurrentlyBookmarked 
+      ? "Removed from your bookmarks." 
+      : "Added to your bookmarks.";
+
+    // 2. Optimistic UI Update
     setItems((prev) =>
       prev.map((r) =>
         r.post_id === postId
           ? {
-              ...r,
-              is_bookmark: r.is_bookmark === "1" ? "0" : "1",
-            }
+            ...r,
+            is_bookmark: r.is_bookmark === "1" ? "0" : "1",
+          }
           : r
       )
     );
-    toast.success("Bookmarked Post");
-    await postData("/bookmark_post", { post_id: postId, type: postType });
+
+    try {
+      // 3. API Call
+      await postData("/bookmark_post", { post_id: postId, type: postType });
+
+      // 4. Show custom Snapta Success Toast with subline
+      showSuccessToast(successMessage, successSubline);
+
+    } catch (error) {
+      // 5. Revert UI on failure (Rollback)
+      setItems((prev) =>
+        prev.map((r) =>
+          r.post_id === postId
+            ? {
+              ...r,
+              is_bookmark: isCurrentlyBookmarked ? "1" : "0",
+            }
+            : r
+        )
+      );
+
+      // Show custom Snapta Error Toast with subline
+      showErrorToast("Failed to update bookmark", "Something went wrong.");
+    }
   };
 
   const MyUserId = Cookies.get("USERID");
@@ -316,23 +391,59 @@ function Post() {
     }
   };
 
-  const handleLikeReel = async (reelId: string) => {
+const handleLikeReel = async (reelId: string) => {
+    // 1. Find the target reel to check current status
+    const targetReel = items.find((r) => r.post_id === reelId);
+    if (!targetReel) return;
+
+    const isCurrentlyLiked = targetReel.is_liked === "1";
+    const successMessage = isCurrentlyLiked ? "Reel Unliked" : "Reel Liked";
+    
+    // Dynamic subline for reel likes
+    const successSubline = isCurrentlyLiked 
+      ? "Like removed from this reel." 
+      : "You liked this reel.";
+
+    // 2. Optimistic UI Update
     setItems((prev) =>
       prev.map((r) =>
         r.post_id === reelId
           ? {
-              ...r,
-              is_liked: r.is_liked === "1" ? "0" : "1",
-              total_like:
-                r.is_liked === "1"
-                  ? String(Number(r.total_like) - 1)
-                  : String(Number(r.total_like) + 1),
-            }
+            ...r,
+            is_liked: r.is_liked === "1" ? "0" : "1",
+            total_like:
+              r.is_liked === "1"
+                ? String(Math.max(0, Number(r.total_like) - 1))
+                : String(Number(r.total_like) + 1),
+          }
           : r
       )
     );
-    toast.success("Reel like updated");
-    await postData("/like_reel", { reel_id: reelId });
+
+    try {
+      // 3. API Call
+      await postData("/like_reel", { reel_id: reelId });
+
+      // 4. Show custom Snapta Success Toast with subline
+      showSuccessToast(successMessage, successSubline);
+
+    } catch (error) {
+      // 5. Revert UI on failure (Rollback)
+      setItems((prev) =>
+        prev.map((r) =>
+          r.post_id === reelId
+            ? {
+              ...r,
+              is_liked: isCurrentlyLiked ? "1" : "0",
+              total_like: targetReel.total_like,
+            }
+            : r
+        )
+      );
+
+      // Show custom Snapta Error Toast with subline
+      showErrorToast("Failed to update like", "Something went wrong.");
+    }
   };
 
   const [selectedVideo, setSelectedVideo] = useState<{
@@ -399,6 +510,24 @@ function Post() {
     setOpenDelete(null);
   };
 
+  // Double click liking
+  const [likedAnimation, setLikedAnimation] = useState<string | null>(null);
+  const handleDoubleTapLike = async (postId: string, isLiked: string) => {
+    // Only trigger if not already liked
+    if (isLiked === "1") return;
+
+    setLikedAnimation(postId);
+
+    setTimeout(() => {
+      setLikedAnimation(null);
+    }, 900);
+
+    handleLikePost(postId);
+  };
+
+  const [currentImageIndices, setCurrentImageIndices] = useState<Record<string, number>>({});
+
+  const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   return (
     <>
       {isInitialLoading ? (
@@ -408,326 +537,471 @@ function Post() {
           {items?.length > 0 ? (
             <>
               {items?.map((post, index) => (
-            <div
-              key={index}
-              ref={(el) => (itemRefs.current[index] = el)}
-              data-index={index}
-              className="mt-5 py-4 sm:mx-0 md:rounded-[10px] mb-5 sm:mb-0 bg-[var(--bg-primary)] dark:border  dark:border-[color-mix(in_srgb,var(--border-color),white_07%)] transition-colors duration-200"
-               style={{
-        boxShadow: "0px 4px 20px 0px rgba(0, 0, 0, 0.08), 0px 0px 10px 0px rgba(255, 255, 255, 0.02)"
-      }} 
-            >
-              <div className="flex justify-between sm:px-5 px-3">
-                <div className="flex place-items-center">
-                  <div className="w-12 h-12 rounded-full overflow-hidden border border-[var(--border-color)]">
-                    <img
-                      src={post.profile_pic}
-                      alt="profile"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="px-3 flex flex-col place-items-start">
-                    <button
-                      onClick={() => handleUsernameClick(post.user_id)}
-                      className=""
-                    >
-                      <h2 className="text-base font-gilroy_semibold text-[var(--text-primary)] font-semibold">
-                        {post.username}
-                      </h2>
-                    </button>
-                    <p className="text-[13px] text-[var(--text-secondary)] font-gilroy_md ">
-                      {post.location}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="relative flex items-center">
-                  <p className="text-[var(--text-secondary)] text-[13px] font-gilroy_md ">
-                    {timeAgo(post.created_at)}
-                  </p>
-                  <button
-                    onClick={() => handlePopup(post.post_id, post.user_id)}
-                    className="p-1 hover:opacity-70 transition-opacity"
-                  >
-                    <img src="/assets/dots.png" className="w-6 h-6 img-theme" />
-                  </button>
-
-                  {openReport === post.post_id && (
-                    <div
-                      className="absolute sm:left-5 right-3 top-8 z-[999] bg-[var(--modal-color)] shadow-xl rounded-xl p-2 w-48 border border-[var(--border-color)]"
-                      ref={reportRef}
-                    >
-                      <ReportPost
-                        postId={post.post_id}
-                        postType={post.post_type}
-                        onClose={() => setOpenReport(null)}
-                      />
-                    </div>
-                  )}
-
-                  {openDelete === post.post_id && (
-                    <div
-                      className="absolute left-5 top-8 z-[999] bg-[var(--modal-color)] shadow-xl rounded-xl p-2 w-48 border border-[var(--border-color)]"
-                      ref={deleteRef}
-                    >
-                      <DeletePost
-                        postId={post.post_id}
-                        postType={post.post_type}
-                        onClose={() => setOpenDelete(null)}
-                        onDelete={() => handleDeletePost(post.post_id)}
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="sm:px-5 py-2">
-                {post.post_type === "reel" ? (
-                  <div className="w-full sm:h-[600px] sm:rounded-[10px] overflow-hidden relative bg-[var(--bg-primary)]">
-                    <video
-                      ref={(el) => {
-                        videoRefs.current[index] = el;
-                        postRefs.current[index] = el;
-                      }}
-                      data-index={index}
-                      loop
-                      muted={isMuted}
-                      playsInline
-                      className="w-full h-full object-cover cursor-pointer"
-                      onClick={() =>
-                        handleVideoClick(
-                          post.post_id,
-                          post.post_image[0]?.url,
-                          index
-                        )
-                      }
-                    >
-                      <source src={post.post_image[0]?.url} type="video/mp4" />
-                      Your browser does not support the video tag.
-                    </video>
-
-                    <img
-                      src="/assets/reel_icon.png"
-                      alt="reel_icon"
-                      height={10}
-                      width={10}
-                      className="absolute sm:top-6 sm:right-6 top-5 right-3 w-6 h-6"
-                    />
-
-                    <button
-                      className="absolute bottom-6 right-6 bg-black/40 backdrop-blur-md rounded-full p-2.5 hover:bg-black/60 transition-colors"
-                      onClick={() => handleMuteToggle()}
-                    >
-                      <img
-                        src={
-                          isMuted ? "/assets/muted.png" : "/assets/unmuted.png"
-                        }
-                        alt="mute_unmute"
-                        width={20}
-                        height={20}
-                      />
-                    </button>
-
-                    {post?.tag_user_list?.length > 0 && (
-                      <button
-                        className="absolute bottom-2 left-3 bg-black/40 backdrop-blur-md rounded-full p-2.5 hover:bg-black/70 transition-colors"
-                        onClick={() => open(post.post_id)}
-                      >
+                <div
+  key={index}
+  ref={(el) => {
+    itemRefs.current[index] = el;
+  }}
+  data-index={index}
+  className="mt-5 py-4 sm:mx-0 md:rounded-[10px] mb-5 sm:mb-0 bg-[var(--bg-primary)] dark:border dark:border-[color-mix(in_srgb,var(--border-color),white_07%)] transition-colors duration-200"
+  style={{
+    boxShadow: "0px 4px 20px 0px rgba(0, 0, 0, 0.08), 0px 0px 10px 0px rgba(255, 255, 255, 0.02)"
+  }}
+>
+                  <div className="flex justify-between sm:px-4 px-3">
+                    <div className="flex place-items-center">
+                      <div className="w-12 h-12 rounded-full overflow-hidden border border-[var(--border-color)]">
                         <img
-                          src="/assets/TagPeopleIcon.png"
-                          alt="tagPeople"
-                          width={15}
-                          height={15}
+                          src={post.profile_pic}
+                          alt="profile"
+                          className="w-full h-full object-cover"
                         />
-                      </button>
-                    )}
+                      </div>
+                      <div className="px-3 flex flex-col place-items-start">
+                       <button
+  onClick={() => handleUsernameClick(post.username)} // Changed: pass username instead of user_id
+  className=""
+>
+  <h2 className="text-base font-gilroy_semibold text-[var(--text-primary)] font-semibold">
+    {post.username}
+  </h2>
+</button>
+                        <p className="text-[13px] text-[var(--text-secondary)] font-gilroy_md ">
+                          {post.location}
+                        </p>
+                      </div>
+                    </div>
 
-                    {activeTaggedPostId === post.post_id &&
-                      isPostTagPeopleModalVisible && (
-                        <div
-                          className="absolute left-6 bottom-[75px] z-20"
-                          ref={modalRef}
-                        >
-                          <TaggedPeopleInPostList />
-                        </div>
-                      )}
-                  </div>
-                ) : post.post_image?.length > 0 ? (
-                  <div className="w-full sm:h-[500px] sm:rounded-[10px] overflow-hidden relative bg-[var(--bg-primary)]">
-                    <img
-                      src={post.post_image[0]?.url}
-                      ref={(el) => (postRefs.current[index] = el)}
-                      alt="post"
-                      data-index={index}
-                      className="w-full h-full object-cover cursor-pointer"
-                      onClick={() =>
-                        handleImageClick(
-                          post.post_id,
-                          post.post_image.map((img) => img.url)
-                        )
-                      }
-                    />
-
-                    {post.post_image?.length > 1 && (
-                      <img
-                        src="/assets/Multiple_Post.png"
-                        alt="multiple_post"
-                        className="absolute top-6 right-6 w-5 h-5 shadow-sm"
-                      />
-                    )}
-
-                    {post?.tag_user_list?.length > 0 && (
+                    <div className="relative flex items-center">
+                      <p className="text-[var(--text-secondary)] text-[13px] font-gilroy_md ">
+                        {timeAgo(post.created_at)}
+                      </p>
                       <button
-                        className="absolute bottom-2 left-3 bg-black/40 backdrop-blur-md rounded-full p-2.5 hover:bg-black/70 transition-colors"
-                        onClick={() => open(post.post_id)}
+                        onClick={() => handlePopup(post.post_id, post.user_id)}
+                        className="p-1 hover:opacity-70 transition-opacity"
                       >
-                        <img
-                          src="/assets/TagPeopleIcon.png"
-                          alt="tag people"
-                          width={15}
-                          height={15}
-                        />
+                        <img src="/assets/dots.png" className="w-6 h-6 img-theme" />
                       </button>
-                    )}
 
-                    {activeTaggedPostId === post.post_id &&
-                      isPostTagPeopleModalVisible && (
-                        <div
-                          className="absolute left-6 bottom-[75px] z-20"
-                          ref={modalRef}
-                        >
-                          <TaggedPeopleInPostList />
-                        </div>
-                      )}
+{openReport === post.post_id && (
+  <div
+    className="absolute right-2 sm:right-0  top-10 z-[999] bg-[var(--modal-color)] shadow-xl rounded-xl p-2 w-48 max-w-[90vw] border border-[var(--border-color)]"
+    ref={reportRef}
+  >
+    <ReportPost
+      postId={post.post_id}
+      postType={post.post_type}
+      userId={post.user_id}
+      username={post.username}
+      onClose={() => setOpenReport(null)}
+    />
+  </div>
+)}
+
+                     {openDelete === post.post_id && (
+  <div
+    className="absolute right-0  top-10 z-[999] bg-[var(--modal-color)] shadow-xl rounded-xl p-2 w-48 max-w-[90vw] border border-[var(--border-color)]"
+    ref={deleteRef}
+  >
+    <DeletePost
+      postId={post.post_id}
+      postType={post.post_type}
+      onClose={() => setOpenDelete(null)}
+      onDelete={() => handleDeletePost(post.post_id)}
+    />
+  </div>
+)}
+                    </div>
                   </div>
-                ) : null}
-              </div>
 
-              <div className="font-gilroy_md text-[var(--text-primary)] px-5 py-2 text-base overflow-hidden leading-relaxed">
-                {renderTextWithHashtags(post.text)}
-              </div>
-
-              <div className="flex justify-between px-5 pt-4">
-                <div className="flex gap-5">
-                  <div className="flex gap-1.5 items-center">
-                    <button
-                      className="active:scale-90 transition-transform"
-                      onClick={() =>
-                        post.post_type === "reel"
-                          ? handleLikeReel(post.post_id)
-                          : handleLikePost(post.post_id)
-                      }
-                    >
-                     <img
-                      src={
-                        post.is_liked === "1"
-                          ? "/assets/filled_heart.png"
-                          : "/assets/heart1.png"
-                      }
-                      className={`w-[24px] h-[24px] ${
-                        post.is_liked === "1" ? "" : "img-theme"
-                      }`}
-                    />
-                    </button>
-                    <p className="font-gilroy_semibold text-[var(--text-primary)] text-sm">
-                      {post.total_like}
-                    </p>
-                  </div>
-                  <div className="flex gap-1.5 items-center">
-                    <button
-                      className="active:scale-90 transition-transform"
-                      onClick={() =>
-                        post.post_type === "image"
-                          ? handleImageClick(
-                              post.post_id,
-                              post.post_image.map((img) => img.url)
-                            )
-                          : handleVideoClick(
+                  <div className="sm:px-5 py-2">
+                    {post.post_type === "reel" ? (
+                      <div className="w-full sm:h-[600px] sm:rounded-[10px] overflow-hidden relative bg-[var(--bg-primary)]">
+                        <video
+                          ref={(el) => {
+                            videoRefs.current[index] = el;
+                            postRefs.current[index] = el;
+                          }}
+                          data-index={index}
+                          loop
+                          muted={isMuted}
+                          playsInline
+                          className="w-full h-full object-cover cursor-pointer"
+                          onClick={() =>
+                            handleVideoClick(
                               post.post_id,
                               post.post_image[0]?.url,
                               index
                             )
-                      }
-                    >
-                      <img
-                        src="/assets/comment1.png"
-                        className="w-[24px] h-[24px] img-theme"
-                      />
-                    </button>
-                    <p className="font-gilroy_semibold text-[var(--text-primary)] text-sm">
-                      {post.total_comment}
-                    </p>
+                          }
+                        >
+                          <source src={post.post_image[0]?.url} type="video/mp4" />
+                          Your browser does not support the video tag.
+                        </video>
+
+                        <img
+                          src="/assets/reel_icon.png"
+                          alt="reel_icon"
+                          height={10}
+                          width={10}
+                          className="absolute sm:top-6 sm:right-6 top-5 right-3 w-6 h-6"
+                        />
+
+                        <button
+                          className="absolute bottom-6 right-6 bg-black/40 backdrop-blur-md rounded-full p-2.5 hover:bg-black/60 transition-colors"
+                          onClick={() => handleMuteToggle()}
+                        >
+                          <img
+                            src={
+                              isMuted ? "/assets/muted.png" : "/assets/unmuted.png"
+                            }
+                            alt="mute_unmute"
+                            width={20}
+                            height={20}
+                          />
+                        </button>
+
+                        {post?.tag_user_list?.length > 0 && (
+                          <button
+                            className="absolute bottom-2 left-3 bg-black/40 backdrop-blur-md rounded-full p-2.5 hover:bg-black/70 transition-colors"
+                            onClick={() => open(post.post_id)}
+                          >
+                            <img
+                              src="/assets/TagPeopleIcon.png"
+                              alt="tagPeople"
+                              width={15}
+                              height={15}
+                            />
+                          </button>
+                        )}
+
+                        {activeTaggedPostId === post.post_id &&
+                          isPostTagPeopleModalVisible && (
+                            <div
+                              className="absolute left-6 bottom-[75px] z-20"
+                              ref={modalRef}
+                            >
+                              <TaggedPeopleInPostList />
+                            </div>
+                          )}
+                      </div>
+                   ) : post.post_image?.length > 0 ? (
+  <div className="w-full sm:h-[500px] sm:rounded-[10px] overflow-hidden relative bg-[var(--bg-primary)] group">
+    <img
+      src={post.post_image[currentImageIndices[post.post_id] || 0]?.url}
+      ref={(el) => {
+        postRefs.current[index] = el;
+      }}
+      alt="post"
+      data-index={index}
+      className="w-full h-full object-cover cursor-pointer"
+      onClick={() => {
+        if (clickTimeoutRef.current) {
+          // Double click detected
+          clearTimeout(clickTimeoutRef.current);
+          clickTimeoutRef.current = null;
+          handleDoubleTapLike(post.post_id, post.is_liked);
+        } else {
+          // Wait to see if second click comes
+          clickTimeoutRef.current = setTimeout(() => {
+            handleImageClick(
+              post.post_id,
+              post.post_image.map((img: { url: any; }) => img.url)
+            );
+            clickTimeoutRef.current = null;
+          }, 250);
+        }
+      }}
+    />
+
+    {/* Heart Animation */}
+    {likedAnimation === post.post_id && (
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
+        <img
+          src="/assets/filled_heart.png"
+          className="w-24 h-24 animate-heart-pop"
+        />
+      </div>
+    )}
+
+    {/* Multiple Post Icon - Only visible when NOT hovering */}
+    {post.post_image?.length > 1 && (
+      <div className="absolute top-6 right-6 transition-opacity  z-[999999] duration-200 group-hover:opacity-0">
+        <img
+          src="/assets/Multiple_Post.png"
+          alt="multiple_post"
+          className="w-5 h-5 shadow-sm img-theme"
+        />
+      </div>
+    )}
+
+    {/* Navigation Buttons - Only show on hover and if multiple images */}
+    {post.post_image?.length > 1 && (
+      <>
+        {/* Previous Button - Hidden on first image */}
+        {(currentImageIndices[post.post_id] || 0) > 0 && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              const currentIndex = currentImageIndices[post.post_id] || 0;
+              const newIndex = currentIndex - 1;
+              
+              setCurrentImageIndices(prev => ({
+                ...prev,
+                [post.post_id]: newIndex
+              }));
+            }}
+            className="absolute left-2 top-1/2 -translate-y-1/2 
+              w-8 h-8 rounded-full bg-white/30 backdrop-blur-md 
+              flex items-center justify-center text-white 
+              opacity-0 group-hover:opacity-100 transition-all duration-200
+              hover:bg-white/40 active:scale-95 z-10"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+        )}
+
+        {/* Next Button - Hidden on last image */}
+        {(currentImageIndices[post.post_id] || 0) < post.post_image.length - 1 && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              const currentIndex = currentImageIndices[post.post_id] || 0;
+              const newIndex = currentIndex + 1;
+              
+              setCurrentImageIndices(prev => ({
+                ...prev,
+                [post.post_id]: newIndex
+              }));
+            }}
+            className="absolute right-2 top-1/2 -translate-y-1/2 
+              w-8 h-8 rounded-full bg-white/30 backdrop-blur-md 
+              flex items-center justify-center text-white 
+              opacity-0 group-hover:opacity-100 transition-all duration-200
+              hover:bg-white/40 active:scale-95 z-10"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        )}
+
+        {/* Image Counter - Shows on hover */}
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 
+          bg-black/60 backdrop-blur-md rounded-full px-2.5 py-0.5
+          text-white text-xs font-medium 
+          opacity-0 group-hover:opacity-100 transition-all duration-200 z-10">
+          {(currentImageIndices[post.post_id] || 0) + 1} / {post.post_image.length}
+        </div>
+
+        {/* Dot Indicators - Always visible but subtle */}
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 group-hover:opacity-0 transition-opacity duration-200">
+          {post.post_image.map((_, imgIndex) => (
+            <button
+              key={imgIndex}
+              onClick={(e) => {
+                e.stopPropagation();
+                setCurrentImageIndices(prev => ({
+                  ...prev,
+                  [post.post_id]: imgIndex
+                }));
+              }}
+              className={`h-1.5 rounded-full transition-all duration-200 ${
+                imgIndex === (currentImageIndices[post.post_id] || 0)
+                  ? 'w-4 bg-white'
+                  : 'w-1.5 bg-white/50 hover:bg-white/80'
+              }`}
+            />
+          ))}
+        </div>
+      </>
+    )}
+
+    {/* Tag People Button */}
+    {post?.tag_user_list?.length > 0 && (
+      <button
+        className="absolute bottom-2 left-3 bg-black/40 backdrop-blur-md rounded-full p-2.5 hover:bg-black/70 transition-colors z-10"
+        onClick={() => open(post.post_id)}
+      >
+        <img
+          src="/assets/TagPeopleIcon.png"
+          alt="tag people"
+          width={15}
+          height={15}
+        />
+      </button>
+    )}
+
+    {activeTaggedPostId === post.post_id &&
+      isPostTagPeopleModalVisible && (
+        <div
+          className="absolute left-6 bottom-[75px] z-20"
+          ref={modalRef}
+        >
+          <TaggedPeopleInPostList />
+        </div>
+      )}
+  </div>
+) : null}
                   </div>
-                  <div className="flex gap-1.5 items-center">
+
+                  <div className="font-gilroy_md text-[var(--text-primary)] px-5 py-2 text-base overflow-hidden leading-relaxed">
+                    {renderTextWithHashtags(post.text)}
+                  </div>
+
+                  <div className="flex justify-between px-5 pt-2.5">
+                    <div className="flex gap-5">
+                      <div className="flex gap-1.5 items-center">
+                        <button
+                          className="active:scale-90 transition-transform"
+                          onClick={() =>
+                            post.post_type === "reel"
+                              ? handleLikeReel(post.post_id)
+                              : handleLikePost(post.post_id)
+                          }
+                        >
+                          <img
+                            src={
+                              post.is_liked === "1"
+                                ? "/assets/filled_heart.png"
+                                : "/assets/heart1.png"
+                            }
+                            className={`w-[24px] h-[24px] ${post.is_liked === "1" ? "" : "img-theme"
+                              }`}
+                          />
+                        </button>
+                        <p
+                          onClick={() => {
+                            dispatch(setPostId({
+                              id: post.post_id,
+                              share_count: post.total_share,
+                              post_type: post.post_type // ✅ important
+                            }));
+
+                            // ✅ small delay ensures Redux updates before modal reads it
+                            setTimeout(() => {
+                              dispatch(showModal("LikeModal"));
+                            }, 0);
+                          }}
+                          className="font-gilroy_semibold text-[var(--text-primary)] text-sm cursor-pointer"
+                        >
+                          {post.total_like}
+                        </p>
+                      </div>
+                      <div className="flex gap-1.5 items-center">
+                        <button
+                          className="active:scale-90 transition-transform"
+                          onClick={() =>
+                            post.post_type === "image"
+                              ? handleImageClick(
+                                post.post_id,
+                                post.post_image.map((img: { url: any; }) => img.url)
+                              )
+                              : handleVideoClick(
+                                post.post_id,
+                                post.post_image[0]?.url,
+                                index
+                              )
+                          }
+                        >
+                          <img
+                            src="/assets/comment1.png"
+                            className="w-[24px] h-[24px] img-theme"
+                          />
+                        </button>
+                        <p className="font-gilroy_semibold text-[var(--text-primary)] text-sm cursor-pointer" onClick={() =>
+                          post.post_type === "image"
+                            ? handleImageClick(
+                              post.post_id,
+                              post.post_image.map((img: { url: any; }) => img.url)
+                            )
+                            : handleVideoClick(
+                              post.post_id,
+                              post.post_image[0]?.url,
+                              index
+                            )
+                        }>
+                          {post.total_comment}
+                        </p>
+                      </div>
+                      <div className="flex gap-1.5 items-center">
+                        <button
+                          className="active:scale-90 transition-transform"
+                          onClick={() =>
+                            handleShare(
+                              post.post_id,
+                              post.total_share,
+                              post.post_type
+                            )
+                          }
+                        >
+                          <img
+                            src="/assets/send1.png"
+                            className="w-[24px] h-[24px] img-theme"
+                          />
+                        </button>
+                        <p className="font-gilroy_semibold text-[var(--text-primary)] text-sm cursor-pointer" onClick={() =>
+                          handleShare(
+                            post.post_id,
+                            post.total_share,
+                            post.post_type
+                          )
+                        }>
+                          {post.total_share}
+                        </p>
+                      </div>
+                    </div>
                     <button
                       className="active:scale-90 transition-transform"
                       onClick={() =>
-                        handleShare(
-                          post.post_id,
-                          post.total_share,
-                          post.post_type
-                        )
+                        handleBookmarkPost(post.post_id, post.post_type)
                       }
                     >
-                      <img
-                        src="/assets/send1.png"
-                        className="w-[24px] h-[24px] img-theme"
-                      />
+                      <div>
+                        {savedPosts[post.post_id] || post.is_bookmark === "1" ? (
+                          <img
+                            src="/assets/filled_save.png"
+                            className="w-[21px] h-[21px] img-theme"
+                          />
+                        ) : (
+                          <img
+                            src="/assets/savepost1.png"
+                            className="w-[21px] h-[21px] img-theme"
+                          />
+                        )}
+                      </div>
                     </button>
-                    <p className="font-gilroy_semibold text-[var(--text-primary)] text-sm">
-                      {post.total_share}
-                    </p>
                   </div>
                 </div>
-                <button
-                  className="active:scale-90 transition-transform"
-                  onClick={() =>
-                    handleBookmarkPost(post.post_id, post.post_type)
-                  }
-                >
-                  <div>
-                    {savedPosts[post.post_id] || post.is_bookmark === "1" ? (
-                      <img
-                        src="/assets/filled_save.png"
-                        className="w-[21px] h-[21px]"
-                      />
-                    ) : (
-                      <img
-                        src="/assets/savepost1.png"
-                        className="w-[21px] h-[21px] img-theme"
-                      />
-                    )}
-                  </div>
-                </button>
-              </div>
-            </div>
-          ))}
-          {isFetchingMore && (
-            <div className="flex justify-center py-6">
-              <ClipLoader color="#452B7A" size={25} aria-label="loading" />
-            </div>
-          )}
+              ))}
+              {isFetchingMore && (
+                <div className="flex justify-center py-6">
+                  <ClipLoader color="#452B7A" size={25} aria-label="loading" />
+                </div>
+              )}
             </>
           ) : (
             <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
-                <img 
-                  src="/assets/NoPost.png" 
-                  className="w-16 h-16 img-theme mb-4 " 
-                 
-                />
-                <h2 className="text-lg font-gilroy_semibold text-[var(--text-primary)] mb-1">
-                  <TextTranslate text="No Posts Yet" />
-                </h2>
-                <p className="text-sm font-gilroy_regular text-[var(--text-secondary)] opacity-70 max-w-xs">
-                   <TextTranslate text="No Post to show start following other users" />
-                </p>
-              </div>
+              <img
+                src="/assets/NoPost.png"
+                className="w-16 h-16 img-theme mb-4 "
+
+              />
+              <h2 className="text-lg font-gilroy_semibold text-[var(--text-primary)] mb-1">
+                <TextTranslate text="No Posts Yet" />
+              </h2>
+              <p className="text-sm font-gilroy_regular text-[var(--text-secondary)] opacity-70 max-w-xs">
+                <TextTranslate text="No Post to show start following other users" />
+              </p>
+            </div>
           )}
-         
+
         </>
       )}
 
-    {/* Overlay/Backdrop Layer */}
+      {/* Overlay/Backdrop Layer */}
       {(selectedVideo || selectedPost || isSharePostModalVisible) && (
         <div className="fixed inset-0 z-[999] bg-black/30  transition-opacity" />
       )}
@@ -743,18 +1017,23 @@ function Post() {
             onClose={() => {
               setSelectedVideo(null);
               dispatch(hideModal("ReelDetail"));
-            }}
-          />
+            } } onCommentSuccess={function (): void {
+              throw new Error("Function not implemented.");
+            } }          />
         </div>
       )}
 
       {selectedPost && (
         <div className="fixed inset-0 z-[1000] flex items-center justify-center">
           <PostDetail
-            imageSrc={selectedPost.images[0]}
+           
             images={selectedPost.images}
             postId={selectedPost.postId}
-            onClose={() => setSelectedPost(null)}
+            onClose={() => {
+              setSelectedPost(null);
+              // Also hide the modal from Redux state
+              dispatch(hideModal());
+            }}
           />
         </div>
       )}
@@ -762,8 +1041,13 @@ function Post() {
       {isSharePostModalVisible && (
         <div className="fixed inset-0 z-[1000] flex items-center justify-center">
           <SharePostUsersList
-            onShareSuccess={() => incrementShareCount(sharePostId)}
+            onShareSuccess={() => incrementShareCount(String(sharePostId))}
           />
+        </div>
+      )}
+      {isLikeModalVisible && (
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center">
+          <LikeModal />
         </div>
       )}
     </>

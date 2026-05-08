@@ -14,6 +14,8 @@ import toast from "react-hot-toast";
 import Cookies from "js-cookie";
 import { ClipLoader } from "react-spinners";
 import { useRouter } from "next/navigation";
+import { showSuccessToast } from "../components/Toast/SuccessToast";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 
 function Page2() {
   const [saveConfig, setSaveConfig] = useState();
@@ -43,14 +45,15 @@ function Page2() {
           if (response.data?.message === "Validation successful!") {
             setIsValid(true);
             Cookies.set("PurchaseToken", response.data?.token);
-            toast.success("Validation successful!");
+            showSuccessToast("Validation successful!" , "You can now proceed to the next step.");
             setWasEdited(false);
             setErrorShown(false);
           } else {
             setIsValid(false);
             if (!errorShown) {
-              toast.error(
-                response.data?.error || "Invalid purchase information"
+              showErrorToast(
+                response.data?.error || "Invalid purchase information" ,
+                "Please check your username and purchase code."
               );
               setErrorShown(true);
               setWasEdited(false);
@@ -62,7 +65,7 @@ function Page2() {
             error.response?.data?.error ||
             "Something went wrong during validation";
           if (!errorShown) {
-            toast.error(errorMessage);
+            showErrorToast(errorMessage);
             setErrorShown(true);
             setWasEdited(false);
           }

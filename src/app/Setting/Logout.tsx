@@ -32,20 +32,22 @@ function Logout() {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center backdrop-blur-sm bg-black/50">
-      <div className="bg-[var(--modal-color)] py-4 rounded-2xl shadow-xl sm:w-96 w-[85%] text-center border border-[var(--border-color)]">
+      <div className="bg-[var(--modal-color)] py-2 rounded-2xl shadow-xl w-full max-w-[420px] md:max-w-[550px] mx-4 text-center border border-[var(--border-color)] overflow-hidden">
         
-        <p className="text-lg text-[var(--text-primary)] font-semibold">
+        <p className="text-lg text-[var(--text-primary)] font-semibold -mb-1">
           Logout
         </p>
 
-        <p className="text-[var(--text-secondary)] mt-4 px-6">
+        {/* Added border-b and padding to match reference style */}
+        <p className="text-[var(--text-secondary)]  p-4 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
           Are you sure you want to Logout your Account?
         </p>
 
-        <div className="flex gap-4 px-6 mt-6">
+        {/* Adjusted buttons with px-10/px-12 and font-medium to match reference */}
+        <div className="flex gap-4 p-3 justify-center -mb-1 mt-1 ">
           <button 
-                                   className="flex-1 py-2.5 border rounded-xl border-[var(--border-color)] hover:opacity-80 dark:border-[color-mix(in_srgb,var(--border-color),white_05%)]"
-                      onClick={() => {
+            className="px-12 py-2 border rounded-xl border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] font-medium text-[var(--text-primary)] hover:opacity-80 "
+            onClick={() => {
               window.dispatchEvent(new Event("closeLogoutModal"));
             }}
           >
@@ -53,8 +55,8 @@ function Logout() {
           </button>
 
           <button 
-              className="flex-1 py-2.5 text-white rounded-xl bg-gradient-custom hover:opacity-90"
-                   onClick={handleLogout}
+            className="px-12 py-2 text-white font-medium rounded-xl bg-gradient-custom hover:opacity-90  min-w-[100px]"
+            onClick={handleLogout}
           >
             Logout
           </button>

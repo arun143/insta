@@ -41,7 +41,7 @@ const SelectFile = ({ onClose }: { onClose: () => void }) => {
   return (
     <div 
       ref={popupRef} 
-      className="grid grid-cols-3 gap-1 p-2 animate-in fade-in zoom-in duration-200 bg-[var(--bg-primary)] border border-[var(--border-color)] "
+      className="grid grid-cols-3 gap-1 p-2 animate-in fade-in zoom-in duration-200 bg-[var(--border-color)] border border-[var(--border-color)] "
     >
       {/* File Option */}
       <div className="flex flex-col items-center  group cursor-pointer">
@@ -49,7 +49,7 @@ const SelectFile = ({ onClose }: { onClose: () => void }) => {
           onClick={() => handleClick(".pdf,.doc,.docx")} 
           className=" p-1 transition-all duration-200 group-hover:scale-105 active:scale-95"
         >
-          <Image src={FileIcon} alt="file" className="w-8 h-8 object-contain opacity-80 group-hover:opacity-100 invert   " />
+          <Image src={FileIcon} alt="file" className="w-8 h-8 object-contain img-theme invert   " />
         </button>
         <span className="text-[10px] font-medium text-[var(--text-secondary)]">
           <TextTranslate text="File"/>
@@ -61,7 +61,7 @@ const SelectFile = ({ onClose }: { onClose: () => void }) => {
           onClick={() => handleClick("image/*")} 
          className=" p-1 transition-all duration-200 group-hover:scale-105 active:scale-95 "
          >
-          <Image src={PhotoIcon} alt="photo" className="w-8 h-8 object-contain opacity-80 group-hover:opacity-100 invert   " />
+          <Image src={PhotoIcon} alt="photo" className="w-8 h-8 object-contain img-theme invert   " />
         </button>
         <span className="text-[10px] font-medium text-[var(--text-secondary)]">
           <TextTranslate text="Photo"/>
@@ -73,7 +73,7 @@ const SelectFile = ({ onClose }: { onClose: () => void }) => {
           onClick={() => handleClick("video/*")} 
           className=" p-1 transition-all duration-200 group-hover:scale-105 active:scale-95 "
         >
-          <Image src={VideoIcon} alt="video" className="w-8 h-8 object-contain opacity-80 group-hover:opacity-100 invert   " />
+          <Image src={VideoIcon} alt="video" className="w-8 h-8 object-contain  invert img-theme  " />
         </button>
         <span className="text-[10px] font-medium text-[var(--text-secondary)]">
           <TextTranslate text="Video"/>

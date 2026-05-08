@@ -13,6 +13,8 @@ import { setCurrentStory } from "../../store/Slice/currentStorySlice";
 import Image from "next/image";
 import { setUserId } from "@/app/store/Slice/SetUserIdForChatOpen";
 import { useTranslateText } from "@/app/hooks/useTranslate";
+import { showSuccessToast } from "@/app/components/Toast/SuccessToast";
+import { showErrorToast } from "@/app/components/Toast/ErrorToast";
 // import useApiPost from "@/app/hooks/postData";
 
 function StoryViewer({
@@ -107,7 +109,7 @@ function StoryViewer({
       refetch(); // Refresh data if needed
     } catch (error: any) {
       setIsLiked(prevLiked); // Revert if failed
-      toast.error("Failed to update like.");
+      showErrorToast("Failed to update like.", "Something went wrong.");
     }
   };
 
@@ -230,14 +232,14 @@ function StoryViewer({
   }, [isHovered, isPlaying]);
 
   // Example usage in your component
-  const handleUsernameClick = (userId: string) => {
-    setSelectedUserId(userId);
-    // Cookies.set("user_id",userId)
-    dispatch(setUserId(userId));
-
-    router.push("/Profile");
-  };
-
+const handleUsernameClick = (user: any) => {
+  if (!user?.username) {
+    console.error("Username missing:", user);
+    return;
+  }
+  setSelectedUserId(user.user_id);
+  router.push(`/Profile/${user.username}`);
+};
   useEffect(() => {
     if (currentStory) {
       handleViewStory(currentStory.story_id);
@@ -250,7 +252,7 @@ function StoryViewer({
         const response = await postData("/view_story", { story_id: storyId });
         console.log("Story viewed:", response);
       } catch (error: any) {
-        toast.error(data?.error || "Failed to mark story as viewed");
+        showErrorToast(data?.error || "Failed to mark story as viewed", "Something went wrong.");
       }
     }
   };
@@ -278,7 +280,7 @@ function StoryViewer({
         story_id: currentStory.story_id,
       });
 
-      toast.success("Story reply sent successfully!");
+      showSuccessToast("Story reply sent successfully!", "You can check your chats.");
       setText(""); // ✅ already doing but keep it
     } catch (error) {
       console.log("Error Replying Story");
@@ -303,10 +305,10 @@ function StoryViewer({
 
   return (
     <>
-      <div className="fixed inset-0 flex items-center justify-center  z-50">
+      <div className="fixed inset-0 flex items-center justify-center bg-black/80 backdrop-blur-sm  z-50">
         {/* Close Button */}
         <button
-          className="absolute sm:top-5 sm:right-5 text-[var(--text-secondary)] text-3xl  bg-white/30 hover:bg-white/40 text-white backdrop-blur-md rounded-full z-[60]"
+          className="absolute sm:top-5 sm:right-5 text-[var(--text-secondary)] text-3xl  bg-black/30 hover:bg-black/40 dark:bg-white/30 dark:hover:bg-white/40 text-white backdrop-blur-md rounded-full z-[60]"
           onClick={onClose}
         >
           <img src="/assets/Story_Cross.png" alt="close" className="w-8 h-8" />
@@ -317,7 +319,7 @@ function StoryViewer({
           {/* Previous Button - UPDATED FOR VISIBILITY */}
           {(currentUserIndex > 0 || currentStoryIndex > 0) && (
             <button
-              className="absolute left-6 top-1/2 -translate-y-1/2 z-[110] bg-white/30 hover:bg-white/40 text-white p-4 rounded-full "
+              className="absolute left-6 top-1/2 -translate-y-1/2 z-[110] bg-black/30 hover:bg-black/40 dark:bg-white/30 dark:hover:bg-white/40 text-white p-4 rounded-full "
               onClick={prevStory}
             >
               <img src="/assets/story_arrow_left.png" className="w-6 h-6" />
@@ -429,12 +431,12 @@ function StoryViewer({
                     className="rounded-full w-10 h-10 border border-[#452B7A]"
                   />
                   <div>
-                    <button
-                      className="font-poppins cursor-pointer"
-                      onClick={() => handleUsernameClick(currentUser?.user_id)}
-                    >
-                      {currentUser?.username}
-                    </button>
+                   <button
+  className="font-poppins cursor-pointer"
+  onClick={() => handleUsernameClick(currentUser)}
+>
+  {currentUser?.username}
+</button>
                     <p>{formatStoryTimeAgo(currentStory?.created_at)}</p>
                   </div>
                 </div>
@@ -525,79 +527,78 @@ function StoryViewer({
                 </div>
 
                 {/* Interaction Bar with Emoji Picker */}
-                <div className="absolute bottom-0 left-0 right-0  z-30 flex flex-col gap-2 bg-[var(--bg-primary)] p-[14px]">
-                  {/* Emoji Picker Popover */}
-                  {showPicker && (
-                    <div
-                      ref={pickerRef}
-                      className="absolute bottom-16 left-0 z-[9999] shadow-lg"
-                    >
-                      <EmojiPicker onEmojiClick={handleEmojiClick} />
-                    </div>
-                  )}
+               <div className="absolute bottom-0 left-0 right-0 z-30 flex flex-col gap-2 bg-[var(--bg-primary)] p-[14px]">
+  {/* Emoji Picker Popover */}
+  {showPicker && (
+    <div
+      ref={pickerRef}
+      className="absolute bottom-16 left-0 z-[9999] shadow-lg"
+    >
+      <EmojiPicker onEmojiClick={handleEmojiClick} />
+    </div>
+  )}
 
-                  <div className="flex items-center gap-2">
-                    <div className="flex flex-1 items-center border rounded-[10px] px-2 bg-transparent transition-colors
-                         border-[var(--text-secondary)] dark:border-gray-700">{/* Smile/Emoji Toggle */}
-                      <button
-                        onClick={handleTogglePicker}
-                        type="button"
-                        className="flex-shrink-0"
-                        onMouseEnter={() => setIsHovered(true)}
-                      >
-                        <img
-                          src="/assets/smile.png"
-                          alt="emoji"
-                          className="w-5 h-5 -translate-y-0.5 img-theme opacity-100"
-                        />
-                      </button>
+  <div className="flex items-center gap-2">
+    {/* Updated border to be lighter using opacity or subtle gray */}
+    <div className="flex flex-1 items-center border rounded-[10px] px-2 bg-transparent transition-colors
+         border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]">
+      
+      {/* Smile/Emoji Toggle */}
+      <button
+        onClick={handleTogglePicker}
+        type="button"
+        className="flex-shrink-0"
+        onMouseEnter={() => setIsHovered(true)}
+      >
+        <img
+          src="/assets/smile.png"
+          alt="emoji"
+          className="w-5 h-5 -translate-y-0.5 img-theme opacity-100"
+        />
+      </button>
 
-                      <input
-                        type="text"
-                        placeholder={translate("Send message...")}
-                        className="flex-1 px-3 py-2 w-full text-sm rounded-[10px] text-[var(--text-primary)] focus:outline-none placeholder:text-[var(--text-primary)] placeholder:text-opacity-[50%] bg-transparent  font-gilroy_md"
-                        value={text}
-                        onChange={(e) => setText(e.target.value)}
-                        onMouseEnter={() => setIsHovered(true)}
-                        onMouseLeave={() => setIsHovered(true)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            handleStoryReply();
-                          }
-                        }}
-                      />
-                    </div>
+      <input
+        type="text"
+        placeholder={translate("Send message...")}
+        className="flex-1 px-3 py-2 w-full text-sm rounded-[10px] text-[var(--text-primary)] focus:outline-none placeholder:text-[var(--text-primary)] placeholder:text-opacity-[40%] bg-transparent font-gilroy_md"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(true)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            handleStoryReply();
+          }
+        }}
+      />
+    </div>
 
-                    {/* Like Button */}
-                    <button
-                      onClick={() => handleLikeStory(currentStory?.story_id)}
-                      onMouseEnter={() => setIsHovered(true)}
-                      className="transition-transform active:scale-90"
-                    >
-                      <img
-                        src={
-                          isLiked
-                            ? "/assets/filled_heart.png"
-                            : "/assets/heart1.png"
-                        }
-                        className={`w-6 h-6 ${!isLiked ? "img-theme " : "opacity-100"}`}
-                      />
-                    </button>
+    {/* Like Button */}
+    <button
+      onClick={() => handleLikeStory(currentStory?.story_id)}
+      onMouseEnter={() => setIsHovered(true)}
+      className="transition-transform active:scale-90"
+    >
+      <img
+        src={isLiked ? "/assets/filled_heart.png" : "/assets/heart1.png"}
+        className={`w-6 h-6 ${!isLiked ? "img-theme " : "opacity-100"}`}
+      />
+    </button>
 
-                    {/* Send/Share Button */}
-                    <button
-                      onClick={openShareStoryModal}
-                      onMouseEnter={() => setIsHovered(true)}
-                      className="transition-transform active:scale-90"
-                    >
-                      <img
-                        src="/assets/send1.png"
-                        className="w-6 h-6 img-theme "
-                      />
-                    </button>
-                  </div>
-                </div>
+    {/* Send/Share Button */}
+    <button
+      onClick={openShareStoryModal}
+      onMouseEnter={() => setIsHovered(true)}
+      className="transition-transform active:scale-90"
+    >
+      <img
+        src="/assets/send1.png"
+        className="w-6 h-6 img-theme"
+      />
+    </button>
+  </div>
+</div>
               </motion.div>
             </div>
 
@@ -679,7 +680,7 @@ function StoryViewer({
           {(currentUserIndex < storyData.length - 1 ||
             currentStoryIndex < currentStories.length - 1) && (
               <button
-                className="absolute right-6 top-1/2 -translate-y-1/2 z-[110] bg-white/30 hover:bg-white/40 text-white p-4 rounded-full "
+                className="absolute right-6 top-1/2 -translate-y-1/2 z-[110] bg-black/30 hover:bg-black/40 dark:bg-white/30 dark:hover:bg-white/40 text-white p-4 rounded-full "
                 onClick={nextStory}
               >
                 <img src="/assets/story_arrow_right.png" className="w-6 h-6" />

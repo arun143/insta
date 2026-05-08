@@ -26,6 +26,8 @@ import {
   Check
 } from "lucide-react";
 import { IoCloseOutline } from "react-icons/io5";
+import { showSuccessToast } from "../components/Toast/SuccessToast";
+import { showErrorToast } from "../components/Toast/ErrorToast";
 
 interface User {
   user_id: string;
@@ -79,9 +81,9 @@ function ShareReelUsersList({
         document.execCommand("copy");
         document.body.removeChild(textarea);
       }
-      toast.success("Link copied!");
+      showSuccessToast("Link copied!", "You can now share it anywhere.");
     } catch (err) {
-      toast.error("Failed to copy link.");
+      showErrorToast("Failed to copy link." , "Something went wrong.");
     }
   };
 const [isFocused, setIsFocused] = useState(false);
@@ -93,26 +95,36 @@ const [isFocused, setIsFocused] = useState(false);
     );
   };
 
-  const handleSendBatch = async () => {
-    if (selectedUsers.length === 0) return;
-    try {
-      const promises = selectedUsers.map(userId =>
-        postData("/new_chat_api", {
-          to_user: userId,
-          type: "reel",
-          event_name: "message",
-          reel_id: reelId,
-        })
-      );
-      await Promise.all(promises);
-      toast.success("Shared successfully!");
-      onShareSuccess();
-      onClose();
-    } catch (error) {
-      console.error("Error sharing reel:", error);
-      toast.error("Failed to share.");
-    }
-  };
+const handleSendBatch = async () => {
+  if (selectedUsers.length === 0) return;
+  
+  // Log for debugging
+  console.log("Sharing reel with ID:", reelId);
+  console.log("Selected users:", selectedUsers);
+  
+  try {
+    const promises = selectedUsers.map(userId =>
+      postData("/new_chat_api", {
+        to_user: userId,
+        type: "reel",
+        event_name: "message",
+        reel_id: reelId, // Make sure this is the correct field name
+        // Some backends might expect 'post_id' instead of 'reel_id'
+        // post_id: reelId, 
+      })
+    );
+    
+    const results = await Promise.all(promises);
+    console.log("Share results:", results);
+    
+    showSuccessToast("Shared successfully!", `Reel shared with ${selectedUsers.length} user(s).`);
+    onShareSuccess();
+    onClose();
+  } catch (error) {
+    console.error("Error sharing reel:", error);
+    showErrorToast("Failed to share.", "Something went wrong.");
+  }
+};
 
   const users = Array.isArray(UsersData?.tag_users) ? UsersData.tag_users : [];
 
@@ -158,7 +170,7 @@ const [isFocused, setIsFocused] = useState(false);
         
 
         {/* Search Field with Cancel Beside It */}
-        <div className="px-5 py-3 flex items-center gap-3">
+        <div className="px-4 sm:px-6 py-3 flex items-center gap-3">
   <div className="relative flex-1 flex items-center border border-[var(--border-color)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] rounded-[10px]   bg-[var(--bg-secondary)]">
     
     <div className="pl-3 flex items-center">
@@ -226,7 +238,7 @@ const [isFocused, setIsFocused] = useState(false);
                       className={`w-5 h-5 md:w-6 md:h-6 rounded-full border flex items-center justify-center   
                         ${selectedUsers.includes(user.user_id)
                            ? " border-[#341F60] dark:border-[var(--text-primary)] bg-[#341F60] dark:bg-[var(--text-primary)]" 
-                    : "border-[#341F60] dark:border-[var(--border-color)] group-hover:border-[#6C47B7] dark:group-hover:border-[var(--text-secondary)]"
+                    : "border-[var(--border-colordark)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] group-hover:border-[#6C47B7] dark:group-hover:border-[var(--text-secondary)]"
                   }`}
                     >
                       {selectedUsers.includes(user.user_id) && (

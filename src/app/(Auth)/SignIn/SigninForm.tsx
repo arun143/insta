@@ -11,6 +11,8 @@ import { setUserEmail } from "@/app/store/Slice/Email";
 import { ClipLoader } from "react-spinners";
 import TextTranslate from "@/app/utils/TextTranslate";
 import { useTranslateText } from "@/app/hooks/useTranslate";
+import { showSuccessToast } from "@/app/components/Toast/SuccessToast";
+import { showErrorToast } from "@/app/components/Toast/ErrorToast";
 
 function SigninForm({
   onSendOTP,
@@ -61,7 +63,7 @@ function SigninForm({
 
     if (selectedOption === "phone") {
       if (!phoneNumber || !selectedCountryDialCode) {
-        toast.error("Please enter a valid phone number.");
+        showErrorToast("Please enter a valid phone number.");
         return;
       }
 
@@ -69,7 +71,7 @@ function SigninForm({
       const mobile = phoneNumber.replace(dialCode, "").replace(/\D/g, "");
 
       if (mobile.length < 5) {
-        toast.error("Invalid phone number format.");
+        showErrorToast("Invalid phone number format.");
         return;
       }
 
@@ -86,12 +88,12 @@ function SigninForm({
 
     if (selectedOption === "email") {
       if (!inputValue) {
-        toast.error("Please enter your email.");
+        showErrorToast("Please enter your email.");
         return;
       }
 
       if (!validateEmail(inputValue)) {
-        toast.error("Invalid email format. Please enter a valid email.");
+        showErrorToast("Invalid email format. Please enter a valid email.");
         return;
       }
 
@@ -108,10 +110,10 @@ function SigninForm({
     setLoading(true);
     try {
       const response = await postData(apiEndpoint, payload);
-      toast.success(response?.message || "OTP sent successfully!");
+      showSuccessToast(response?.message || "OTP sent successfully!" , "Please check your inbox.");
       onSendOTP();
     } catch (error: any) {
-      toast.error(error?.data?.message || "Something went wrong.");
+      showErrorToast(error?.data?.message || "Something went wrong.");
       console.error("OTP Sending Error:", error);
     } finally {
       setLoading(false);

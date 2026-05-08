@@ -1,17 +1,25 @@
+"use client";
+
+import React from "react";
 import { useAppSelector } from "../hooks/hooks";
 
 const TextTranslate: React.FC<{ text?: string }> = ({ text }) => {
-  const LanguageTextList = useAppSelector((state) => state.language);
+  let LanguageTextList: any = null;
 
-  // If no text is provided or no translation list is available, return the original text
+  try {
+    LanguageTextList = useAppSelector((state) => state.language);
+  } catch (error) {
+    // ✅ Happens when used outside Redux (like in toast)
+    return <>{text || ""}</>;
+  }
+
   if (!text || !LanguageTextList || !LanguageTextList.results) {
     return <>{text || ""}</>;
   }
 
   const trimmedText = text.trim();
-  const results = LanguageTextList.results;
 
-  const translation = results.find((element: any) => {
+  const translation = LanguageTextList.results.find((element: any) => {
     if (typeof element.key !== "string") return false;
     return element.key.trim().toLowerCase() === trimmedText.toLowerCase();
   });

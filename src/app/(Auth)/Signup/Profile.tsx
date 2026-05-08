@@ -17,6 +17,7 @@ import { ClipLoader } from "react-spinners";
 import RoundedShimmer from "@/app/components/RoundedShimmer";
 import TextTranslate from "@/app/utils/TextTranslate";
 import { IoClose } from "react-icons/io5";
+import { showErrorToast } from "@/app/components/Toast/ErrorToast";
 
 function Profile() {
   const [selectedAvatar, setSelectedAvatar] = useState("");
@@ -89,7 +90,7 @@ function Profile() {
             setSelectedAvatar(response.data.all_avtar[0].id);
           }
         } else {
-          toast.error("Failed to fetch avatars.");
+          showErrorToast("Failed to fetch avatars.", "Please try again later.");
         }
       } catch (error) {
         console.error("Error fetching avatars:", error);
@@ -109,7 +110,7 @@ function Profile() {
     } else if (selectedAvatar) {
       formDataToSend.append("avtar_id", selectedAvatar);
     } else {
-      toast.error("Please select an avatar or upload an image.");
+    showErrorToast("Please select an avatar or upload an image.", "One of the options is required.");
       setLoading(false);
       return;
     }
@@ -159,8 +160,8 @@ function Profile() {
           
           
           {/* Background Decorations */}
-          <Image src="/assets/LeftUpperCircle.png" alt="gradient" width={200} height={200} className="absolute left-[-80px] top-10 -z-10 opacity-50 pointer-events-none" />
-          <Image src="/assets/TopRight.png" alt="gradient" width={200} height={200} className="absolute right-[-100px] top-[-50px] -z-20 opacity-50 pointer-events-none" />
+          {/* <Image src="/assets/LeftUpperCircle.png" alt="gradient" width={200} height={200} className="absolute left-[-80px] top-10 -z-10 opacity-50 pointer-events-none" />
+          <Image src="/assets/TopRight.png" alt="gradient" width={200} height={200} className="absolute right-[-100px] top-[-50px] -z-20 opacity-50 pointer-events-none" /> */}
 
           <div className="mt-8">
             <h2 className="text-center font-poppins text-base xl:text-lg font-bold text-[var(--text-primary)]">
@@ -247,13 +248,11 @@ function Profile() {
 </div>
 
             {/* Divider */}
-            <div className="flex items-center justify-center py-6 w-full">
-              <div className="flex-grow border-t border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_15%)] opacity-50"></div>
-              <h1 className="mx-4 text-sm font-poppins text-[var(--text-secondary)] font-medium">
-                <TextTranslate text="OR"/>
-              </h1>
-              <div className="flex-grow border-t border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_15%)] opacity-50"></div>
-            </div>
+            <div className="flex items-center w-full max-w-[300px] mx-auto my-3">
+                <div className="flex-1 border-t border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_15%)] "></div>
+                <p className="px-2 text-[16px] font-semibold text-[var(--text-secondary)]">OR</p>
+                <div className="flex-1 border-t border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_15%)] "></div>
+              </div>
 
             {/* Choose photo */}
             <div className="border border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] rounded-[10px] px-4 py-4 bg-[var(--bg-primary)] bg-opacity-40">
@@ -318,13 +317,13 @@ function Profile() {
       </div>
 
       {/* Decorative Bottom Image */}
-      <Image
+      {/* <Image
         src="/assets/Group.png"
         alt="decoration"
         width={300}
         height={300}
         className="fixed right-0 bottom-0 w-[120px] xl:w-[180px] hidden md:block opacity-20 pointer-events-none"
-      />
+      /> */}
     </div>
   );
 }

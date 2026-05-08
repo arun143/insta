@@ -95,7 +95,7 @@ function SecondUserAllPost() {
             </div>
           ) : AllPosts.length > 0 ? (
             <div className="w-full animate-in fade-in duration-500">
-              <div className="grid grid-cols-3 gap-0.5 w-full">
+              <div className="grid grid-cols-3 gap-[1px] w-full">
                 {AllPosts.map((post, index) => {
                   const firstMedia = post.image?.[0];
                   if (!firstMedia) return null;

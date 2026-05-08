@@ -15,6 +15,8 @@ import TextTranslate from "@/app/utils/TextTranslate";
 import { useTranslateText } from "@/app/hooks/useTranslate";
 import { X, Check } from "lucide-react"; // Added Check for a better selection UI
 import { IoCloseOutline } from "react-icons/io5";
+import { showSuccessToast } from "@/app/components/Toast/SuccessToast";
+import { showErrorToast } from "@/app/components/Toast/ErrorToast";
 
 function ShareStoryUsersList() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -42,12 +44,15 @@ function ShareStoryUsersList() {
     setSelectedUsers([]);
   };
 
-  const handleUsernameClick = (userId: string) => {
-    dispatch(setUserId(userId));
-    handleClose();
-    router.push("/Profile");
-    dispatch(hideModal("ViewOtherUsersStory"));
-  };
+ const handleUsernameClick = (user: any) => {
+  if (!user?.username) {
+    console.error("Username missing:", user);
+    return;
+  }
+  handleClose();
+  router.push(`/Profile/${user.username}`);
+  dispatch(hideModal("ViewOtherUsersStory"));
+};
 
   // Toggle selection logic
   const toggleUserSelection = (user: any) => {
@@ -69,20 +74,21 @@ function ShareStoryUsersList() {
           to_user: user.user_id,
           type: "story",
           event_name: "message",
-          story_id: currentStory?.story_id,
+         story_id: (currentStory as any)?.story_id,
         })
       );
 
       await Promise.all(sharePromises);
-      toast.success(`Story Shared with ${selectedUsers.length} user(s)!`);
+      showSuccessToast(`Story Shared with ${selectedUsers.length} user(s)!`, "You can check your chats.");
       handleClose();
     } catch (error) {
-      toast.error("Failed to share story");
+      showErrorToast("Failed to share story", "Something went wrong.");
     }
   };
 
-  const users: User[] = Array.isArray(UsersData?.tag_users) ? UsersData?.tag_users : [];
-  
+ const users: User[] = Array.isArray(UsersData?.tag_users) 
+  ? (UsersData?.tag_users as any as User[]) 
+  : [];
   const filteredUsers = useMemo(() => {
     return users.filter(
       (user) =>
@@ -96,7 +102,7 @@ function ShareStoryUsersList() {
       <div className="bg-[var(--modal-color)] rounded-3xl shadow-2xl w-full max-w-[420px] md:max-w-[550px] overflow-hidden pb-4 animate-in fade-in zoom-in duration-200">
         
         {/* Header */}
-        <div className="relative border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-colordark),white_10%)]  h-[54px] flex items-center justify-center">
+        <div className="relative border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]  h-[54px] flex items-center justify-center">
                       <button 
                         onClick={handleClose}
                         className="absolute left-4 text-[var(--text-primary)] hover:opacity-70"
@@ -110,7 +116,7 @@ function ShareStoryUsersList() {
                     </div>
 
         {/* Search Input Section */}
-        <div className="flex items-center px-4 py-2 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-colordark),white_07%)]">
+        <div className="flex items-center px-4 sm:px-6 py-2 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-colordark),white_07%)]">
           <span className="text-[var(--text-primary)] font-bold text-[15px] mr-4">To:</span>
           <div className="flex flex-1 items-center gap-2">
              <img
@@ -130,7 +136,7 @@ function ShareStoryUsersList() {
 
         {/* User List Area */}
         <div className="max-h-[350px] overflow-y-auto scrollbar-hide">
-          <div className="px-4 py-2 pt-3">
+          <div className="px-4 sm:px-6 py-2 pt-3">
             <p className="text-[var(--text-primary)] font-medium text-[14px]">
                 <TextTranslate text="Suggested" />
             </p>
@@ -143,7 +149,7 @@ function ShareStoryUsersList() {
                 <div 
                   key={user.user_id}
                   onClick={() => toggleUserSelection(user)}
-                  className="flex items-center justify-between px-4 py-2 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] cursor-pointer group"
+                  className="flex items-center justify-between px-4 sm:px-6 py-2 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] cursor-pointer group"
                 >
                   <div className="flex items-center gap-3">
                     <img 
@@ -153,12 +159,12 @@ function ShareStoryUsersList() {
                     />
                     <div className="flex flex-col">
                       <button 
-                          className="text-left"
-                          onClick={(e) => {
-                              e.stopPropagation();
-                              handleUsernameClick(user.user_id);
-                          }}
-                      >
+  className="text-left"
+  onClick={(e) => {
+      e.stopPropagation();
+      handleUsernameClick(user);
+  }}
+>
                           <span className="text-[var(--text-primary)] font-bold text-[14px] block">
                               {user.first_name} {user.last_name}
                           </span>
@@ -197,7 +203,7 @@ function ShareStoryUsersList() {
         </div>
 
         {/* Footer Action Button */}
-        <div className="px-4 mt-4">
+        <div className="px-4 sm:px-6 mt-4">
           <button 
             onClick={handleShareStory}
             disabled={selectedUsers.length === 0 || shareLoading}

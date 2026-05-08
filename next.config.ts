@@ -8,6 +8,19 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  images: {
+    domains: [
+      'd1yb64k1jgx7ak.cloudfront.net'
+    ],
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'd1yb64k1jgx7ak.cloudfront.net',
+        port: '',
+        pathname: '/**',
+      },
+    ],
+  },
 };
 
 export default nextConfig;

@@ -28,6 +28,7 @@ export const getUserProfileDetails = createApi({
         body: JSON.stringify({ token }), 
       }),
     }),
+    
   }),
 });
 

@@ -15,9 +15,10 @@ function Trends() {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
+  
   function handleHashtagRoute(id: string, name: string) {
     dispatch(setHashtagId({ hashtagId: id, hashtagName: name }));
-    router.push("/Hashtag");
+    router.push(`/Hashtag/${name}`);
   }
 
   return (

@@ -7,16 +7,19 @@ import TagPeople from "./TagPeople";
 import { useGetAllPostReelsQuery } from "../store/api/GetAllPostReel";
 import { IoMdPhotos } from "react-icons/io";
 import { hideModal, showModal } from "../store/Slice/modalSlice";
-import { useAppDispatch } from "../hooks/hooks";
+import { useAppDispatch, useAppSelector } from "../hooks/hooks";
 import { useGetMyAllFollowingQuery } from "../store/api/GetMyFollowing";
 import { ClipLoader } from "react-spinners";
 import { useGetHashtagListQuery } from "../store/api/GetHashtagList";
 import TaggedPeopleList from "./TaggedPeopleList";
-import { useAppSelector } from "../hooks/hooks";
 import TextTranslate from "../utils/TextTranslate";
 import { useTranslateText } from "../hooks/useTranslate";
 import { X, Plus } from "lucide-react";
 import { IoCloseOutline } from "react-icons/io5";
+import { LuFileText } from "react-icons/lu";
+import { showSuccessToast } from "./Toast/SuccessToast";
+import { showErrorToast } from "./Toast/ErrorToast";
+import { closeAddPostModal } from "../store/Slice/AddPostSlice";
 
 interface FormDataType {
   text: string;
@@ -28,12 +31,17 @@ interface FormDataType {
   tag_users: string;
 }
 
-function Modal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  if (!isOpen) return null;
+function AddPostModal() {
+  const dispatch = useAppDispatch();
+  const { isOpen, postType } = useAppSelector((state) => state.addPost);
+  
+  // ✅ ALL HOOKS MUST BE CALLED BEFORE ANY CONDITIONAL RETURN
   const token = Cookies.get("Snapta_auth_token");
   const [tagPeopleOpen, setIsTagPeopleOpen] = useState(false);
   const [uploadedImages, setUploadedImages] = useState<File[]>([]);
-  const [uploadedVideos, setUploadedVideos] = useState<File[]>([]);
+  const [uploadedVideos, setUploadedVideos] = useState<
+    { file: File; url: string }[]
+  >([]);
   const [videoThumbnails, setVideoThumbnails] = useState<(string | File)[]>([]);
   
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -46,7 +54,6 @@ function Modal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
     token: token || "",
   });
   const translate = useTranslateText();
-  const dispatch = useAppDispatch();
   const [loading, setLoading] = useState(false);
 
   const [formData, setFormData] = useState<FormDataType>({
@@ -59,6 +66,41 @@ function Modal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
     tag_users: "",
   });
 
+  const { data: MyFollowingData } = useGetMyAllFollowingQuery({ token: token || "" });
+  const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
+  
+  const { data: HashtagWords } = useGetHashtagListQuery({ token: token || "" });
+  const [showList, setShowList] = useState(false);
+  const [filteredList, setFilteredList] = useState<string[]>([]);
+  const [text, setText] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [hashtagStart, setHashtagStart] = useState<number | null>(null);
+
+  // ✅ Now we can conditionally return after all hooks are called
+  // if (!isOpen) return null;
+
+  const selectedUserDetails = MyFollowingData?.follower?.filter((user) => selectedUsers.includes(user.to_user)) || [];
+
+  // Reset internal state when modal opens/closes or type changes
+  useEffect(() => {
+    if (isOpen) {
+      setUploadedImages([]);
+      setUploadedVideos([]);
+      setVideoThumbnails([]);
+      setText("");
+      setSelectedUsers([]);
+      setFormData({
+        text: "",
+        location: "",
+        post_type: postType === "video" ? "reel" : postType === "feed" ? "feed" : "image",
+        post_image: [],
+        post_video: [],
+        post_video_thumbnail: [],
+        tag_users: "",
+      });
+    }
+  }, [isOpen, postType]);
+
   // Auto-scroll to the end when new media is added
   useEffect(() => {
     if (scrollRef.current) {
@@ -68,44 +110,88 @@ function Modal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
       });
     }
   }, [uploadedImages.length, uploadedVideos.length]);
+  
+  useEffect(() => {
+    return () => {
+      uploadedVideos.forEach((v) => URL.revokeObjectURL(v.url));
+    };
+  }, [uploadedVideos]);
+
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const storedUsers = JSON.parse(localStorage.getItem("selectedUsers") || "[]");
+      setSelectedUsers(storedUsers);
+    };
+    handleStorageChange();
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, []);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files && files.length > 0) {
       const fileArray: File[] = Array.from(files);
-      let hasImage = false;
-      let hasVideo = false;
       const imageFiles: File[] = [];
-      const videoFiles: File[] = [];
+      const videoFiles: { file: File; url: string }[] = [];
       const generatedThumbnails: File[] = [];
+      const invalidFiles: string[] = [];
 
       for (const file of fileArray) {
-        if (file.type.startsWith("image")) {
-          imageFiles.push(file);
-          hasImage = true;
-        } else if (file.type.startsWith("video")) {
-          videoFiles.push(file);
-          hasVideo = true;
-          try {
-            const thumbnailFile = await generateThumbnail(file);
-            generatedThumbnails.push(thumbnailFile);
-          } catch (error) {
-            console.error("Thumbnail generation error:", error);
+        if (postType === "image") {
+          if (file.type.startsWith("image/")) {
+            imageFiles.push(file);
+          } else {
+            invalidFiles.push(file.name);
+          }
+        } 
+        else if (postType === "video") {
+          if (file.type.startsWith("video/")) {
+            const videoUrl = URL.createObjectURL(file);
+            videoFiles.push({
+              file,
+              url: videoUrl,
+            });
+
+            try {
+              const thumbnailFile = await generateThumbnail(file);
+              generatedThumbnails.push(thumbnailFile);
+            } catch (error) {
+              console.error("Thumbnail generation error:", error);
+            }
+          } else {
+            invalidFiles.push(file.name);
           }
         }
       }
 
-      setUploadedImages((prev) => [...prev, ...imageFiles]);
-      setUploadedVideos((prev) => [...prev, ...videoFiles]);
-      setVideoThumbnails((prev) => [...prev, ...generatedThumbnails]);
+      if (invalidFiles.length > 0) {
+        const message = postType === "image" 
+          ? `${invalidFiles.length} file(s) skipped. Only image files are allowed.`
+          : `${invalidFiles.length} file(s) skipped. Only video files are allowed.`;
+        showErrorToast(message);
+      }
 
-      setFormData((prev) => ({
-        ...prev,
-        post_image: [...prev.post_image, ...imageFiles],
-        post_video: [...prev.post_video, ...videoFiles],
-        post_type: hasVideo && !hasImage ? "reel" : "image",
-        post_video_thumbnail: [...prev.post_video_thumbnail, ...generatedThumbnails],
-      }));
+      if (postType === "image" && imageFiles.length > 0) {
+        setUploadedImages((prev) => [...prev, ...imageFiles]);
+        setFormData((prev) => ({
+          ...prev,
+          post_image: [...prev.post_image, ...imageFiles],
+          post_type: "image",
+        }));
+      } else if (postType === "video" && videoFiles.length > 0) {
+        setUploadedVideos((prev) => [...prev, ...videoFiles]);
+        setVideoThumbnails((prev) => [...prev, ...generatedThumbnails]);
+        setFormData((prev) => ({
+          ...prev,
+          post_video: [...prev.post_video, ...videoFiles.map(v => v.file)],
+          post_video_thumbnail: [...prev.post_video_thumbnail, ...generatedThumbnails],
+          post_type: "reel",
+        }));
+      }
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
@@ -115,11 +201,16 @@ function Modal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
       video.src = URL.createObjectURL(videoFile);
       video.crossOrigin = "anonymous";
       video.muted = true;
-      video.play();
-      video.onloadeddata = () => { video.currentTime = 2; };
+      video.preload = "metadata";
+      
+      video.onloadedmetadata = () => {
+        video.currentTime = 1;
+      };
+      
       video.onseeked = () => {
         const canvas = document.createElement("canvas");
-        canvas.width = 200; canvas.height = 200;
+        canvas.width = 200;
+        canvas.height = 200;
         const ctx = canvas.getContext("2d");
         if (ctx) {
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -127,9 +218,16 @@ function Modal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
             if (blob) {
               const thumbnailFile = new File([blob], `thumbnail_${videoFile.name}.jpg`, { type: "image/jpeg" });
               resolve(thumbnailFile);
-            } else { reject(new Error("Blob failed")); }
+            } else { 
+              reject(new Error("Blob failed")); 
+            }
           }, "image/jpeg");
         }
+        URL.revokeObjectURL(video.src);
+      };
+      
+      video.onerror = () => {
+        reject(new Error("Failed to load video"));
       };
     });
   };
@@ -149,7 +247,7 @@ function Modal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
         const autocomplete = new window.google.maps.places.Autocomplete(locationInputRef.current, { types: ["geocode"] });
         autocomplete.addListener("place_changed", () => {
           const place = autocomplete.getPlace();
-          if (place.geometry) {
+          if (place.geometry && place.geometry.location) {
             handleLocationSelect({ name: place.formatted_address, lat: place.geometry.location.lat(), lng: place.geometry.location.lng() });
           }
         });
@@ -162,33 +260,12 @@ function Modal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
     setFormData((prev) => ({ ...prev, location: selectedLoc.name }));
   };
 
-  const { data: MyFollowingData } = useGetMyAllFollowingQuery({ token: token || "" });
-  const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
-  
-  useEffect(() => {
-    const handleStorageChange = () => {
-      setSelectedUsers(JSON.parse(localStorage.getItem("selectedUsers") || "[]"));
-    };
-    handleStorageChange();
-    window.addEventListener("storage", handleStorageChange);
-    return () => window.removeEventListener("storage", handleStorageChange);
-  }, []);
-
-  const selectedUserDetails = MyFollowingData?.follower?.filter((user) => selectedUsers.includes(user.to_user)) || [];
-
   const handleRemoveTag = (userId: string) => {
     const updated = selectedUsers.filter((id) => id !== userId);
     setSelectedUsers(updated);
     localStorage.setItem("selectedUsers", JSON.stringify(updated));
     window.dispatchEvent(new Event("storage"));
   };
-
-  const { data: HashtagWords } = useGetHashtagListQuery({ token: token || "" });
-  const [showList, setShowList] = useState(false);
-  const [filteredList, setFilteredList] = useState<string[]>([]);
-  const [text, setText] = useState("");
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [hashtagStart, setHashtagStart] = useState<number | null>(null);
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const val = e.target.value;
@@ -217,13 +294,25 @@ function Modal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (postType === "image" && uploadedImages.length === 0) {
+      showErrorToast("Please select at least one photo");
+      return;
+    }
+    if (postType === "video" && uploadedVideos.length === 0) {
+      showErrorToast("Please select at least one video");
+      return;
+    }
+    
     const formDataToSend = new FormData();
     formDataToSend.append("text", text);
     formDataToSend.append("location", formData.location);
-    formDataToSend.append("post_type", formData.post_type);
+    formDataToSend.append("post_type", postType === "video" ? "reel" : postType === "feed" ? "feed" : "image");
     formDataToSend.append("tag_users", selectedUsers.join(","));
     uploadedImages.forEach((file) => formDataToSend.append("post_image[]", file));
-    uploadedVideos.forEach((file) => formDataToSend.append("post_video[]", file));
+    uploadedVideos.forEach((video) => 
+      formDataToSend.append("post_video[]", video.file)
+    );
     videoThumbnails.forEach((file) => formDataToSend.append("post_video_thumbnail[]", file as File));
 
     try {
@@ -234,23 +323,24 @@ function Modal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
         headers: { Authorization: `Bearer ${token}` },
       });
       const resData = await res.json();
-      toast.success(resData?.message);
-      onClose();
+      showSuccessToast(resData?.message);
+      close();
       refetch();
     } catch (err) {
       console.error(err);
+      showErrorToast("Failed to submit post", "Please try again later.");
     } finally {
       setLoading(false);
       localStorage.removeItem("selectedUsers");
     }
   };
 
-  function close() {
-    dispatch(hideModal("AddPostModal"));
+  const close = () => {
+    dispatch(closeAddPostModal());
     localStorage.removeItem("selectedUsers");
-  }
-
-return (
+  };
+if (!isOpen) return null;
+  return (
     <>
       <style>{`
         .pac-container { background-color: var(--modal-color); border: 1px solid var(--border-color); border-radius: 0 0 12px 12px; z-index: 2000 !important; }
@@ -260,25 +350,25 @@ return (
         .theme-scrollbar::-webkit-scrollbar { height: 4px; width: 4px; }
         .theme-scrollbar::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
       `}</style>
-      <div className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-[1000] p-4">
+      <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm z-[1000] p-4">
         <div className="bg-[var(--modal-color)] rounded-3xl shadow-2xl w-full max-w-[420px] md:max-w-[550px] overflow-hidden flex flex-col max-h-[70vh]">
           
           {/* Fixed Header */}
-         <div className="relative border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]  h-[54px] flex items-center justify-center">
-                       <button 
-                         onClick={close}
-                         className="absolute left-4 text-[var(--text-primary)] hover:opacity-70"
-                       >
-                         <IoCloseOutline size={32} strokeWidth={1} />
-                       </button>
-                       
-                       <h2 className="text-[var(--text-primary)] font-semibold text-[17px] mt-1">
-                         <TextTranslate text="AddPost" />
-                       </h2>
-                     </div>
+          <div className="relative border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] h-[54px] flex items-center justify-center">
+            <button 
+              onClick={close}
+              className="absolute left-4 text-[var(--text-primary)] hover:opacity-70"
+            >
+              <IoCloseOutline size={32} strokeWidth={1} />
+            </button>
+            
+            <h2 className="text-[var(--text-primary)] font-semibold text-[17px] mt-1">
+              <TextTranslate text={postType === "image" ? "Add Photo Post" : postType === "video" ? "Add Video/Reel" : postType === "feed" ? "Add Feed" : "Add Post"} />
+            </h2>
+          </div>
 
           {/* Scrollable Content Area */}
-          <div className="flex-1 overflow-y-auto p-4 theme-scrollbar">
+          <div className="flex-1 overflow-y-auto p-4 sm:px-6 theme-scrollbar">
             <form onSubmit={(e) => e.preventDefault()}>
               <div className="relative w-full">
                 <textarea
@@ -286,7 +376,7 @@ return (
                   value={text}
                   onChange={handleChange}
                   rows={5}
-                  className="w-full border border-[var(--border-color)] rounded-md p-2 bg-transparent text-[var(--text-primary)] outline-none text-sm duration-200  hover:border-[color-mix(in_srgb,var(--text-primary),transparent_90%)] focus:border-[color-mix(in_srgb,var(--text-primary),transparent_40%)]"
+                  className="w-full border border-[var(--border-color)] rounded-md p-2 bg-transparent text-[var(--text-primary)] outline-none text-sm duration-200 hover:border-[color-mix(in_srgb,var(--text-primary),transparent_90%)] focus:border-[color-mix(in_srgb,var(--text-primary),transparent_80%)]"
                   placeholder={translate("Write a caption")}
                 />
                 {showList && filteredList.length > 0 && (
@@ -315,7 +405,7 @@ return (
                     ref={locationInputRef}
                     type="text"
                     placeholder={translate("Search Location")}
-                    className="border border-[var(--border-color)] rounded-lg w-full py-2   pl-9 bg-transparent text-[var(--text-primary)] outline-none duration-200  hover:border-[color-mix(in_srgb,var(--text-primary),transparent_90%)] focus:border-[color-mix(in_srgb,var(--text-primary),transparent_40%)]"
+                    className="border border-[var(--border-color)] rounded-lg w-full py-2 pl-9 bg-transparent text-[var(--text-primary)] outline-none duration-200 hover:border-[color-mix(in_srgb,var(--text-primary),transparent_90%)] focus:border-[color-mix(in_srgb,var(--text-primary),transparent_80%)]"
                   />
                 </div>
               </div>
@@ -331,7 +421,7 @@ return (
                     type="text"
                     readOnly
                     onClick={() => setIsTagPeopleOpen(true)}
-                    className="border border-[var(--border-color)] rounded-lg w-full py-2   pl-9 bg-transparent text-[var(--text-primary)] cursor-pointer outline-none duration-200  hover:border-[color-mix(in_srgb,var(--text-primary),transparent_90%)] focus:border-[color-mix(in_srgb,var(--text-primary),transparent_40%)]"
+                    className="border border-[var(--border-color)] rounded-lg w-full py-2 pl-9 bg-transparent text-[var(--text-primary)] cursor-pointer outline-none duration-200 hover:border-[color-mix(in_srgb,var(--text-primary),transparent_90%)] focus:border-[color-mix(in_srgb,var(--text-primary),transparent_80%)]"
                     placeholder={translate("Tag people")}
                   />
                   {selectedUsers.length > 0 && (
@@ -342,11 +432,12 @@ return (
                 </div>
               </div>
 
+              {/* Display Selected Tags */}
               {selectedUserDetails.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-3">
                   {selectedUserDetails.map((user) => (
                     <div key={user.to_user} className="flex items-center gap-2 bg-[var(--border-color)] pl-1 pr-2 py-1 rounded-full border border-[var(--border-color)] hover:border-[color-mix(in_srgb,var(--text-primary),transparent_70%)]">
-                      <img src={user.profile_pic || "/assets/default_user.png"} className="w-6 h-6  rounded-full object-cover" alt="" />
+                      <img src={user.profile_pic || "/assets/default_user.png"} className="w-6 h-6 rounded-full object-cover" alt="" />
                       <span className="text-[var(--text-primary)] text-[12px] font-gilroy_md">{user.first_name}</span>
                       <button type="button" onClick={() => handleRemoveTag(user.to_user)} className="text-[var(--text-primary)] hover:text-red-500">
                         <X size={14} />
@@ -356,80 +447,97 @@ return (
                 </div>
               )}
 
-              {/* Combined Upload & Preview Container */}
-              <div className="border border-[var(--border-color)] rounded-lg mt-4 overflow-hidden bg-gradient-bg duration-200  hover:border-[color-mix(in_srgb,var(--text-primary),transparent_90%)] min-h-[176px] flex flex-col justify-center">
-                {uploadedImages.length === 0 && uploadedVideos.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-44 cursor-pointer group/upload" onClick={() => fileInputRef.current?.click()}>
-                    <img src="/assets/gallery1.png" className="w-10 h-10 mb-2 opacity-70 group-hover/upload:opacity-100 img-theme" alt="" />
-                    <div className="text-sm font-gilroy_md text-[var(--text-primary)] text-center">
-                      <TextTranslate text="Browse to Upload Post/Reel" /><br />
-                      <span className="text-[var(--text-secondary)] text-xs">(jpg, png, jpeg, mp4 format)</span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="p-1">
-                    <div
-                      ref={scrollRef}
-                      className="flex items-center gap-4 overflow-x-auto p-2 theme-scrollbar snap-x"
-                    >
-                      {uploadedImages.map((file, index) => (
-                        <div key={`img-${index}`} className="relative flex-shrink-0 w-[140px] h-36 snap-start">
-                          <img
-                            src={URL.createObjectURL(file)}
-                            className="w-full h-full object-cover  rounded-md border border-[var(--border-color)]"
-                            alt=""
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setUploadedImages(prev => prev.filter((_, i) => i !== index))}
-                            className="absolute z-[60] -top-2 -right-2 flex items-center justify-center rounded-full bg-[var(--modal-color)] w-7 h-7 shadow-lg border border-[var(--border-color)] hover:bg-red-500 group"
-                          >
-                            <X size={14} className="text-[var(--text-primary)] group-hover:text-white" />
-                          </button>
-                        </div>
-                      ))}
-
-                      {uploadedVideos.map((file, index) => (
-                        <div key={`vid-${index}`} className="relative flex-shrink-0 w-[140px] h-36 snap-start">
-                          <video
-                            src={URL.createObjectURL(file)}
-                            className="w-full h-full object-cover rounded-md border border-[var(--border-color)]"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setUploadedVideos(prev => prev.filter((_, i) => i !== index));
-                              setVideoThumbnails(prev => prev.filter((_, i) => i !== index));
-                            }}
-                            className="absolute z-[60] -top-2 -right-2 flex items-center justify-center rounded-full bg-[var(--modal-color)] w-7 h-7 shadow-lg border border-[var(--border-color)] hover:bg-red-500 group"
-                          >
-                            <X size={14} className="text-[var(--text-primary)] group-hover:text-white" />
-                          </button>
-                        </div>
-                      ))}
-
-                      <div
-                        className="flex-shrink-0 w-[140px] h-36 border border-dashed border-[var(--border-color)] rounded-md flex flex-col items-center justify-center cursor-pointer  hover:border-[color-mix(in_srgb,var(--text-primary),transparent_90%)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] snap-end"
-                        onClick={() => fileInputRef.current?.click()}
-                      >
-                        <Plus size={20} className="text-[var(--text-primary)] opacity-60" />
-                        <span className="text-[10px] mt-1 font-gilroy_md text-[var(--text-primary)] opacity-60">Add More</span>
+              {/* Combined Upload & Preview Container - Only show for image/video posts */}
+              {postType !== "feed" && (
+                <div className="border border-[var(--border-color)] rounded-lg mt-4 overflow-hidden bg-gradient-bg duration-200 hover:border-[color-mix(in_srgb,var(--text-primary),transparent_90%)] min-h-[176px] flex flex-col justify-center">
+                  {uploadedImages.length === 0 && uploadedVideos.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center h-44 cursor-pointer group/upload" onClick={() => fileInputRef.current?.click()}>
+                      <img src="/assets/gallery1.png" className="w-10 h-10 mb-2 opacity-100 img-theme" alt="" />
+                      <div className="text-sm font-gilroy_md text-[var(--text-primary)] text-center">
+                        <TextTranslate text={`Browse to Upload ${postType === "image" ? "Photos" : "Videos/Reels"}`} /><br />
+                        <span className="text-[var(--text-secondary)] text-xs">
+                          {postType === "image" ? "(All image formats supported)" : "(All video formats supported)"}
+                        </span>
                       </div>
                     </div>
-                  </div>
-                )}
-                <input type="file" ref={fileInputRef} className="hidden" multiple accept="image/*,video/*" onChange={handleFileChange} />
-              </div>
+                  ) : (
+                    <div className="p-1">
+                      <div
+                        ref={scrollRef}
+                        className="flex items-center gap-4 overflow-x-auto p-2 theme-scrollbar snap-x"
+                      >
+                        {uploadedImages.map((file, index) => (
+                          <div key={`img-${index}`} className="relative flex-shrink-0 w-[140px] h-36 snap-start">
+                            <img
+                              src={URL.createObjectURL(file)}
+                              className="w-full h-full object-cover rounded-md border border-[var(--border-color)]"
+                              alt=""
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setUploadedImages(prev => prev.filter((_, i) => i !== index))}
+                              className="absolute z-[60] -top-2 -right-2 flex items-center justify-center rounded-full bg-[var(--modal-color)] w-7 h-7 shadow-lg border border-[var(--border-color)] hover:bg-red-500 group"
+                            >
+                              <X size={14} className="text-[var(--text-primary)] group-hover:text-white" />
+                            </button>
+                          </div>
+                        ))}
+
+                        {uploadedVideos.map((file, index) => (
+                          <div key={`vid-${index}`} className="relative flex-shrink-0 w-[140px] h-36 snap-start">
+                            <video 
+                              src={file.url}
+                              className="w-full h-full object-cover rounded-md border border-[var(--border-color)]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setUploadedVideos(prev => prev.filter((_, i) => i !== index));
+                                setVideoThumbnails(prev => prev.filter((_, i) => i !== index));
+                              }}
+                              className="absolute z-[60] -top-2 -right-2 flex items-center justify-center rounded-full bg-[var(--modal-color)] w-7 h-7 shadow-lg border border-[var(--border-color)] hover:bg-red-500 group"
+                            >
+                              <X size={14} className="text-[var(--text-primary)] group-hover:text-white" />
+                            </button>
+                          </div>
+                        ))}
+
+                        <div
+                          className="flex-shrink-0 w-[140px] h-36 border border-dashed border-[var(--border-colordark)] rounded-md flex flex-col items-center justify-center cursor-pointer hover:border-[color-mix(in_srgb,var(--text-primary),transparent_90%)] hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] snap-end"
+                          onClick={() => fileInputRef.current?.click()}
+                        >
+                          <Plus size={20} className="text-[var(--text-primary)] opacity-60" />
+                          <span className="text-[10px] mt-1 font-gilroy_md text-[var(--text-primary)] opacity-60">Add More</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    className="hidden"
+                    multiple
+                    accept={
+                      postType === "image"
+                        ? "image/*"
+                        : postType === "video"
+                        ? "video/*"
+                        : ""
+                    }
+                    onChange={handleFileChange}
+                  />
+                </div>
+              )}
             </form>
           </div>
 
           {/* Fixed Footer with Submit Button */}
-          <div className="flex-shrink-0 p-3 border-t border-[var(--border-color)] bg-[var(--modal-color)]">
+          <div className="flex-shrink-0 p-3 sm:px-6 border-t border-[var(--border-color)] bg-[var(--modal-color)]">
             <button 
               onClick={handleSubmit} 
               disabled={loading} 
-              className="w-full py-2.5 bg-[#341F60] hover:bg-[#6C47B7] text-white font-gilroy_semibold font-bold rounded-xl text-[15px] active:scale-[0.98]   "
-         >
+              className="w-full py-2.5 bg-[#341F60] hover:bg-[#6C47B7] text-white font-gilroy_semibold font-bold rounded-xl text-[15px] active:scale-[0.98]"
+            >
               {loading ? <ClipLoader size={12} color="currentColor" /> : <TextTranslate text="Submit" />}
             </button>
           </div>
@@ -440,4 +548,4 @@ return (
   );
 }
 
-export default Modal;
+export default AddPostModal;

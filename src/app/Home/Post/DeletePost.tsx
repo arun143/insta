@@ -6,6 +6,9 @@ import Delete from "../../../../public/assets/DeletePost.png";
 import Image from "next/image";
 import { ClipLoader } from "react-spinners";
 import TextTranslate from "@/app/utils/TextTranslate";
+import { showErrorToast } from "@/app/components/Toast/ErrorToast";
+import { showSuccessToast } from "@/app/components/Toast/SuccessToast";
+import { LinkIcon } from "lucide-react"; // Import Link icon
 
 function DeletePost({
   postId,
@@ -16,27 +19,56 @@ function DeletePost({
   postId: string;
   postType: string;
   onClose: () => void;
-  onDelete:() => void;
+  onDelete: () => void;
 }) {
   const [deleteConfirmation, setDeleteConfirmation] = useState(false);
   const { postData, loading } = useApiPost();
-  const wrapperRef = useRef(null);
-  const confirmRef = useRef(null);
+  
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const confirmRef = useRef<HTMLDivElement | null>(null);
+
+  // Copy Link Function
+  const handleCopyLink = async () => {
+    const baseUrl = window.location.origin;
+    const link = postType === "reel" 
+      ? `${baseUrl}/Reels/${postId}`
+       : `${baseUrl}/Home/Post/${postId}`;
+    
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(link);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = link;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+      }
+      showSuccessToast("Link copied!", "You can now share it anywhere.");
+    } catch (err) {
+      showErrorToast("Failed to copy link.", "Something went wrong.");
+    }
+    onClose();
+  };
 
   // Detect click outside to close Delete popup
   useEffect(() => {
-    const handleClickOutside = (event) => {
+    const handleClickOutside = (event: MouseEvent) => {
       if (
         wrapperRef.current &&
-        !wrapperRef.current.contains(event.target) &&
-        !confirmRef.current?.contains(event.target)
+        !wrapperRef.current.contains(event.target as Node) &&
+        !confirmRef.current?.contains(event.target as Node)
       ) {
         onClose();
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  });
+  }, [onClose]); 
 
   // API Call
   const handleDelete = async () => {
@@ -47,12 +79,31 @@ function DeletePost({
         await postData("/delete_post", { post_id: postId });
       }
 
-      // Close both popups after success
+      showSuccessToast(
+        "Deleted Successfully", 
+        "The post has been removed from your profile."
+      );
+
       setDeleteConfirmation(false);
       onDelete();
       onClose();
-    } catch (error) {
+
+    } catch (error: any) {
       console.error("Delete failed:", error);
+
+      if (error?.response?.status === 403 || error?.status === 403) {
+        showErrorToast(
+          "Action Restricted", 
+          "In Demo account, you cannot delete posts."
+        );
+      } else {
+        showErrorToast(
+          "Delete Failed", 
+          error?.response?.data?.message || "Something went wrong while trying to delete the post."
+        );
+      }
+      
+      setDeleteConfirmation(false);
     }
   };
 
@@ -71,44 +122,49 @@ function DeletePost({
         </div>
       </div>
 
+      {/* Copy Link Button */}
+      <div className="p-2 border-t border-[var(--border-color)]">
+        <div
+          className="flex gap-2 cursor-pointer place-items-center"
+          onClick={handleCopyLink}
+        >
+          <LinkIcon className="w-5 h-5 text-[var(--text-primary)]" />
+          <p className="text-[var(--text-primary)] font-gilroy_semibold text-base">
+            <TextTranslate text="Copy Link" />
+          </p>
+        </div>
+      </div>
+
       {/* Confirmation for delete */}
       {deleteConfirmation && (
-        <div className="fixed z-50 inset-0 flex items-center justify-center bg-black bg-opacity-50 ">
-          <div className="bg-white py-6 rounded-xl shadow-lg w-96  text-center">
-            <div className="items-center place-items-center justify-center mb-4">
-              <p className=" font-semibold text-base text-center font-gilroy_semibold text-[#000000]">
-                <TextTranslate text="Delete Confirmation"/>
-              </p>
-              <img src="/assets/AddPost_BottomVector.png" className="w-20 " />
-            </div>
-            <p className="text-center text-[#606060] max-w-xs mx-auto">
-              <TextTranslate text="Are you sure you want to delete Post"/> ?
+        <div className="fixed inset-0 z-[100] flex items-center justify-center backdrop-blur-sm bg-black/50">
+          <div ref={confirmRef} className="bg-[var(--modal-color)] py-4 rounded-2xl shadow-xl w-full max-w-[420px] md:max-w-[550px] text-center border border-[var(--border-color)] mx-4">
+
+            <p className="text-lg text-[var(--text-primary)] font-semibold -mb-1">
+              <TextTranslate text="Delete Confirmation" />
             </p>
-            <div className="flex gap-6 mt-10 justify-center">
+
+            <p className="text-[var(--text-secondary)] p-3 pb-4 border-b border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_07%)]">
+              Are you sure you want to delete this post?
+            </p>
+
+            <div className="flex gap-4 p-3 justify-center -mb-3 mt-1">
               <button
-                className="w-[150px] py-2 rounded-xl text-[#3A3333] font-gilroy_regular border border-[#452B7A] "
-                style={{
-                  border:
-                    "linear-gradient(213deg, #6C47B7 -27.59%, #341F60 105.15%)",
-                }}
+                className="px-12 py-2 border rounded-xl border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] font-medium text-[var(--text-primary)] hover:opacity-80"
                 onClick={() => setDeleteConfirmation(false)}
               >
-                <TextTranslate text="Cancel"/>
+                <TextTranslate text="Cancel" />
               </button>
+
               <button
-                className="w-[160px] py-2 text-[#FFFFFF] font-gilroy_regular font-medium text-base rounded-xl"
-                style={{
-                  background:
-                    "linear-gradient(213deg, #6C47B7 -27.59%, #341F60 105.15%)",
-                }}
+                className="px-12 py-2 text-white font-medium rounded-xl bg-gradient-custom hover:opacity-90 min-w-[100px]"
                 onClick={handleDelete}
+                disabled={loading}
               >
                 {loading ? (
-                  <>
-                    <ClipLoader color="#FFFFFF" size={15} loading={loading} />
-                  </>
+                  <ClipLoader color="#FFFFFF" size={15} loading={loading} />
                 ) : (
-                  <><TextTranslate text="Confirm"/></>
+                  <TextTranslate text="Confirm" />
                 )}
               </button>
             </div>

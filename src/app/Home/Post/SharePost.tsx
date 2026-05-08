@@ -20,6 +20,7 @@ import { useGetAllUsersQuery } from "@/app/store/api/AllUsersList";
 import TextTranslate from "@/app/utils/TextTranslate";
 import { useTranslateText } from "@/app/hooks/useTranslate";
 import { X } from "lucide-react";
+import { showSuccessToast } from "@/app/components/Toast/SuccessToast";
 
 function SharePostUsersList({
   onShareSuccess,
@@ -47,13 +48,10 @@ function SharePostUsersList({
   const isSharePostOpen = useAppSelector((state) => state.modals.SharePost);
   const translate = useTranslateText();
 
-  const handleUsernameClick = (userId: string) => {
-    setSelectedUserId(userId);
-    // Cookies.set("user_id", userId);
-    dispatch(setUserId(userId));
-    router.push("/Profile");
-    dispatch(hideModal("SharePost"));
-  };
+ const handleUsernameClick = (username: string) => {
+  router.push(`/Profile/${username}`);
+  dispatch(hideModal("SharePost"));
+};
 
   function onClose() {
     dispatch(hideModal("SharePost"));
@@ -67,7 +65,7 @@ function SharePostUsersList({
 
   const handleSharePost = (toUser: string) => {
     onClose();
-    toast.success("Post Shared Successfully!");
+    showSuccessToast("Post Shared Successfully!", "You can check your chats to view the shared post.");
 
     const payload = {
       to_user: toUser,
@@ -151,7 +149,7 @@ function SharePostUsersList({
               </div>
             ) : (
               <div className="flex-1 overflow-y-auto theme-scrollbar min-h-[300px] ">
-                {UsersData?.tag_users?.length > 0 ? (
+               {users.length > 0 ? (
                   <div className="flex flex-col">
                     {(searchTerm ? filteredUsers : users).length > 0 ? (
                       (searchTerm ? filteredUsers : users).map((user) => (

@@ -1,39 +1,40 @@
 "use client"
-import React,{useEffect} from 'react'
+import React from 'react'
 import Sidebar from '../components/Sidebar'
-import Logo from '../../../public/assets/logo.png'
-import snapta from '../../../public/assets/snapta.png'
-import Image from 'next/image'
 import Profile from './profile'
-import Cookies from 'js-cookie'
+import Edit_Profile from './Edit_Profile' // Import your Edit Profile component
 import { useAppSelector } from '../hooks/hooks'
-import { useRouter,useSearchParams } from 'next/navigation'
-import axios from 'axios'
+import { useRouter, useSearchParams } from 'next/navigation'
 
-function page() {
+function Page() {
   const hideOptionNames = useAppSelector((state) => state.hideOption.hideOptionNames)
+  const searchParams = useSearchParams();
+  const router = useRouter();
   
+  // Check if the URL is /Profile?edit=true
+  const isEditing = searchParams.get('edit') === 'true';
+
   return (
     <>
       <div className='flex bg-[var(--bg-primary)] min-h-screen overflow-x-hidden'>
-        {/* Sidebar Container */}
         <div className='shrink-0'>
           <Sidebar />
         </div>
 
-        {/* Right Section: Responsive padding and centering */}
-        {/* Right Section: Responsive padding and centering */}
         <div
           className={`flex-1 flex flex-col items-center w-full bg-[var(--bg-primary)] transition-all duration-300 ${
-            hideOptionNames ?  "" : "sm:pl-[86px]"
+            hideOptionNames ?  "" : ""
           }`}
         >
-          {/* Main Content Wrapper: Standardized to 990px to match Profile component internal grid */}
           <div className="w-full max-w-[1200px] px-0 md:px-4 flex flex-col items-center">
             
-            {/* Profile Content Container: Removed overflow-hidden to prevent cutting edge tags */}
             <div className="w-full">
-              <Profile />
+              {/* SWAP LOGIC HERE */}
+              {isEditing ? (
+                <Edit_Profile onClose={() => router.push('/Profile')} />
+              ) : (
+                <Profile />
+              )}
             </div>
             
           </div>
@@ -43,4 +44,4 @@ function page() {
   )
 }
 
-export default page
+export default Page;

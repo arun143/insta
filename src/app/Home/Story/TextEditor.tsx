@@ -6,6 +6,7 @@ import { IoColorPaletteOutline } from "react-icons/io5";
 import { RiFontSizeAi } from "react-icons/ri";
 import { Check } from "lucide-react";
 import TextTranslate from "@/app/utils/TextTranslate";
+import "react-color-palette/css";
 
 const fontStyles = [
   { name: 'Default', fontFamily: 'Arial, sans-serif' },
@@ -147,9 +148,16 @@ const TextEditor: React.FC<TextEditorProps> = ({
               </button>
 
               {showColorPicker && (
-                <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 z-[100] bg-[var(--modal-color)] p-3 rounded-2xl border border-[var(--border-color)] shadow-2xl">
-                  <ColorPicker width={180} height={120} color={color} onChange={handleColorChange} dark hideHSV />
-                </div>
+               <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 z-[100] bg-[var(--modal-color)] rounded-[10px] border border-[var(--border-color)] shadow-2xl">
+
+  <div className="w-[180px] rcp-dark">
+    <ColorPicker 
+      color={color} 
+      onChange={handleColorChange} 
+      hideInput={true} // Replaces hideHSV/hideRGB in newer versions
+    />
+  </div>
+</div>
               )}
             </div>
 

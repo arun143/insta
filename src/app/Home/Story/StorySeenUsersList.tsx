@@ -46,10 +46,13 @@ function StorySeenUsers({
     );
   });
 
-  const handleUsernameClick = (userId: string) => {
-    dispatch(setUserId(userId));
-    router.push("/Profile");
-  };
+const handleUsernameClick = (user: any) => {
+  if (!user?.username) {
+    console.error("Username missing:", user);
+    return;
+  }
+  router.push(`/Profile/${user.username}`);
+};
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-[210] p-4">
@@ -98,10 +101,10 @@ function StorySeenUsers({
               </p>
               {filteredList.map((user: any, index: number) => (
                 <div
-                  key={index}
-                  className="flex justify-between items-center group cursor-pointer py-2 px-4 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)]  transition-colors"
-                  onClick={() => handleUsernameClick(user.user_id)}
-                >
+  key={index}
+  className="flex justify-between items-center group cursor-pointer py-2 px-4 hover:bg-[color-mix(in_srgb,var(--text-primary),transparent_95%)] transition-colors"
+  onClick={() => handleUsernameClick(user)}
+>
                   <div className="flex gap-3 items-center">
                     <img
                       src={user?.profile_pic || "/assets/ProfilePicRounded"}

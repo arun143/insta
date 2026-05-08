@@ -168,7 +168,7 @@ function SendMessageR() {
       {selectedUser ? (
         <>
           {isBlocked ? (
-            <div className="flex flex-col items-center justify-center w-full bg-[var(--modal-color)] border-t border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]">
+            <div className="flex flex-col items-center justify-center w-full  border-t border-[var(--border-colordark)] dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]">
               {/* Text Section */}
               <div className="py-3 text-center">
                 <p className="text-[var(--text-primary)] text-[14px] font-medium">
@@ -247,7 +247,7 @@ function SendMessageR() {
                     >
                       <img
                         src="/assets/cross1.png"
-                        className="w-2.5 h-2.5 invert opacity-80"
+                        className="w-6 h-6 invert mb-0.5 mr-0.5"
                         alt="Remove"
                       />
                     </button>
@@ -256,7 +256,7 @@ function SendMessageR() {
               )}
 
               <div className="flex w-full gap-3 items-center">
-              <div className="flex-1 flex items-center gap-1.5 border border-[var(--border-colordark)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)] bg-[var(--modal-color)] rounded-[10px] px-3 py-0.5 focus-within:border-[color-mix(in_srgb,var(--text-primary),transparent_77%)] transition-all">
+              <div className="flex-1 flex items-center gap-1.5 border border-[var(--border-colordark)]  dark:border-[color-mix(in_srgb,var(--border-color),white_10%)]  rounded-[10px] px-3 py-0.5 focus-within:border-[color-mix(in_srgb,var(--text-primary),transparent_77%)] transition-all">
                   <button onClick={handleTogglePicker} className="flex-shrink-0 hover:opacity-100 transition-opacity">
                     <Image src={Emoji} alt="emoji" className="w-[22px] h-[22px] invert img-theme   " />
                   </button>
